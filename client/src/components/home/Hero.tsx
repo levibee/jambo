@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import heroBg from "@assets/generated_images/dark_moody_abstract_texture_for_hero_background.png";
+import heroBg from "@assets/generated_images/dark_cinematic_luxury_safari_jeep_at_night_with_warm_lighting.png";
 import { ArrowRight } from "lucide-react";
 
 export function Hero() {

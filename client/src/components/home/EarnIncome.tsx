@@ -1,9 +1,15 @@
 import { Button } from "@/components/ui/button";
+import bgPattern from "@assets/generated_images/dark_abstract_topographic_map_of_kenya_texture.png";
 
 export function EarnIncome() {
   return (
-    <section className="py-20 bg-background">
-      <div className="container mx-auto px-4">
+    <section className="py-20 bg-background relative overflow-hidden">
+      {/* Background Texture */}
+      <div className="absolute inset-0 opacity-10">
+        <img src={bgPattern} alt="" className="w-full h-full object-cover" />
+      </div>
+      
+      <div className="container mx-auto px-4 relative z-10">
         <div className="bg-gradient-to-br from-card to-card/50 border border-white/5 rounded-3xl p-10 md:p-16 text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-12 shadow-2xl relative overflow-hidden">
           {/* Decorative Glow */}
           <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 blur-[100px] rounded-full pointer-events-none" />

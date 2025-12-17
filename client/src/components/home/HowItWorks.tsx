@@ -21,10 +21,17 @@ const steps = [
   }
 ];
 
+import bgPattern from "@assets/generated_images/dark_abstract_topographic_map_of_kenya_texture.png";
+
 export function HowItWorks() {
   return (
-    <section className="py-24 bg-card/30 border-y border-white/5">
-      <div className="container mx-auto px-4">
+    <section className="py-24 bg-card/30 border-y border-white/5 relative overflow-hidden">
+      {/* Background Texture */}
+      <div className="absolute inset-0 opacity-5 pointer-events-none">
+        <img src={bgPattern} alt="" className="w-full h-full object-cover" />
+      </div>
+
+      <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">How It Works</h2>
           <p className="text-muted-foreground text-lg">Simple, secure, and straightforward.</p>
