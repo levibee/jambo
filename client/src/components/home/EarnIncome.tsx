@@ -2,22 +2,26 @@ import { Button } from "@/components/ui/button";
 
 export function EarnIncome() {
   return (
-    <section className="py-20 bg-white">
+    <section className="py-20 bg-background">
       <div className="container mx-auto px-4">
-        <div className="bg-[#FAF7F5] border border-[#EBE5DF] rounded-xl p-10 md:p-16 text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-8">
-          <div className="max-w-xl">
-            <h2 className="text-2xl font-bold text-gray-900 mb-3">Share Your Passion, Earn Income</h2>
-            <p className="text-gray-600 mb-8">Join our community of drivers and hosts. List your vehicle or experience and start earning today.</p>
+        <div className="bg-gradient-to-br from-card to-card/50 border border-white/5 rounded-3xl p-10 md:p-16 text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-12 shadow-2xl relative overflow-hidden">
+          {/* Decorative Glow */}
+          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 blur-[100px] rounded-full pointer-events-none" />
+          
+          <div className="max-w-xl relative z-10">
+            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Share Your Passion, Earn Income</h2>
+            <p className="text-muted-foreground text-lg mb-8 leading-relaxed">
+              Join our community of drivers and hosts. List your vehicle or experience and start earning today with our trusted platform.
+            </p>
             <div className="flex flex-wrap gap-4 justify-center md:justify-start">
-              <Button className="bg-primary hover:bg-primary/90 text-white font-bold rounded-md px-8 py-6">
+              <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-full px-8 py-6 text-lg shadow-lg shadow-primary/20">
                 Become a Driver
               </Button>
-              <Button variant="outline" className="border-gray-300 hover:bg-gray-50 text-gray-700 font-bold rounded-md px-8 py-6">
+              <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white font-bold rounded-full px-8 py-6 text-lg">
                 Become a Host
               </Button>
             </div>
           </div>
-          {/* Optional decorative element could go here */}
         </div>
       </div>
     </section>

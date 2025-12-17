@@ -47,7 +47,7 @@
 }
 
 :root {
-  /* Dark Mode by default for Premium feel */
+  /* Enforcing the Premium Dark Mode by default */
   --background: 220 15% 10%; /* Deep dark blue/grey */
   --foreground: 210 20% 98%;
 
@@ -67,7 +67,7 @@
   --muted: 220 15% 25%;
   --muted-foreground: 215 20% 65%;
 
-  --accent: 24 95% 53%; /* Same as primary for hover effects */
+  --accent: 24 95% 53%;
   --accent-foreground: 220 15% 10%;
 
   --destructive: 0 62.8% 30.6%;
@@ -88,19 +88,4 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading tracking-tight;
   }
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 10px;
-}
-::-webkit-scrollbar-track {
-  background: hsl(var(--background));
-}
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted));
-  border-radius: 5px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--primary));
 }

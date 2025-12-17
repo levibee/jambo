@@ -62,56 +62,60 @@ const experiences = [
 
 export function Experiences() {
   return (
-    <section id="experiences" className="py-24 bg-white">
-      <div className="container mx-auto px-4">
+    <section id="experiences" className="py-24 bg-background relative">
+      <div className="container mx-auto px-4 md:px-6">
         <div className="flex items-end justify-between mb-12">
           <div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-2">Featured Experiences</h2>
-            <p className="text-gray-500">Discover authentic Kenyan experiences.</p>
+            <h2 className="text-3xl md:text-5xl font-bold text-white mb-4">Featured Experiences</h2>
+            <p className="text-muted-foreground text-lg">Discover authentic Kenyan experiences.</p>
           </div>
-          <Button variant="outline" className="hidden md:flex">View all</Button>
+          <Button variant="outline" className="hidden md:flex border-white/10 text-white hover:bg-white/5 hover:text-white">View all</Button>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {experiences.map((exp, index) => (
             <motion.div
               key={index}
-              className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-xl transition-all group"
+              className="bg-card border border-white/5 rounded-2xl overflow-hidden hover:border-primary/50 transition-all duration-300 group hover:shadow-2xl hover:shadow-primary/5"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.1 }}
             >
-              <div className="relative h-56 overflow-hidden">
+              <div className="relative h-64 overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent z-10 opacity-60" />
                 <img 
                   src={exp.image} 
                   alt={exp.title} 
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
                 />
+                <div className="absolute top-4 right-4 z-20 bg-background/80 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-primary border border-white/10">
+                  Best Seller
+                </div>
               </div>
               <div className="p-6">
-                <h3 className="font-bold text-lg text-gray-900 mb-3 group-hover:text-primary transition-colors line-clamp-1">{exp.title}</h3>
+                <h3 className="font-bold text-xl text-white mb-3 group-hover:text-primary transition-colors line-clamp-1">{exp.title}</h3>
                 
-                <div className="flex items-center gap-4 text-xs text-gray-500 mb-4">
+                <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
                   <div className="flex items-center gap-1">
-                    <MapPin className="w-3 h-3" /> {exp.location}
+                    <MapPin className="w-4 h-4 text-primary" /> {exp.location}
                   </div>
                   <div className="flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> {exp.duration}
+                    <Clock className="w-4 h-4 text-primary" /> {exp.duration}
                   </div>
                 </div>
 
-                <p className="text-sm text-gray-600 mb-6 line-clamp-2">
+                <p className="text-sm text-white/60 mb-6 line-clamp-2 leading-relaxed">
                   {exp.description}
                 </p>
 
-                <div className="flex items-center justify-between mt-auto">
+                <div className="flex items-center justify-between mt-auto pt-4 border-t border-white/5">
                   <div className="text-sm">
-                    <span className="text-gray-500">From </span>
-                    <span className="font-bold text-primary text-lg">${exp.price}</span>
-                    <span className="text-gray-500"> /person</span>
+                    <span className="text-muted-foreground">From </span>
+                    <span className="font-bold text-white text-xl">${exp.price}</span>
+                    <span className="text-muted-foreground"> /person</span>
                   </div>
-                  <Button size="sm" className="bg-primary hover:bg-primary/90 text-white rounded-md px-6">
+                  <Button size="sm" className="bg-white/5 hover:bg-primary hover:text-primary-foreground text-white border border-white/10 transition-all rounded-full px-6">
                     Book Now
                   </Button>
                 </div>
@@ -120,8 +124,8 @@ export function Experiences() {
           ))}
         </div>
         
-        <div className="mt-8 text-center md:hidden">
-          <Button variant="outline" className="w-full">View all</Button>
+        <div className="mt-12 text-center md:hidden">
+          <Button variant="outline" className="w-full border-white/10 text-white hover:bg-white/5">View all</Button>
         </div>
       </div>
     </section>

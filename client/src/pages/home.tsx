@@ -10,7 +10,7 @@ import { FloatingCTA } from "@/components/ui/FloatingCTA";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-white text-gray-900 font-sans selection:bg-primary selection:text-white">
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
       <Navbar />
       <main>
         <Hero />
