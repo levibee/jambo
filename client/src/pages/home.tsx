@@ -1,18 +1,24 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { Hero } from "@/components/home/Hero";
-import { Features } from "@/components/home/Features";
-import { Fleet } from "@/components/home/Fleet";
+import { Stats } from "@/components/home/Stats";
+import { Experiences } from "@/components/home/Experiences";
+import { HowItWorks } from "@/components/home/HowItWorks";
+import { WhyChoose } from "@/components/home/WhyChoose";
+import { EarnIncome } from "@/components/home/EarnIncome";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingCTA } from "@/components/ui/FloatingCTA";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
+    <div className="min-h-screen bg-white text-gray-900 font-sans selection:bg-primary selection:text-white">
       <Navbar />
       <main>
         <Hero />
-        <Features />
-        <Fleet />
+        <Stats />
+        <Experiences />
+        <HowItWorks />
+        <WhyChoose />
+        <EarnIncome />
       </main>
       <Footer />
       <FloatingCTA />
