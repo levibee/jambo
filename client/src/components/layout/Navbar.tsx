@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Menu, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { ModeToggle } from "@/components/ui/mode-toggle";
 import { motion, useScroll, useMotionValueEvent } from "framer-motion";
 
 export function Navbar() {
@@ -17,7 +18,7 @@ export function Navbar() {
     <motion.nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled
-          ? "bg-background/80 backdrop-blur-md border-b border-white/10 py-3 shadow-lg"
+          ? "bg-background/80 backdrop-blur-md border-b border-border py-3 shadow-lg"
           : "bg-transparent py-5"
       }`}
       initial={{ y: -100 }}
@@ -30,7 +31,7 @@ export function Navbar() {
             <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center transform group-hover:rotate-12 transition-transform">
               <span className="text-primary-foreground font-bold text-lg">J</span>
             </div>
-            <span className="font-heading font-bold text-xl md:text-2xl tracking-tight text-white">
+            <span className="font-heading font-bold text-xl md:text-2xl tracking-tight text-foreground">
               Jambo<span className="text-primary">Xpress</span>
             </span>
           </a>
@@ -38,13 +39,14 @@ export function Navbar() {
 
         {/* Desktop Menu */}
         <div className="hidden md:flex items-center gap-8">
-          <a href="#" className="text-sm font-medium text-white/80 hover:text-primary transition-colors">Home</a>
-          <a href="#experiences" className="text-sm font-medium text-white/80 hover:text-primary transition-colors">Experiences</a>
-          <a href="#transfers" className="text-sm font-medium text-white/80 hover:text-primary transition-colors">Transfers</a>
-          <a href="#contact" className="text-sm font-medium text-white/80 hover:text-primary transition-colors">Contact</a>
+          <a href="#" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors">Home</a>
+          <a href="#experiences" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors">Experiences</a>
+          <a href="#transfers" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors">Transfers</a>
+          <a href="#contact" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors">Contact</a>
           
-          <div className="flex items-center gap-4 pl-4 border-l border-white/10">
-            <a href="#" className="text-sm font-medium text-white/90 hover:text-primary transition-colors">Log In</a>
+          <div className="flex items-center gap-4 pl-4 border-l border-border">
+            <ModeToggle />
+            <a href="#" className="text-sm font-medium text-foreground/90 hover:text-primary transition-colors">Log In</a>
             <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-full px-6">
               Book Now
             </Button>
@@ -52,36 +54,37 @@ export function Navbar() {
         </div>
 
         {/* Mobile Menu */}
-        <div className="md:hidden">
+        <div className="md:hidden flex items-center gap-4">
+          <ModeToggle />
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10">
+              <Button variant="ghost" size="icon" className="text-foreground hover:bg-accent">
                 <Menu className="w-6 h-6" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="bg-card border-l-white/10 w-[300px] p-0">
+            <SheetContent side="right" className="bg-card border-l-border w-[300px] p-0">
               <div className="flex flex-col h-full p-6">
                 <div className="flex items-center gap-2 mb-8">
                   <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
                     <span className="text-primary-foreground font-bold text-lg">J</span>
                   </div>
-                  <span className="font-heading font-bold text-xl text-white">
+                  <span className="font-heading font-bold text-xl text-foreground">
                     Jambo<span className="text-primary">Xpress</span>
                   </span>
                 </div>
                 
                 <nav className="flex flex-col gap-6 flex-1">
-                  <a href="#" className="text-lg font-medium text-white/80 hover:text-primary transition-colors">Home</a>
-                  <a href="#experiences" className="text-lg font-medium text-white/80 hover:text-primary transition-colors">Experiences</a>
-                  <a href="#transfers" className="text-lg font-medium text-white/80 hover:text-primary transition-colors">Transfers</a>
-                  <a href="#contact" className="text-lg font-medium text-white/80 hover:text-primary transition-colors">Contact</a>
+                  <a href="#" className="text-lg font-medium text-foreground/80 hover:text-primary transition-colors">Home</a>
+                  <a href="#experiences" className="text-lg font-medium text-foreground/80 hover:text-primary transition-colors">Experiences</a>
+                  <a href="#transfers" className="text-lg font-medium text-foreground/80 hover:text-primary transition-colors">Transfers</a>
+                  <a href="#contact" className="text-lg font-medium text-foreground/80 hover:text-primary transition-colors">Contact</a>
                 </nav>
 
                 <div className="mt-auto space-y-4">
                   <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6 text-lg">
                     Book Now
                   </Button>
-                  <Button variant="outline" className="w-full border-white/10 text-white hover:bg-white/5 py-6 text-lg">
+                  <Button variant="outline" className="w-full border-border text-foreground hover:bg-accent py-6 text-lg">
                     Log In
                   </Button>
                 </div>

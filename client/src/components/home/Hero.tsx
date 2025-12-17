@@ -42,9 +42,9 @@ export function Hero() {
           </motion.div>
 
           <h1 className="text-5xl md:text-7xl lg:text-8xl font-heading font-bold leading-[1.1] text-white mb-6 tracking-tight">
-            Smooth Landings, <br />
+            Seamless Journeys, <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-400">
-              Smooth Rides
+              Authentic Adventures
             </span>
           </h1>
           
