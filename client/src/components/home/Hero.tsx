@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import heroBg from "@assets/generated_images/dark_cinematic_luxury_safari_jeep_at_night_with_warm_lighting.png";
 import { ArrowDown, Globe, Shield, Star } from "lucide-react";
 import { useRef } from "react";
+import { BookingForm } from "@/components/home/BookingForm";
 
 export function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -11,13 +12,13 @@ export function Hero() {
   const opacity = useTransform(scrollY, [0, 500], [1, 0]);
 
   return (
-    <section ref={containerRef} className="relative min-h-[110vh] flex items-center justify-center overflow-hidden bg-noise">
+    <section ref={containerRef} className="relative min-h-[120vh] flex items-center justify-center overflow-hidden bg-noise pb-32">
       {/* Parallax Background */}
       <motion.div 
         className="absolute inset-0 z-0"
         style={{ y }}
       >
-        <div className="absolute inset-0 bg-black/30 z-10" />
+        <div className="absolute inset-0 bg-black/40 z-10" />
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/20 to-background z-20" />
         <img 
           src={heroBg} 
@@ -26,14 +27,14 @@ export function Hero() {
         />
       </motion.div>
 
-      <div className="container mx-auto px-4 relative z-30 pt-20">
+      <div className="container mx-auto px-4 relative z-30 pt-32">
         <motion.div 
           className="max-w-6xl mx-auto text-center"
           style={{ opacity }}
         >
           {/* Floating Badge */}
           <motion.div 
-            className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-white/5 backdrop-blur-xl border border-white/10 text-white mb-10 mx-auto cursor-pointer hover:bg-white/10 transition-colors"
+            className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-white/5 backdrop-blur-xl border border-white/10 text-white mb-8 mx-auto cursor-pointer hover:bg-white/10 transition-colors"
             initial={{ y: -50, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.8, delay: 0.2 }}
@@ -47,8 +48,8 @@ export function Hero() {
             <Star className="w-4 h-4 text-primary fill-primary" />
           </motion.div>
 
-          {/* Main Headline - Broken Layout for Impact */}
-          <div className="flex flex-col items-center justify-center mb-8 relative">
+          {/* Main Headline */}
+          <div className="flex flex-col items-center justify-center mb-6 relative">
             <motion.h1 
               className="text-6xl md:text-8xl lg:text-[10rem] font-heading font-black leading-[0.85] tracking-tighter text-white mix-blend-overlay"
               initial={{ y: 100, opacity: 0 }}
@@ -74,7 +75,7 @@ export function Hero() {
           </div>
           
           <motion.p 
-            className="text-lg md:text-2xl text-white/70 mb-12 max-w-2xl mx-auto leading-relaxed font-light"
+            className="text-lg md:text-2xl text-white/70 mb-8 max-w-2xl mx-auto leading-relaxed font-light"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 1, delay: 0.6 }}
@@ -83,31 +84,10 @@ export function Hero() {
             <span className="text-white font-medium"> Seamless transfers</span> meets 
             <span className="text-white font-medium"> authentic local experiences</span>.
           </motion.p>
+          
+          {/* Booking Form Integration */}
+          <BookingForm />
 
-          <motion.div 
-            className="flex flex-col sm:flex-row items-center justify-center gap-6"
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.8 }}
-          >
-            <Button size="lg" className="h-16 px-10 rounded-full bg-primary hover:bg-primary/90 text-white text-lg font-bold shadow-2xl shadow-primary/30 hover:shadow-primary/50 transition-all hover:scale-105">
-              Book Your Ride
-            </Button>
-            <div className="flex items-center gap-6">
-              <div className="flex items-center gap-2 text-white/60 hover:text-white transition-colors cursor-pointer group">
-                <div className="p-2 rounded-full bg-white/5 group-hover:bg-white/10 transition-colors">
-                  <Globe className="w-5 h-5" />
-                </div>
-                <span className="text-sm font-medium">Global Standards</span>
-              </div>
-              <div className="flex items-center gap-2 text-white/60 hover:text-white transition-colors cursor-pointer group">
-                <div className="p-2 rounded-full bg-white/5 group-hover:bg-white/10 transition-colors">
-                  <Shield className="w-5 h-5" />
-                </div>
-                <span className="text-sm font-medium">Verified Safety</span>
-              </div>
-            </div>
-          </motion.div>
         </motion.div>
 
         {/* Scroll Indicator */}
