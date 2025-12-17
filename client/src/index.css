@@ -43,12 +43,12 @@
   --font-sans: "DM Sans", sans-serif;
   --font-heading: "Outfit", sans-serif;
   
-  --radius: 0.75rem;
+  --radius: 1rem;
 }
 
 :root {
   /* Light Mode */
-  --background: 0 0% 100%;
+  --background: 220 20% 97%;
   --foreground: 220 15% 10%;
 
   --card: 0 0% 100%;
@@ -57,17 +57,17 @@
   --popover: 0 0% 100%;
   --popover-foreground: 220 15% 10%;
 
-  /* Tangerine Primary - Same in Light/Dark for branding */
-  --primary: 24 95% 53%;
-  --primary-foreground: 220 15% 10%;
+  /* Tangerine Primary - Vibrant & Electric */
+  --primary: 24 100% 50%;
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 220 15% 96%;
+  --secondary: 220 15% 94%;
   --secondary-foreground: 220 15% 10%;
 
-  --muted: 220 15% 96%;
-  --muted-foreground: 220 15% 45%;
+  --muted: 220 15% 94%;
+  --muted-foreground: 220 15% 40%;
 
-  --accent: 220 15% 96%;
+  --accent: 220 15% 94%;
   --accent-foreground: 220 15% 10%;
 
   --destructive: 0 84.2% 60.2%;
@@ -75,37 +75,37 @@
 
   --border: 220 15% 90%;
   --input: 220 15% 90%;
-  --ring: 24 95% 53%;
+  --ring: 24 100% 50%;
 }
 
 .dark {
-  /* Premium Dark Mode */
-  --background: 220 15% 10%; /* Deep dark blue/grey */
-  --foreground: 210 20% 98%;
+  /* Ultra-Premium "Void" Dark Mode */
+  --background: 240 10% 4%; /* Almost pure black */
+  --foreground: 0 0% 98%;
 
-  --card: 220 15% 13%;
-  --card-foreground: 210 20% 98%;
+  --card: 240 10% 7%;
+  --card-foreground: 0 0% 98%;
 
-  --popover: 220 15% 13%;
-  --popover-foreground: 210 20% 98%;
+  --popover: 240 10% 7%;
+  --popover-foreground: 0 0% 98%;
 
   --primary: 24 95% 53%;
-  --primary-foreground: 220 15% 10%;
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 220 15% 18%;
-  --secondary-foreground: 210 20% 98%;
+  --secondary: 240 10% 12%;
+  --secondary-foreground: 0 0% 98%;
 
-  --muted: 220 15% 25%;
-  --muted-foreground: 215 20% 65%;
+  --muted: 240 10% 12%;
+  --muted-foreground: 240 5% 60%;
 
-  --accent: 220 15% 18%;
-  --accent-foreground: 210 20% 98%;
+  --accent: 240 10% 12%;
+  --accent-foreground: 0 0% 98%;
 
   --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 20% 98%;
+  --destructive-foreground: 0 0% 98%;
 
-  --border: 220 15% 20%;
-  --input: 220 15% 20%;
+  --border: 240 10% 12%;
+  --input: 240 10% 12%;
   --ring: 24 95% 53%;
 }
 
@@ -115,8 +115,37 @@
   }
   body {
     @apply font-sans antialiased bg-background text-foreground;
+    font-feature-settings: "ss01", "ss02", "cv01", "cv02";
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading tracking-tight;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  
+  .glass-panel {
+    @apply bg-background/60 backdrop-blur-xl border border-white/10 shadow-2xl;
+  }
+  
+  .glass-panel-dark {
+    @apply bg-black/40 backdrop-blur-2xl border border-white/5 shadow-2xl;
+  }
+
+  /* Grainy Texture Overlay */
+  .bg-noise {
+    position: relative;
+  }
+  .bg-noise::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
   }
 }

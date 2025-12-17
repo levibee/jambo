@@ -10,11 +10,13 @@ import { FloatingCTA } from "@/components/ui/FloatingCTA";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground overflow-x-hidden">
       <Navbar />
       <main>
-        <Hero />
-        <Stats />
+        <div className="relative">
+          <Hero />
+          <Stats />
+        </div>
         <Experiences />
         <HowItWorks />
         <WhyChoose />

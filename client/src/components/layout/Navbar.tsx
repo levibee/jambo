@@ -1,98 +1,112 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Menu, Phone } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { ModeToggle } from "@/components/ui/mode-toggle";
-import { motion, useScroll, useMotionValueEvent } from "framer-motion";
+import { motion, useScroll, useMotionValueEvent, AnimatePresence } from "framer-motion";
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
 
   useMotionValueEvent(scrollY, "change", (latest) => {
-    setScrolled(latest > 50);
+    setScrolled(latest > 20);
   });
 
   return (
-    <motion.nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? "bg-background/80 backdrop-blur-md border-b border-border py-3 shadow-lg"
-          : "bg-transparent py-5"
-      }`}
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
-      <div className="container mx-auto px-4 md:px-6 flex items-center justify-between">
-        <Link href="/">
-          <a className="flex items-center gap-2 group">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center transform group-hover:rotate-12 transition-transform">
-              <span className="text-primary-foreground font-bold text-lg">J</span>
-            </div>
-            <span className="font-heading font-bold text-xl md:text-2xl tracking-tight text-foreground">
-              Jambo<span className="text-primary">Xpress</span>
-            </span>
-          </a>
-        </Link>
+    <div className="fixed top-6 left-0 right-0 z-50 flex justify-center pointer-events-none px-4">
+      <motion.nav
+        className={`pointer-events-auto transition-all duration-500 ease-out border backdrop-blur-xl
+          ${scrolled 
+            ? "w-full max-w-5xl rounded-full bg-background/70 border-white/10 shadow-2xl py-3 px-6" 
+            : "w-full max-w-7xl rounded-3xl bg-background/40 border-transparent py-5 px-8"
+          }`}
+        initial={{ y: -100, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.8, type: "spring", stiffness: 100 }}
+      >
+        <div className="flex items-center justify-between">
+          <Link href="/">
+            <a className="flex items-center gap-3 group">
+              <div className="relative w-10 h-10 overflow-hidden rounded-xl bg-primary flex items-center justify-center transform transition-transform group-hover:scale-110">
+                <span className="relative z-10 text-primary-foreground font-heading font-black text-xl">J</span>
+                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
+              </div>
+              <span className={`font-heading font-bold text-xl tracking-tight transition-colors ${scrolled ? "text-foreground" : "text-white"}`}>
+                Jambo<span className="text-primary">Xpress</span>
+              </span>
+            </a>
+          </Link>
 
-        {/* Desktop Menu */}
-        <div className="hidden md:flex items-center gap-8">
-          <a href="#" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors">Home</a>
-          <a href="#experiences" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors">Experiences</a>
-          <a href="#transfers" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors">Transfers</a>
-          <a href="#contact" className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors">Contact</a>
+          {/* Desktop Menu */}
+          <div className="hidden md:flex items-center gap-2 bg-background/50 rounded-full p-1.5 border border-white/5 backdrop-blur-md">
+            {["Home", "Experiences", "Transfers", "Contact"].map((item) => (
+              <a 
+                key={item}
+                href={`#${item.toLowerCase()}`} 
+                className="px-5 py-2 rounded-full text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-background/80 transition-all duration-300"
+              >
+                {item}
+              </a>
+            ))}
+          </div>
           
-          <div className="flex items-center gap-4 pl-4 border-l border-border">
+          <div className="hidden md:flex items-center gap-3">
             <ModeToggle />
-            <a href="#" className="text-sm font-medium text-foreground/90 hover:text-primary transition-colors">Log In</a>
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-full px-6">
+            <Button className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all hover:scale-105">
               Book Now
             </Button>
           </div>
-        </div>
 
-        {/* Mobile Menu */}
-        <div className="md:hidden flex items-center gap-4">
-          <ModeToggle />
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="text-foreground hover:bg-accent">
-                <Menu className="w-6 h-6" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="bg-card border-l-border w-[300px] p-0">
-              <div className="flex flex-col h-full p-6">
-                <div className="flex items-center gap-2 mb-8">
-                  <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-                    <span className="text-primary-foreground font-bold text-lg">J</span>
+          {/* Mobile Menu */}
+          <div className="md:hidden flex items-center gap-3">
+            <ModeToggle />
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full bg-background/20 backdrop-blur-md text-foreground hover:bg-background/40">
+                  <Menu className="w-5 h-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-[90%] sm:w-[350px] border-l-white/10 bg-background/95 backdrop-blur-2xl p-0">
+                <div className="flex flex-col h-full p-8">
+                  <div className="flex items-center justify-between mb-12">
+                     <div className="flex items-center gap-2">
+                      <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
+                        <span className="text-primary-foreground font-bold text-xl">J</span>
+                      </div>
+                      <span className="font-heading font-bold text-2xl">
+                        Jambo<span className="text-primary">Xpress</span>
+                      </span>
+                    </div>
                   </div>
-                  <span className="font-heading font-bold text-xl text-foreground">
-                    Jambo<span className="text-primary">Xpress</span>
-                  </span>
-                </div>
-                
-                <nav className="flex flex-col gap-6 flex-1">
-                  <a href="#" className="text-lg font-medium text-foreground/80 hover:text-primary transition-colors">Home</a>
-                  <a href="#experiences" className="text-lg font-medium text-foreground/80 hover:text-primary transition-colors">Experiences</a>
-                  <a href="#transfers" className="text-lg font-medium text-foreground/80 hover:text-primary transition-colors">Transfers</a>
-                  <a href="#contact" className="text-lg font-medium text-foreground/80 hover:text-primary transition-colors">Contact</a>
-                </nav>
+                  
+                  <nav className="flex flex-col gap-2">
+                    {["Home", "Experiences", "Transfers", "Contact"].map((item, i) => (
+                      <motion.a 
+                        key={item}
+                        href={`#${item.toLowerCase()}`}
+                        className="text-3xl font-heading font-bold text-foreground/60 hover:text-primary transition-colors py-2"
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.1 + (i * 0.05) }}
+                      >
+                        {item}
+                      </motion.a>
+                    ))}
+                  </nav>
 
-                <div className="mt-auto space-y-4">
-                  <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6 text-lg">
-                    Book Now
-                  </Button>
-                  <Button variant="outline" className="w-full border-border text-foreground hover:bg-accent py-6 text-lg">
-                    Log In
-                  </Button>
+                  <div className="mt-auto space-y-4">
+                    <Button className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-lg shadow-xl shadow-primary/20">
+                      Start Your Journey
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </SheetContent>
-          </Sheet>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
-      </div>
-    </motion.nav>
+      </motion.nav>
+    </div>
   );
 }

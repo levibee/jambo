@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Clock, MapPin } from "lucide-react";
+import { MapPin, Clock, ArrowUpRight } from "lucide-react";
 
 import imgNairobi from "@assets/generated_images/nairobi_national_park_with_city_skyline_in_background.png";
 import imgKarura from "@assets/generated_images/karura_forest_waterfall_and_hiking_trail.png";
@@ -12,120 +12,104 @@ import imgFood from "@assets/generated_images/nairobi_street_food_roasting_maize
 const experiences = [
   {
     image: imgNairobi,
-    title: "Nairobi National Park Morning Safari",
+    title: "Nairobi National Park",
+    subtitle: "Morning Safari",
     location: "Nairobi",
     duration: "5 hrs",
-    description: "See lions, giraffes, and rhinos against the Nairobi skyline in this guided sunrise safari.",
     price: 90,
+    colSpan: "md:col-span-2",
   },
   {
     image: imgKarura,
-    title: "Karura Forest Hiking & Picnic",
+    title: "Karura Forest",
+    subtitle: "Hiking & Picnic",
     location: "Nairobi",
     duration: "4 hrs",
-    description: "Cycle through Karura Forest, visit the waterfalls, and explore scenic trails.",
     price: 25,
-  },
-  {
-    image: imgKibera,
-    title: "Kibera Street Art & Culture Walk",
-    location: "Nairobi",
-    duration: "3 hrs",
-    description: "Explore the art and stories of Kibera with local guides and artists.",
-    price: 30,
-  },
-  {
-    image: imgCoffee,
-    title: "Coffee Farm & Roasting Experience",
-    location: "Kiambu",
-    duration: "4 hrs",
-    description: "Visit a local coffee estate, learn about growing and roasting coffee, and enjoy a fresh cup.",
-    price: 40,
+    colSpan: "md:col-span-1",
   },
   {
     image: imgGiraffe,
-    title: "Giraffe Centre & Elephant Orphanage",
-    location: "Karen, Nairobi",
+    title: "Giraffe Centre",
+    subtitle: "Wildlife Encounter",
+    location: "Karen",
     duration: "4 hrs",
-    description: "Get up close with rescued elephants and giraffes while learning about wildlife conservation.",
     price: 45,
+    colSpan: "md:col-span-1",
   },
   {
-    image: imgFood,
-    title: "Nairobi Street Food Safari",
-    location: "Nairobi",
-    duration: "3 hrs",
-    description: "Taste Nairobi's best loved street foods from mutura to viazi karai on a guided evening tour.",
-    price: 25,
+    image: imgCoffee,
+    title: "Coffee Farm",
+    subtitle: "Roasting Experience",
+    location: "Kiambu",
+    duration: "4 hrs",
+    price: 40,
+    colSpan: "md:col-span-2",
   },
 ];
 
 export function Experiences() {
   return (
-    <section id="experiences" className="py-24 bg-background relative">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="flex items-end justify-between mb-12">
-          <div>
-            <h2 className="text-3xl md:text-5xl font-bold text-white mb-4">Featured Experiences</h2>
-            <p className="text-muted-foreground text-lg">Discover authentic Kenyan experiences.</p>
+    <section id="experiences" className="py-32 bg-background relative z-30 -mt-10 rounded-t-[3rem] border-t border-white/5 shadow-[0_-20px_40px_-15px_rgba(0,0,0,0.3)]">
+      <div className="container mx-auto px-4">
+        <div className="flex items-end justify-between mb-16">
+          <div className="max-w-2xl">
+            <span className="text-primary font-bold tracking-widest uppercase text-sm mb-4 block">Curated Adventures</span>
+            <h2 className="text-4xl md:text-6xl font-heading font-bold text-foreground mb-6">
+              Experience the Real <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-400">Magical Kenya</span>
+            </h2>
           </div>
-          <Button variant="outline" className="hidden md:flex border-white/10 text-white hover:bg-white/5 hover:text-white">View all</Button>
+          <Button variant="outline" className="hidden md:flex rounded-full px-8 py-6 text-base border-foreground/10 hover:bg-foreground hover:text-background transition-colors">
+            View All Experiences
+          </Button>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {/* Bento Grid Layout */}
+        <div className="grid md:grid-cols-3 gap-6">
           {experiences.map((exp, index) => (
             <motion.div
               key={index}
-              className="bg-card border border-white/5 rounded-2xl overflow-hidden hover:border-primary/50 transition-all duration-300 group hover:shadow-2xl hover:shadow-primary/5"
+              className={`group relative h-[400px] rounded-3xl overflow-hidden cursor-pointer ${exp.colSpan}`}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.1 }}
             >
-              <div className="relative h-64 overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent z-10 opacity-60" />
-                <img 
-                  src={exp.image} 
-                  alt={exp.title} 
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
-                />
-                <div className="absolute top-4 right-4 z-20 bg-background/80 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-primary border border-white/10">
-                  Best Seller
+              <img 
+                src={exp.image} 
+                alt={exp.title} 
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-90" />
+              
+              <div className="absolute inset-0 p-8 flex flex-col justify-between">
+                <div className="flex justify-end">
+                  <div className="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20 group-hover:bg-primary group-hover:border-primary transition-colors duration-300">
+                    <ArrowUpRight className="w-6 h-6 text-white" />
+                  </div>
                 </div>
-              </div>
-              <div className="p-6">
-                <h3 className="font-bold text-xl text-white mb-3 group-hover:text-primary transition-colors line-clamp-1">{exp.title}</h3>
                 
-                <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
-                  <div className="flex items-center gap-1">
-                    <MapPin className="w-4 h-4 text-primary" /> {exp.location}
+                <div className="transform transition-transform duration-300 translate-y-4 group-hover:translate-y-0">
+                  <div className="flex items-center gap-3 text-white/70 text-sm mb-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-100">
+                    <div className="flex items-center gap-1">
+                      <MapPin className="w-3 h-3" /> {exp.location}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> {exp.duration}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <Clock className="w-4 h-4 text-primary" /> {exp.duration}
+                  
+                  <h3 className="text-3xl font-heading font-bold text-white mb-1">{exp.title}</h3>
+                  <p className="text-lg text-white/80 font-light mb-4">{exp.subtitle}</p>
+                  
+                  <div className="flex items-center gap-2 text-primary font-bold text-xl">
+                    ${exp.price} <span className="text-sm font-normal text-white/50">/ person</span>
                   </div>
-                </div>
-
-                <p className="text-sm text-white/60 mb-6 line-clamp-2 leading-relaxed">
-                  {exp.description}
-                </p>
-
-                <div className="flex items-center justify-between mt-auto pt-4 border-t border-white/5">
-                  <div className="text-sm">
-                    <span className="text-muted-foreground">From </span>
-                    <span className="font-bold text-white text-xl">${exp.price}</span>
-                    <span className="text-muted-foreground"> /person</span>
-                  </div>
-                  <Button size="sm" className="bg-white/5 hover:bg-primary hover:text-primary-foreground text-white border border-white/10 transition-all rounded-full px-6">
-                    Book Now
-                  </Button>
                 </div>
               </div>
             </motion.div>
           ))}
-        </div>
-        
-        <div className="mt-12 text-center md:hidden">
-          <Button variant="outline" className="w-full border-white/10 text-white hover:bg-white/5">View all</Button>
         </div>
       </div>
     </section>
