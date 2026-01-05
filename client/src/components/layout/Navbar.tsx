@@ -41,22 +41,30 @@ export function Navbar() {
 
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center gap-2 bg-background/50 rounded-full p-1.5 border border-white/5 backdrop-blur-md">
-            {["Home", "Experiences", "Transfers", "Contact"].map((item) => (
-              <a 
-                key={item}
-                href={`#${item.toLowerCase()}`} 
-                className="px-5 py-2 rounded-full text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-background/80 transition-all duration-300"
-              >
-                {item}
-              </a>
-            ))}
+            <Link href="/">
+              <span className="px-5 py-2 rounded-full text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-background/80 transition-all duration-300 cursor-pointer">
+                Home
+              </span>
+            </Link>
+            <Link href="/adventures">
+              <span className="px-5 py-2 rounded-full text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-background/80 transition-all duration-300 cursor-pointer">
+                Experiences
+              </span>
+            </Link>
+            <Link href="/contact">
+              <span className="px-5 py-2 rounded-full text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-background/80 transition-all duration-300 cursor-pointer">
+                Contact
+              </span>
+            </Link>
           </div>
           
           <div className="hidden md:flex items-center gap-3">
             <ModeToggle />
-            <Button className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all hover:scale-105">
-              Book Now
-            </Button>
+            <Link href="/login">
+              <Button className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all hover:scale-105">
+                Sign In
+              </Button>
+            </Link>
           </div>
 
           {/* Mobile Menu */}
@@ -82,24 +90,23 @@ export function Navbar() {
                   </div>
                   
                   <nav className="flex flex-col gap-2">
-                    {["Home", "Experiences", "Transfers", "Contact"].map((item, i) => (
-                      <motion.a 
-                        key={item}
-                        href={`#${item.toLowerCase()}`}
-                        className="text-3xl font-heading font-bold text-foreground/60 hover:text-primary transition-colors py-2"
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.1 + (i * 0.05) }}
-                      >
-                        {item}
-                      </motion.a>
-                    ))}
+                    <Link href="/">
+                      <span className="text-3xl font-heading font-bold text-foreground/60 hover:text-primary transition-colors py-2 cursor-pointer">Home</span>
+                    </Link>
+                    <Link href="/adventures">
+                      <span className="text-3xl font-heading font-bold text-foreground/60 hover:text-primary transition-colors py-2 cursor-pointer">Experiences</span>
+                    </Link>
+                    <Link href="/contact">
+                      <span className="text-3xl font-heading font-bold text-foreground/60 hover:text-primary transition-colors py-2 cursor-pointer">Contact</span>
+                    </Link>
                   </nav>
 
                   <div className="mt-auto space-y-4">
-                    <Button className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-lg shadow-xl shadow-primary/20">
-                      Start Your Journey
-                    </Button>
+                    <Link href="/login">
+                      <Button className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-lg shadow-xl shadow-primary/20">
+                        Sign In
+                      </Button>
+                    </Link>
                   </div>
                 </div>
               </SheetContent>
