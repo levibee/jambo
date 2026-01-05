@@ -12,6 +12,10 @@ import BookingSuccess from "@/pages/booking/success";
 import Contact from "@/pages/contact";
 import Login from "@/pages/auth/login";
 import ExperienceBooking from "@/pages/booking/experience";
+import AdminDashboard from "@/pages/dashboard/admin/index";
+import DriverDashboard from "@/pages/dashboard/driver/index";
+import HostDashboard from "@/pages/dashboard/host/index";
+import ClientDashboard from "@/pages/dashboard/client/index";
 
 function Router() {
   return (
@@ -23,6 +27,10 @@ function Router() {
       <Route path="/booking-success" component={BookingSuccess} />
       <Route path="/contact" component={Contact} />
       <Route path="/login" component={Login} />
+      <Route path="/admin-dashboard" component={AdminDashboard} />
+      <Route path="/driver-dashboard" component={DriverDashboard} />
+      <Route path="/host-dashboard" component={HostDashboard} />
+      <Route path="/client-dashboard" component={ClientDashboard} />
       <Route component={NotFound} />
     </Switch>
   );
