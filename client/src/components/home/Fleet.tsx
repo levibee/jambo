@@ -10,6 +10,7 @@ const vehicles = [
     passengers: 3,
     luggage: 2,
     price: "from $85",
+    features: ["Free Wifi", "Bottled Water", "Leather Seats"]
   },
   {
     name: "Luxury Safari SUV",
