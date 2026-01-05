@@ -28,7 +28,7 @@ export function Navbar() {
       >
         <div className="flex items-center justify-between">
           <Link href="/">
-            <a className="flex items-center gap-3 group">
+            <div className="flex items-center gap-3 group cursor-pointer pointer-events-auto">
               <div className="relative w-10 h-10 overflow-hidden rounded-xl bg-primary flex items-center justify-center transform transition-transform group-hover:scale-110">
                 <span className="relative z-10 text-primary-foreground font-heading font-black text-xl">J</span>
                 <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
@@ -36,7 +36,7 @@ export function Navbar() {
               <span className={`font-heading font-bold text-xl tracking-tight transition-colors ${scrolled ? "text-foreground" : "text-white"}`}>
                 Jambo<span className="text-primary">Xpress</span>
               </span>
-            </a>
+            </div>
           </Link>
 
           {/* Desktop Menu */}
