@@ -1,0 +1,489 @@
+JAMBO TRANSFERS & EXPERIENCES
+ENTERPRISE-GRADE ADMIN DASHBOARD (DEEP EXPANSION)
+1. ADMIN DASHBOARD PHILOSOPHY (UPDATED)
+
+The Admin Panel must allow you to:
+
+✔ Operate daily logistics
+✔ Control money flows
+✔ Manage people independently
+✔ Enforce quality & trust
+✔ Scale content fast
+✔ Make data-driven decisions
+
+Think of it as:
+
+Tourism CRM + Fleet System + Experience Marketplace + Content CMS + Finance Engine
+
+PART A — CLIENT MANAGEMENT SYSTEM (VERY DETAILED)
+2. CLIENT MANAGEMENT MODULE
+2.1 Client Directory (Master List)
+
+Filters:
+
+Country
+
+Signup date
+
+Booking count
+
+Total spend
+
+Status (active / flagged / blocked)
+
+Client Profile View:
+
+Full name
+
+Phone number
+
+Email
+
+Verification status
+
+Preferred communication channel
+
+Country & currency
+
+Device (web / iOS / Android)
+
+2.2 Client Activity Timeline (CRITICAL)
+
+Chronological timeline showing:
+
+Transfers booked
+
+Experiences booked
+
+Virtual sessions attended
+
+Reviews left
+
+Payments made
+
+Cancellations
+
+Support tickets
+
+This helps:
+✔ Dispute resolution
+✔ Personalization
+✔ Fraud detection
+
+2.3 Client Reviews & Feedback Panel
+
+For each client:
+
+Reviews given to drivers
+
+Reviews given to hosts
+
+Experience ratings
+
+Written comments
+
+Admin actions:
+
+Hide abusive reviews
+
+Flag suspicious feedback
+
+Highlight valuable testimonials
+
+2.4 Client Segmentation (Advanced)
+
+Segments:
+
+High-value clients
+
+Frequent travelers
+
+Virtual-only users
+
+First-time users
+
+Corporate clients
+
+Used for:
+
+Email marketing
+
+Discounts
+
+Early access to safaris
+
+PART B — HOST MANAGEMENT SYSTEM (EXTREMELY DETAILED)
+3. HOST MANAGEMENT MODULE
+3.1 Host Directory
+
+Filters:
+
+Country
+
+Experience type
+
+Rating
+
+Earnings
+
+Status (pending / approved / suspended)
+
+Host Profile (Admin View):
+
+Verified name
+
+Bio (admin-approved only)
+
+Experience listings
+
+Media uploaded
+
+Availability calendar
+
+Compliance status
+
+3.2 Host Commission Management (INDEPENDENT CONTROL)
+
+Admin can set:
+
+Global host commission
+
+Per-host commission
+
+Per-experience commission
+
+Example:
+
+Host A: 20%
+
+Host B (premium): 15%
+
+Community experience: 10%
+
+Dashboard shows:
+
+Gross earnings
+
+Jambo commission
+
+Net payout
+
+Pending payouts
+
+3.3 Host Reviews & Reputation System
+
+For each host:
+
+Average rating
+
+Total reviews
+
+Review trends (improving/declining)
+
+Admin tools:
+
+Weight reviews
+
+Penalize cancellations
+
+Boost high performers
+
+3.4 Host Performance Score (Internal)
+
+Auto-calculated score based on:
+
+Rating
+
+Completion rate
+
+Response time
+
+Attendance for live sessions
+
+Used to:
+
+Feature hosts
+
+Auto-approve future content
+
+Apply incentives
+
+PART C — DRIVER MANAGEMENT SYSTEM (VERY DETAILED)
+4. DRIVER MANAGEMENT MODULE
+4.1 Driver Directory
+
+Filters:
+
+Country
+
+Vehicle type
+
+Availability
+
+Rating
+
+Earnings
+
+Driver Profile:
+
+Personal details
+
+Vehicle details
+
+Documents
+
+Availability toggle
+
+Live location (when online)
+
+4.2 Driver Commission Control (INDEPENDENT)
+
+Admin can:
+
+Set commission per driver
+
+Set per-route commission
+
+Apply bonuses or penalties
+
+Example:
+
+Airport transfers: 70% driver
+
+Long-distance trips: 75%
+
+Premium vehicles: 80%
+
+4.3 Driver Reviews & Incident History
+
+Shows:
+
+Passenger ratings
+
+Written feedback
+
+Complaints
+
+Incident reports
+
+Admin actions:
+
+Warn driver
+
+Suspend
+
+Require retraining
+
+4.4 Driver Performance Metrics
+
+Metrics:
+
+Acceptance rate
+
+Completion rate
+
+On-time rate
+
+Cancellation rate
+
+PART D — TRANSFERS MANAGEMENT (ADMIN OPERATIONS CENTER)
+5. TRANSFERS MANAGEMENT MODULE
+5.1 Transfers Control Panel
+
+Views:
+
+Upcoming
+
+Live
+
+Completed
+
+Cancelled
+
+Pending assignment
+
+Actions:
+
+Assign / reassign driver
+
+Edit pickup time
+
+Contact client/driver
+
+Issue refund
+
+5.2 Smart Assignment Engine
+
+Admin can:
+
+Auto-assign drivers
+
+Manual override
+
+Set priority rules
+
+5.3 Transfer Analytics
+
+Shows:
+
+Most common routes
+
+Peak times
+
+Revenue per route
+
+Cancellation reasons
+
+PART E — EXPERIENCES MANAGEMENT (PHYSICAL + VIRTUAL)
+6. EXPERIENCES MANAGEMENT MODULE
+6.1 Experience Directory
+
+Filters:
+
+Physical / Virtual
+
+Category
+
+Country
+
+Rating
+
+Revenue
+
+6.2 Experience Quality Control
+
+Admin can:
+
+Approve content
+
+Edit descriptions
+
+Remove low-quality media
+
+Feature experiences
+
+6.3 Virtual Experience Control
+
+Admin sees:
+
+Live attendance
+
+Free-trial conversions
+
+Replay views
+
+Engagement metrics
+
+PART F — SAFARI MANAGEMENT SYSTEM (NEW, VERY IMPORTANT)
+7. SAFARI CMS (EASY CONTENT UPLOAD)
+7.1 Safari Listing Creator (Admin / Content Manager)
+
+Step-by-step wizard:
+
+Safari title
+
+Duration (days)
+
+Countries
+
+Parks & locations
+
+Itinerary (day-by-day)
+
+Inclusions / exclusions
+
+Pricing tiers
+
+Media upload
+
+SEO settings
+
+Publish
+
+7.2 Safari Media Manager
+
+Upload:
+
+Images
+
+Videos
+
+Maps
+
+PDFs (itineraries)
+
+Auto-features:
+
+Image optimization
+
+Gallery creation
+
+Cover selection
+
+7.3 Safari Pricing Engine
+
+Admin can:
+
+Set per-person price
+
+Group discounts
+
+Seasonal pricing
+
+Currency auto-conversion
+
+7.4 Safari Analytics
+
+Shows:
+
+Views
+
+Enquiries
+
+Bookings
+
+Conversion rate
+
+PART G — ADDITIONAL CRITICAL ADMIN FEATURES (WHAT ELSE IS MISSING)
+8. SUPPORT & DISPUTE MANAGEMENT
+
+Ticket system
+
+Chat logs
+
+Resolution tracking
+
+9. ROLE-BASED ADMIN ACCESS
+
+Roles:
+
+Super Admin
+
+Finance Manager
+
+Content Manager
+
+Operations Manager
+
+Support Agent
+
+10. SYSTEM HEALTH & AUDIT LOGS
+
+Tracks:
+
+Admin actions
+
+Price changes
+
+Commission edits
+
+Payout approvals
+
+11. WHY THIS ADMIN PANEL IS NOW ELITE-LEVEL
+
+✔ Full control over money
+✔ Full control over people
+✔ Full visibility of quality
+✔ Easy safari publishing
+✔ Marketplace + logistics unified
+✔ Investor-ready

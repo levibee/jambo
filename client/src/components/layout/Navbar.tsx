@@ -1,19 +1,30 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { ModeToggle } from "@/components/ui/mode-toggle";
-import { motion, useScroll, useMotionValueEvent, AnimatePresence } from "framer-motion";
-import logoImg from "@/assets/logo.png";
+import { motion, useScroll, useMotionValueEvent } from "framer-motion";
+import { useTheme } from "next-themes";
+import logoDark from "@/assets/logo-dark.png";
+import logoLight from "@/assets/logo-light.png";
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
+  const { theme, resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     setScrolled(latest > 20);
   });
+
+  // Dark logo for light mode, light logo for dark mode
+  const currentLogo = mounted && (theme === 'dark' || resolvedTheme === 'dark') ? logoLight : logoDark;
 
   return (
     <div className="fixed top-6 left-0 right-0 z-50 flex justify-center pointer-events-none px-4">
@@ -31,7 +42,7 @@ export function Navbar() {
           <Link href="/">
             <div className="flex items-center gap-3 group cursor-pointer pointer-events-auto">
               <div className="relative w-10 h-10 overflow-hidden rounded-xl flex items-center justify-center transform transition-transform group-hover:scale-110">
-                <img src={logoImg} alt="Jambo Xpress Logo" className="w-full h-full object-contain" />
+                <img src={currentLogo} alt="Jambo Xpress Logo" className="w-full h-full object-contain" />
               </div>
               <span className={`font-heading font-bold text-xl tracking-tight transition-colors ${scrolled ? "text-foreground" : "text-white"}`}>
                 Jambo<span className="text-primary">Xpress</span>
@@ -81,7 +92,7 @@ export function Navbar() {
                   <div className="flex items-center justify-between mb-12">
                      <div className="flex items-center gap-2">
                       <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-                        <span className="text-primary-foreground font-bold text-xl">J</span>
+                        <img src={currentLogo} alt="Logo" className="w-6 h-6 object-contain" />
                       </div>
                       <span className="font-heading font-bold text-2xl">
                         Jambo<span className="text-primary">Xpress</span>
