@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { User, Video, Shield, Car } from "lucide-react"
+import { User, Video, Shield, Car, Chrome } from "lucide-react"
 
 export default function LoginPage() {
   const [, setLocation] = useLocation()
@@ -20,6 +20,11 @@ export default function LoginPage() {
     else if (type === "driver") setLocation("/driver-dashboard")
     else if (type === "host") setLocation("/host-dashboard")
     else setLocation("/client-dashboard")
+  }
+
+  const handleGoogleLogin = () => {
+    // In a real app, this would redirect to Google OAuth
+    handleLogin("client")
   }
 
   return (
@@ -45,35 +50,50 @@ export default function LoginPage() {
           <CardContent>
             <Tabs defaultValue="client">
               <TabsList className="grid w-full grid-cols-4 mb-6 h-12 p-1 bg-muted/50">
-                <TabsTrigger value="client" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <TabsTrigger value="client" title="Client" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                   <User className="w-4 h-4" />
                 </TabsTrigger>
-                <TabsTrigger value="host" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <TabsTrigger value="host" title="Host" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                   <Video className="w-4 h-4" />
                 </TabsTrigger>
-                <TabsTrigger value="driver" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <TabsTrigger value="driver" title="Driver" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                   <Car className="w-4 h-4" />
                 </TabsTrigger>
-                <TabsTrigger value="admin" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <TabsTrigger value="admin" title="Admin" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                   <Shield className="w-4 h-4" />
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="client" className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Email</Label>
-                  <Input type="email" placeholder="you@example.com" className="h-11" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Password</Label>
-                  <Input type="password" placeholder="••••••••" className="h-11" />
-                </div>
-                <Button onClick={() => handleLogin("client")} className="w-full h-11 font-bold">
-                  Sign In
-                </Button>
-              </TabsContent>
-              {/* Other tabs can be similarly implemented or handled by a single handler */}
+              {["client", "host", "driver", "admin"].map((role) => (
+                <TabsContent key={role} value={role} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Email</Label>
+                    <Input type="email" placeholder="you@example.com" className="h-11" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Password</Label>
+                    <Input type="password" placeholder="••••••••" className="h-11" />
+                  </div>
+                  <Button onClick={() => handleLogin(role)} className="w-full h-11 font-bold">
+                    Sign In as {role.charAt(0).toUpperCase() + role.slice(1)}
+                  </Button>
+                </TabsContent>
+              ))}
             </Tabs>
+
+            <div className="relative my-6">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
+              </div>
+            </div>
+
+            <Button variant="outline" onClick={handleGoogleLogin} className="w-full h-11 font-semibold flex items-center justify-center gap-2">
+              <Chrome className="w-5 h-5 text-primary" />
+              Sign in with Google
+            </Button>
           </CardContent>
         </Card>
       </motion.div>
