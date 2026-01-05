@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import Home from "@/pages/home";
 import NotFound from "@/pages/not-found";
 import Adventures from "@/pages/adventures/index";
+import VirtualTours from "@/pages/adventures/virtual";
 import BookingSuccess from "@/pages/booking/success";
 import Contact from "@/pages/contact";
 import Login from "@/pages/auth/login";
@@ -17,6 +18,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/adventures" component={Adventures} />
+      <Route path="/virtual-tours" component={VirtualTours} />
       <Route path="/booking/experience/:id" component={ExperienceBooking} />
       <Route path="/booking-success" component={BookingSuccess} />
       <Route path="/contact" component={Contact} />

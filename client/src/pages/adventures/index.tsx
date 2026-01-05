@@ -141,8 +141,10 @@ export default function AdventuresPage() {
                 </div>
                 <div className="flex items-center justify-between mt-auto">
                   <span className="text-2xl font-bold text-primary">from ${exp.price}</span>
-                  <Link href={`/booking/experience/${exp.id}`}>
-                    <Button variant="outline" className="rounded-full">Book Now</Button>
+                  <Link href={experienceType === "physical" ? `/booking/experience/${exp.id}` : "/virtual-tours"}>
+                    <Button variant="outline" className="rounded-full">
+                      {experienceType === "physical" ? "Book Now" : "Watch Now"}
+                    </Button>
                   </Link>
                 </div>
               </CardContent>

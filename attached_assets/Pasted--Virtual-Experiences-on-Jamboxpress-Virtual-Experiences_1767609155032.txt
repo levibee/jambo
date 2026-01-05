@@ -1,0 +1,33 @@
+ Virtual Experiences on Jamboxpress
+Virtual Experiences are a cornerstone of the Jamboxpress platform, designed to bring the beauty and culture of Kenya to anyone, anywhere in the world.
+
+1. Types of Virtual Content
+The platform offers two distinct formats for digital exploration:
+
+Live Streams: High-energy, real-time broadcasts. For example, a "Live Safari Drive" where you can watch the sunset over the Maasai Mara and interact with the guide.
+On-Demand Videos: Professionally produced, recorded tours of landmarks like the Karen Blixen Museum or Nairobi City Highlights, available to watch at your own pace.
+2. The Interactive Experience
+When you join a virtual tour, the interface is designed for immersion:
+
+Live Player & Chat: The main view features a high-definition video player. Next to it, a Live Chat allows you to talk to other viewers and ask the host questions in real-time.
+Host Interaction: You can see the host's details, follow their profile for future tours, and see their "Verified" status.
+Social & Feedback: Users can "Like" experiences, share them with friends, and leave detailed reviews and star ratings.
+3. Pricing & Access Models
+Jamboxpress provides flexible ways to enjoy virtual content:
+
+Subscription Plans (Unlimited Access)
+For enthusiasts, three monthly or annual tiers are available:
+
+Basic ($9.99/mo): Includes access to all free content, recorded experiences, and HD streaming.
+Premium ($19.99/mo) — Most Popular: Adds unlimited live stream access, all paid content, 4K quality, and priority support.
+VIP ($49.99/mo): The ultimate tier, offering private host sessions, custom experience requests, and virtual "Meet & Greet" opportunities.
+Pay-Per-Experience (A La Carte)
+If you're not ready for a subscription, you can purchase individual access to live streams or recorded videos, typically starting at around $12–$15 per event.
+
+4. For Creators (Hosts)
+Anyone with local expertise can become a host:
+
+Hosts have a specialized Dashboard to schedule upcoming live events.
+They can track their performance through Analytics (viewers, engagement, earnings).
+The platform handles the technical heavy lifting of the stream and payment processing.
+In short, the virtual tours on Jamboxpress are designed to be social, immersive, and accessible, turning your screen into a window to Kenya.
