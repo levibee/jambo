@@ -50,16 +50,16 @@ export default function LoginPage() {
           <CardContent>
             <Tabs defaultValue="client">
               <TabsList className="grid w-full grid-cols-4 mb-6 h-12 p-1 bg-muted/50">
-                <TabsTrigger value="client" title="Client" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <TabsTrigger value="client" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                   <User className="w-4 h-4" />
                 </TabsTrigger>
-                <TabsTrigger value="host" title="Host" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <TabsTrigger value="host" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                   <Video className="w-4 h-4" />
                 </TabsTrigger>
-                <TabsTrigger value="driver" title="Driver" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <TabsTrigger value="driver" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                   <Car className="w-4 h-4" />
                 </TabsTrigger>
-                <TabsTrigger value="admin" title="Admin" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <TabsTrigger value="admin" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                   <Shield className="w-4 h-4" />
                 </TabsTrigger>
               </TabsList>

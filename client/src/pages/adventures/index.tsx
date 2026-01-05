@@ -133,7 +133,7 @@ export default function AdventuresPage() {
                 <h3 className="text-xl font-bold mb-2 group-hover:text-primary transition-colors">{exp.title}</h3>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
                   <span className="flex items-center gap-1">
-                    <MapPin className="w-4 h-4" /> {exp.location || "Kenya"}
+                    <MapPin className="w-4 h-4" /> {'location' in exp ? exp.location : "Kenya"}
                   </span>
                   <span className="flex items-center gap-1">
                     <Clock className="w-4 h-4" /> {exp.duration}
