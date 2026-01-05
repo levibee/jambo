@@ -104,7 +104,7 @@ export function Experiences() {
                   <p className="text-lg text-white/80 font-light mb-4">{exp.subtitle}</p>
                   
                   <div className="flex items-center gap-2 text-primary font-bold text-xl">
-                    ${exp.price} <span className="text-sm font-normal text-white/50">/ person</span>
+                    from ${exp.price} <span className="text-sm font-normal text-white/50">/ person</span>
                   </div>
                 </div>
               </div>

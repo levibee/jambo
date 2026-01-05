@@ -10,20 +10,20 @@ export function EarnIncome() {
       </div>
       
       <div className="container mx-auto px-4 relative z-10">
-        <div className="bg-gradient-to-br from-card to-card/50 border border-white/5 rounded-3xl p-10 md:p-16 text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-12 shadow-2xl relative overflow-hidden">
+        <div className="bg-white border border-gray-200 rounded-3xl p-10 md:p-16 text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-12 shadow-2xl relative overflow-hidden">
           {/* Decorative Glow */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 blur-[100px] rounded-full pointer-events-none" />
+          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[100px] rounded-full pointer-events-none" />
           
           <div className="max-w-xl relative z-10">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Share Your Passion, Earn Income</h2>
-            <p className="text-muted-foreground text-lg mb-8 leading-relaxed">
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Share Your Passion, Earn Income</h2>
+            <p className="text-gray-600 text-lg mb-8 leading-relaxed">
               Join our community of drivers and hosts. List your vehicle or experience and start earning today with our trusted platform.
             </p>
             <div className="flex flex-wrap gap-4 justify-center md:justify-start">
               <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-full px-8 py-6 text-lg shadow-lg shadow-primary/20">
                 Become a Driver
               </Button>
-              <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white font-bold rounded-full px-8 py-6 text-lg">
+              <Button variant="outline" className="border-[#F97316] bg-[#F97316] hover:bg-[#F97316]/90 text-white font-bold rounded-full px-8 py-6 text-lg shadow-lg shadow-orange-500/20">
                 Become a Host
               </Button>
             </div>

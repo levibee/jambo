@@ -9,24 +9,23 @@ const vehicles = [
     model: "Mercedes-Benz E-Class",
     passengers: 3,
     luggage: 2,
-    price: "From $85",
-    features: ["Free Wifi", "Bottled Water", "Leather Seats"]
+    price: "from $85",
   },
   {
-    name: "First Class",
-    model: "Mercedes-Benz S-Class",
-    passengers: 3,
-    luggage: 2,
-    price: "From $120",
-    features: ["Reclining Seats", "Privacy Glass", "Premium Sound"]
+    name: "Luxury Safari SUV",
+    model: "Mercedes-Benz G-Class",
+    passengers: 4,
+    luggage: 3,
+    price: "from $120",
+    features: ["A/C", "Pop-up Roof", "Cooler Box", "WiFi"],
   },
   {
-    name: "Business Van",
+    name: "Executive Van",
     model: "Mercedes-Benz V-Class",
     passengers: 7,
     luggage: 7,
-    price: "From $110",
-    features: ["Conference Seating", "Extra Legroom", "Child Seats Available"]
+    price: "from $110",
+    features: ["8-14 Seats", "Spacious Boot", "Entertainment System"],
   }
 ];
 
