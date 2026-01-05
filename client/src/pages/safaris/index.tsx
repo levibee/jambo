@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/layout/Navbar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,10 @@ import {
   Compass,
   Zap,
   Gem,
-  Users
+  Users,
+  Calendar,
+  Camera,
+  Heart
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -32,7 +35,8 @@ const safaris = [
     image: "https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&q=80&w=800",
     badge: "Popular",
     badgeColor: "bg-blue-500",
-    type: "Mid-Range"
+    type: "Mid-Range",
+    country: "Kenya"
   },
   {
     id: 2,
@@ -45,7 +49,8 @@ const safaris = [
     image: "https://images.unsplash.com/photo-1523805081730-89d16279598e?auto=format&fit=crop&q=80&w=800",
     badge: "Best Seller",
     badgeColor: "bg-orange-500",
-    type: "Budget"
+    type: "Budget",
+    country: "Kenya"
   },
   {
     id: 3,
@@ -58,87 +63,142 @@ const safaris = [
     image: "https://images.unsplash.com/photo-1493246507139-91e8bef99c02?auto=format&fit=crop&q=80&w=800",
     badge: "Luxury",
     badgeColor: "bg-purple-600",
-    type: "Luxury"
+    type: "Luxury",
+    country: "Multi-Country"
   }
+];
+
+const countries = [
+  { name: "Kenya", icon: "🇰🇪", count: 12 },
+  { name: "Tanzania", icon: "🇹🇿", count: 8 },
+  { name: "Uganda", icon: "🇺🇬", count: 5 },
+  { name: "Rwanda", icon: "🇷🇼", count: 4 },
+  { name: "Multi-Country", icon: "🌍", count: 3 }
 ];
 
 export default function SafarisPage() {
   const [priceRange, setPriceRange] = useState([500]);
+  const [selectedCountry, setSelectedCountry] = useState("All");
 
   return (
     <div className="min-h-screen bg-[#fffaf5]">
       <Navbar />
       
       {/* Hero Section */}
-      <section className="relative h-[80vh] flex items-center justify-center overflow-hidden">
+      <section className="relative h-[85vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <img 
+          <motion.img 
+            initial={{ scale: 1.1 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: 10, repeat: Infinity, repeatType: "reverse" }}
             src="https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?auto=format&fit=crop&q=80&w=2000" 
             className="w-full h-full object-cover"
             alt="Safari Hero"
           />
-          <div className="absolute inset-0 bg-black/40" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/20 to-transparent" />
         </div>
         
-        <div className="relative z-10 text-center text-white px-6 max-w-4xl">
-          <motion.h1 
-            initial={{ opacity: 0, y: 20 }}
+        <div className="relative z-10 text-center text-white px-6 max-w-5xl">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-5xl md:text-7xl font-extrabold mb-6"
+            transition={{ duration: 0.8 }}
           >
-            Unforgettable Safaris <br/>Across Eastern Africa
-          </motion.h1>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="text-xl md:text-2xl mb-10 text-white/90"
-          >
-            Carefully curated wildlife journeys — private, group & luxury safaris.
-          </motion.p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white h-14 px-10 text-lg font-bold rounded-full">
-              View Safaris
-            </Button>
-            <Button variant="outline" className="bg-white/10 backdrop-blur-md text-white border-white/20 h-14 px-10 text-lg font-bold rounded-full hover:bg-white/20">
-              Request Custom Safari
-            </Button>
+            <Badge className="bg-[#ff7e29] text-white px-4 py-1.5 rounded-full mb-6 font-bold tracking-wider">EAST AFRICA'S PREMIER SAFARIS</Badge>
+            <h1 className="text-6xl md:text-8xl font-black mb-8 leading-[1.1]">
+              Unforgettable Safaris <br/>Across Eastern Africa
+            </h1>
+            <p className="text-xl md:text-2xl mb-12 text-white/90 font-medium max-w-3xl mx-auto">
+              Expert-curated wildlife journeys — private, shared & luxury safaris designed for the ultimate adventure.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-6 justify-center">
+              <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white h-16 px-12 text-xl font-black rounded-full shadow-2xl shadow-orange-500/30 transition-all hover:scale-105">
+                View All Safaris
+              </Button>
+              <Button variant="outline" className="bg-white/10 backdrop-blur-md text-white border-white/30 h-16 px-12 text-xl font-black rounded-full hover:bg-white/20 transition-all hover:scale-105">
+                Request Custom Safari
+              </Button>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Floating Quick Stats */}
+        <div className="absolute bottom-12 left-1/2 -translate-x-1/2 hidden lg:flex gap-12 text-white/80">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm"><Users className="w-5 h-5 text-[#ff7e29]" /></div>
+            <div><p className="text-lg font-bold text-white">15k+</p><p className="text-xs uppercase font-bold tracking-wider">Happy Travelers</p></div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm"><Star className="w-5 h-5 text-[#ff7e29]" /></div>
+            <div><p className="text-lg font-bold text-white">4.9/5</p><p className="text-xs uppercase font-bold tracking-wider">Expert Rating</p></div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm"><Compass className="w-5 h-5 text-[#ff7e29]" /></div>
+            <div><p className="text-lg font-bold text-white">45+</p><p className="text-xs uppercase font-bold tracking-wider">Curated Routes</p></div>
           </div>
         </div>
       </section>
 
+      {/* Country Selector */}
+      <section className="py-12 px-6 overflow-x-auto">
+        <div className="max-w-6xl mx-auto flex justify-center gap-4">
+          <button 
+            onClick={() => setSelectedCountry("All")}
+            className={`flex items-center gap-3 px-6 py-3 rounded-2xl font-bold transition-all whitespace-nowrap ${selectedCountry === "All" ? "bg-[#ff7e29] text-white shadow-lg shadow-orange-200" : "bg-white text-gray-600 hover:bg-orange-50"}`}
+          >
+            <span>🌍</span> All Safaris
+          </button>
+          {countries.map(c => (
+            <button 
+              key={c.name}
+              onClick={() => setSelectedCountry(c.name)}
+              className={`flex items-center gap-3 px-6 py-3 rounded-2xl font-bold transition-all whitespace-nowrap ${selectedCountry === c.name ? "bg-[#ff7e29] text-white shadow-lg shadow-orange-200" : "bg-white text-gray-600 hover:bg-orange-50"}`}
+            >
+              <span>{c.icon}</span> {c.name}
+              <span className={`text-[10px] py-0.5 px-2 rounded-full ${selectedCountry === c.name ? "bg-white/20" : "bg-gray-100"}`}>{c.count}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       {/* Filter Bar */}
-      <div className="sticky top-24 z-40 px-6 -mt-8">
-        <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl p-6 border border-orange-100 flex flex-wrap items-center gap-6">
+      <div className="sticky top-24 z-40 px-6">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="max-w-6xl mx-auto bg-white/80 backdrop-blur-xl rounded-[2rem] shadow-2xl p-8 border border-orange-100/50 flex flex-wrap items-center gap-8"
+        >
           <div className="flex-1 min-w-[200px]">
-            <label className="text-xs font-bold text-gray-400 uppercase mb-2 block">Country</label>
+            <label className="text-xs font-black text-gray-400 uppercase mb-3 block tracking-widest">Duration</label>
             <div className="relative">
-              <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#ff7e29]" />
-              <select className="w-full pl-10 pr-4 py-2 bg-gray-50 rounded-lg border-none focus:ring-2 focus:ring-[#ff7e29]">
-                <option>All Countries</option>
-                <option>Kenya</option>
-                <option>Tanzania</option>
-                <option>Uganda</option>
-                <option>Rwanda</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex-1 min-w-[200px]">
-            <label className="text-xs font-bold text-gray-400 uppercase mb-2 block">Duration</label>
-            <div className="relative">
-              <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#ff7e29]" />
-              <select className="w-full pl-10 pr-4 py-2 bg-gray-50 rounded-lg border-none focus:ring-2 focus:ring-[#ff7e29]">
+              <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#ff7e29]" />
+              <select className="w-full pl-12 pr-4 h-14 bg-[#fffaf5] rounded-2xl border-none focus:ring-2 focus:ring-[#ff7e29] font-bold text-gray-700">
                 <option>Any Duration</option>
-                <option>1-3 Days</option>
-                <option>4-6 Days</option>
-                <option>7+ Days</option>
+                <option>1-3 Days (Quick Escapes)</option>
+                <option>4-6 Days (Classic Tours)</option>
+                <option>7+ Days (Grand Adventures)</option>
               </select>
             </div>
           </div>
 
           <div className="flex-1 min-w-[200px]">
-            <label className="text-xs font-bold text-gray-400 uppercase mb-2 block text-center">Price From: ${priceRange}</label>
+            <label className="text-xs font-black text-gray-400 uppercase mb-3 block tracking-widest">Experience Level</label>
+            <div className="relative">
+              <Gem className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#ff7e29]" />
+              <select className="w-full pl-12 pr-4 h-14 bg-[#fffaf5] rounded-2xl border-none focus:ring-2 focus:ring-[#ff7e29] font-bold text-gray-700">
+                <option>All Styles</option>
+                <option>Budget Friendly</option>
+                <option>Mid-Range Comfort</option>
+                <option>Ultra-Luxury</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex-1 min-w-[200px]">
+            <div className="flex justify-between items-center mb-3">
+              <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Price From</label>
+              <span className="text-[#ff7e29] font-black">${priceRange}</span>
+            </div>
             <Slider 
               defaultValue={[500]} 
               max={5000} 
@@ -148,115 +208,182 @@ export default function SafarisPage() {
             />
           </div>
 
-          <Button className="bg-[#ff7e29] h-12 px-8 rounded-xl font-bold">
-            <Search className="w-4 h-4 mr-2" /> Search
+          <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 h-14 px-10 rounded-2xl font-black text-white shadow-xl shadow-orange-200 transition-all hover:scale-105 active:scale-95">
+            <Search className="w-5 h-5 mr-2" /> Find Safaris
           </Button>
-        </div>
+        </motion.div>
       </div>
 
       {/* Main Content */}
-      <section className="py-20 px-6 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {safaris.map((safari) => (
-            <Link key={safari.id} href={`/safaris/${safari.slug}`}>
-              <motion.div 
-                whileHover={{ y: -10 }}
-                className="group cursor-pointer"
-              >
-                <Card className="overflow-hidden border-none shadow-lg rounded-3xl bg-white h-full">
-                  <div className="relative h-64">
-                    <img src={safari.image} className="w-full h-full object-cover transition-transform group-hover:scale-110 duration-500" alt={safari.title} />
-                    <Badge className={`absolute top-4 right-4 ${safari.badgeColor} text-white border-none py-1 px-3 rounded-full`}>
-                      {safari.badge}
-                    </Badge>
-                  </div>
-                  <CardContent className="p-6">
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="text-xl font-bold text-gray-900 group-hover:text-[#ff7e29] transition-colors">{safari.title}</h3>
-                      <div className="flex items-center text-orange-500 font-bold">
-                        <Star className="w-4 h-4 fill-current mr-1" />
-                        {safari.rating}
+      <section className="py-24 px-6 max-w-7xl mx-auto">
+        <div className="flex items-center justify-between mb-16">
+          <div>
+            <h2 className="text-4xl font-black text-gray-900 mb-2">Exclusive Wildlife Journeys</h2>
+            <p className="text-gray-500 font-medium">Hand-picked safaris featuring the best of East Africa.</p>
+          </div>
+          <div className="flex gap-4">
+            <Button variant="outline" className="rounded-xl border-orange-100 text-[#ff7e29] font-bold">Sort: Featured</Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+          <AnimatePresence>
+            {safaris
+              .filter(s => selectedCountry === "All" || s.country === selectedCountry || s.country === "Multi-Country")
+              .map((safari) => (
+                <Link key={safari.id} href={`/safaris/${safari.slug}`}>
+                  <motion.div 
+                    layout
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    whileHover={{ y: -12 }}
+                    className="group cursor-pointer"
+                  >
+                    <Card className="overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-white h-full transition-shadow hover:shadow-orange-100/50">
+                      <div className="relative h-72">
+                        <img src={safari.image} className="w-full h-full object-cover transition-transform group-hover:scale-110 duration-700" alt={safari.title} />
+                        <div className="absolute top-5 left-5 flex flex-col gap-2">
+                          <Badge className={`w-fit ${safari.badgeColor} text-white border-none py-1.5 px-4 rounded-full font-black text-[10px] tracking-widest shadow-lg`}>
+                            {safari.badge.toUpperCase()}
+                          </Badge>
+                          <Badge className="w-fit bg-white/90 backdrop-blur-md text-[#ff7e29] border-none py-1.5 px-4 rounded-full font-black text-[10px] tracking-widest shadow-lg uppercase">
+                            {safari.type}
+                          </Badge>
+                        </div>
+                        <button className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white hover:bg-[#ff7e29] transition-colors shadow-lg">
+                          <Heart className="w-5 h-5" />
+                        </button>
+                        <div className="absolute bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent" />
+                        <div className="absolute bottom-5 left-5 text-white">
+                          <p className="text-[10px] font-black uppercase tracking-widest opacity-80 mb-1">Starting From</p>
+                          <p className="text-3xl font-black">${safari.price}</p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="space-y-3 mb-6">
-                      <p className="flex items-center text-sm text-gray-500">
-                        <Clock className="w-4 h-4 mr-2 text-[#ff7e29]" /> {safari.duration}
-                      </p>
-                      <p className="flex items-center text-sm text-gray-500">
-                        <MapPin className="w-4 h-4 mr-2 text-[#ff7e29]" /> {safari.parks}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                      <div>
-                        <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">From</p>
-                        <p className="text-2xl font-black text-[#ff7e29]">${safari.price}</p>
-                      </div>
-                      <Button variant="ghost" className="rounded-full hover:bg-orange-50 text-[#ff7e29] font-bold">
-                        View Details <ChevronRight className="ml-1 w-4 h-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            </Link>
-          ))}
+                      <CardContent className="p-8">
+                        <div className="flex justify-between items-start mb-4">
+                          <h3 className="text-2xl font-black text-gray-900 group-hover:text-[#ff7e29] transition-colors leading-tight">{safari.title}</h3>
+                        </div>
+                        <div className="space-y-4 mb-8">
+                          <div className="flex items-center text-gray-500 font-bold">
+                            <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center mr-3"><Clock className="w-4 h-4 text-[#ff7e29]" /></div>
+                            <span className="text-sm">{safari.duration}</span>
+                          </div>
+                          <div className="flex items-center text-gray-500 font-bold">
+                            <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center mr-3"><MapPin className="w-4 h-4 text-[#ff7e29]" /></div>
+                            <span className="text-sm line-clamp-1">{safari.parks}</span>
+                          </div>
+                          <div className="flex items-center text-gray-500 font-bold">
+                            <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center mr-3"><Star className="w-4 h-4 text-orange-500 fill-orange-500" /></div>
+                            <span className="text-sm">{safari.rating} / 5.0 Rating</span>
+                          </div>
+                        </div>
+                        <Button className="w-full h-14 rounded-2xl bg-[#fffaf5] hover:bg-[#ff7e29] text-[#ff7e29] hover:text-white border-2 border-orange-50 font-black text-lg transition-all group-hover:border-[#ff7e29]">
+                          View Full Itinerary <ChevronRight className="ml-2 w-5 h-5" />
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                </Link>
+              ))}
+          </AnimatePresence>
+        </div>
+      </section>
+
+      {/* Why Choose Us */}
+      <section className="py-24 bg-white px-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <Badge variant="outline" className="text-[#ff7e29] border-orange-100 mb-4 px-4 py-1.5 rounded-full font-bold uppercase tracking-widest">The Jambo Edge</Badge>
+            <h2 className="text-5xl font-black mb-6">Why Book Your Safari With Us?</h2>
+          </div>
+          <div className="grid md:grid-cols-3 gap-12">
+            {[
+              { icon: ShieldCheck, title: "100% Financial Protection", desc: "Your safari is protected by the highest industry standards." },
+              { icon: Zap, title: "Expert Local Guides", desc: "Decades of collective experience in tracking & wildlife biology." },
+              { icon: Camera, title: "Best Price Guarantee", desc: "Luxury experiences at authentic prices, direct from local hosts." }
+            ].map((f, i) => (
+              <div key={i} className="text-center group">
+                <div className="w-20 h-20 rounded-[2rem] bg-[#fffaf5] border border-orange-50 flex items-center justify-center mx-auto mb-6 group-hover:bg-[#ff7e29] transition-colors">
+                  <f.icon className="w-10 h-10 text-[#ff7e29] group-hover:text-white" />
+                </div>
+                <h4 className="text-2xl font-black mb-3">{f.title}</h4>
+                <p className="text-gray-500 font-medium leading-relaxed">{f.desc}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Design Your Own Section */}
-      <section className="py-24 bg-white px-6">
-        <div className="max-w-5xl mx-auto text-center">
-          <h2 className="text-4xl md:text-5xl font-black mb-6 text-gray-900">Design Your Own Safari</h2>
-          <p className="text-xl text-gray-500 mb-12 max-w-2xl mx-auto">
-            Can't find exactly what you're looking for? Let our experts craft a custom itinerary perfectly suited to your dreams and budget.
-          </p>
-          <div className="bg-[#fffaf5] p-8 md:p-12 rounded-[2.5rem] shadow-2xl shadow-orange-100 border border-orange-50 text-left">
-            <form className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700">Full Name</label>
-                  <Input placeholder="John Doe" className="h-12 rounded-xl border-orange-100 focus:border-[#ff7e29] bg-white" />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700">Email Address</label>
-                  <Input type="email" placeholder="john@example.com" className="h-12 rounded-xl border-orange-100 focus:border-[#ff7e29] bg-white" />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700">WhatsApp / Phone</label>
-                  <Input placeholder="+254..." className="h-12 rounded-xl border-orange-100 focus:border-[#ff7e29] bg-white" />
-                </div>
+      <section className="py-32 bg-[#fffaf5] px-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid lg:grid-cols-2 gap-16 items-center">
+            <div>
+              <Badge className="bg-[#ff7e29] text-white px-4 py-1.5 rounded-full mb-6 font-bold tracking-wider">TAILOR-MADE</Badge>
+              <h2 className="text-5xl md:text-6xl font-black mb-8 leading-tight">Can't Find Your <br/><span className="text-[#ff7e29]">Dream Safari?</span></h2>
+              <p className="text-xl text-gray-500 mb-10 font-medium leading-relaxed">
+                Every traveler is unique. Let our safari designers build a one-of-a-kind adventure specifically for you, your family, or your group.
+              </p>
+              <div className="space-y-6">
+                {[
+                  "Private 4x4 Land Cruisers",
+                  "Expert Multi-lingual Guides",
+                  "Flexible Itineraries & Dates",
+                  "Priority Park Entry & Permits"
+                ].map((item, i) => (
+                  <div key={i} className="flex items-center gap-4">
+                    <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center"><Check className="w-4 h-4 text-green-600" /></div>
+                    <span className="font-bold text-gray-700">{item}</span>
+                  </div>
+                ))}
               </div>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700">Preferred Country</label>
-                  <select className="w-full h-12 rounded-xl border border-orange-100 px-4 focus:ring-2 focus:ring-[#ff7e29] bg-white outline-none text-gray-500">
-                    <option>Select a country</option>
-                    <option>Kenya</option>
-                    <option>Tanzania</option>
-                    <option>Uganda</option>
-                    <option>Multi-country</option>
-                  </select>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
+            </div>
+            <div className="bg-white p-10 md:p-14 rounded-[3rem] shadow-2xl shadow-orange-100 border border-orange-50">
+              <h3 className="text-3xl font-black mb-8">Safari Customization</h3>
+              <form className="space-y-6">
+                <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-700">Adults</label>
-                    <Input type="number" defaultValue="2" className="h-12 rounded-xl border-orange-100 focus:border-[#ff7e29] bg-white" />
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Full Name</label>
+                    <Input placeholder="Enter your name" className="h-14 rounded-2xl border-orange-50 bg-[#fffaf5] font-bold focus:ring-[#ff7e29]" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-700">Budget ($)</label>
-                    <Input placeholder="e.g. 2000" className="h-12 rounded-xl border-orange-100 focus:border-[#ff7e29] bg-white" />
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Email Address</label>
+                    <Input type="email" placeholder="email@example.com" className="h-14 rounded-2xl border-orange-50 bg-[#fffaf5] font-bold focus:ring-[#ff7e29]" />
                   </div>
                 </div>
-                <div className="space-y-2 pt-2">
-                  <Button className="w-full h-14 rounded-2xl bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-black text-lg shadow-xl shadow-orange-200">
-                    Send My Safari Request
-                  </Button>
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Travel Month</label>
+                    <select className="w-full h-14 rounded-2xl border-orange-50 bg-[#fffaf5] px-4 font-bold outline-none focus:ring-2 focus:ring-[#ff7e29]">
+                      <option>Select Month</option>
+                      <option>June - August (Peak)</option>
+                      <option>Sept - Oct (Migration)</option>
+                      <option>Nov - May (Green Season)</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Safari Style</label>
+                    <select className="w-full h-14 rounded-2xl border-orange-50 bg-[#fffaf5] px-4 font-bold outline-none focus:ring-2 focus:ring-[#ff7e29]">
+                      <option>Select Style</option>
+                      <option>Luxury Tented Camps</option>
+                      <option>Family Friendly</option>
+                      <option>Photography Focused</option>
+                      <option>Solo Adventure</option>
+                    </select>
+                  </div>
                 </div>
-              </div>
-            </form>
+                <Button className="w-full h-16 rounded-2xl bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-black text-xl shadow-2xl shadow-orange-200 transition-all hover:scale-[1.02] active:scale-[0.98]">
+                  Start Designing My Safari
+                </Button>
+                <p className="text-center text-xs text-gray-400 font-medium">Free consultation. No commitment required.</p>
+              </form>
+            </div>
           </div>
         </div>
       </section>
     </div>
   );
 }
+
+import { ShieldCheck } from "lucide-react";
