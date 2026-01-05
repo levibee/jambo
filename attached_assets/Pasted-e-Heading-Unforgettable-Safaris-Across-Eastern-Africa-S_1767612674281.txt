@@ -1,0 +1,706 @@
+e
+
+Heading:
+“Unforgettable Safaris Across Eastern Africa”
+
+Subheading:
+“Carefully curated wildlife journeys — private, group & luxury safaris.”
+
+CTA buttons:
+
+View Safaris
+
+Request Custom Safari
+
+Optional country selector (Kenya, Tanzania, Uganda, Rwanda, Multi-Country)
+
+2️⃣ SAFARI FILTER BAR (STICKY)
+
+Use same filter UI style as Jambo Express search bars.
+
+Filters:
+
+Country
+
+Duration (1–3 days, 4–6 days, 7+ days)
+
+Safari Type (Budget, Mid-Range, Luxury)
+
+Group Type (Private / Shared)
+
+Price range slider
+
+3️⃣ SAFARI LISTINGS GRID
+
+Use Jambo Express card design with hover animations.
+
+Each safari card must show:
+
+Cover image
+
+Safari title
+
+Duration (e.g. 5 Days / 4 Nights)
+
+Parks / Locations (icons)
+
+Starting price (auto-currency)
+
+Rating badge
+
+Badges:
+
+⭐ Popular
+
+🔥 Best Seller
+
+💎 Luxury
+
+Button: View Safari
+
+Cards must be:
+
+Responsive
+
+Lazy-loaded
+
+Animated on hover
+
+4️⃣ SAFARI DETAILS PAGE (/safaris/:slug)
+
+Layout must match Jambo Express detail pages.
+
+Sections:
+
+Gallery (images + optional video)
+
+Safari overview
+
+Key facts grid:
+
+Duration
+
+Countries
+
+Parks
+
+Comfort level
+
+Group size
+
+Day-by-day itinerary (accordion/timeline)
+
+Inclusions & exclusions (checklist)
+
+Pricing & booking CTA
+
+Related Transfers & Experiences
+
+Reviews section
+
+🧠 DATA & BACKEND REQUIREMENTS
+Safari Schema:
+
+title
+
+slug
+
+description
+
+duration
+
+countries[]
+
+parks[]
+
+category
+
+price_from
+
+price_to
+
+currency
+
+itinerary (day-by-day)
+
+inclusions[]
+
+exclusions[]
+
+images[]
+
+featured (boolean)
+
+popularity_score
+
+status (draft / published)
+
+🧑‍💼 ADMIN DASHBOARD – SAFARIS
+
+Create an Admin → Safaris section with:
+
+Add / Edit Safari
+
+Drag-and-drop media upload
+
+Rich text editor for itinerary
+
+Pricing rules (seasonal, group size)
+
+Feature / unfeature safari
+
+Safari analytics:
+
+Views
+
+Enquiries
+
+Bookings
+
+Conversion rate
+
+🧾 CUSTOM SAFARI REQUEST FORM (BOTTOM OF PAGE)
+SECTION TITLE:
+
+“Design Your Own Safari”
+
+FORM UI:
+
+Use Jambo Express form styling (rounded inputs, icons, soft shadows).
+
+FIELDS:
+
+Full Name
+
+Email
+
+Phone Number (WhatsApp preferred)
+
+Preferred Contact Method (WhatsApp / Email / SMS)
+
+Country of Interest (multi-select)
+
+Travel Dates
+
+Number of Adults
+
+Number of Children
+
+Budget Range
+
+Safari Style (Budget / Mid / Luxury)
+
+Special Requests (textarea)
+
+FORM LOGIC:
+
+Require login OR phone verification (OTP via SMS/WhatsApp)
+
+Submit creates:
+
+Admin lead entry
+
+Notification to admin
+
+Confirmation to client (SMS + email)
+
+Status tracking:
+
+New
+
+Contacted
+
+Quote Sent
+
+Booked
+
+Closed
+
+🔔 NOTIFICATIONS
+
+Trigger notifications on:
+
+New safari enquiry
+
+Safari published
+
+Quote sent
+
+Booking confirmed
+
+Channels:
+
+Admin dashboard
+
+Email
+
+SMS
+
+WhatsApp
+
+📊 ANALYTICS
+
+Add safari analytics to existing admin dashboard:
+
+Most viewed safaris
+
+Most requested custom safaris
+
+Revenue per safari
+
+Safari vs Transfers vs Experiences pie chart
+
+🎨 UI / UX REQUIREMENTS
+
+Must reuse Jambo Express:
+
+Colors
+
+Buttons
+
+Cards
+
+Animations
+
+Mobile-first
+
+Fast loading
+
+SEO-optimized
+
+🚀 FINAL NOTES
+
+Code must be clean and modular
+
+Safaris must integrate with Transfers & Experiences
+
+Page must be production-ready
+
+✅ END OF REPLIT PROMPT
+WHAT I CAN DO NEXT (OPTIONAL BUT POWERFUL)
+
+If you want, I can now:
+
+Refine this prompt specifically for your current Replit stack
+
+Generate the Safari database schema + API routes
+
+Design the exact UI layout (wireframe)
+
+Create Safari detail page copy
+
+Integrate payments & booking logic
+
+👉 Just tell me what you want next, and I’ll build it with the same level of detail.
+
+and also add the changes it brings to the admin dashboard
+
+Perfect — below is an UPDATED, COMPLETE REPLIT PROMPT that extends the Safaris page and explicitly adds all the changes it brings to the Admin Dashboard.
+
+This is one unified prompt so Replit AI understands this is a platform-wide feature, not just a page.
+
+You can copy–paste this entire prompt into Replit AI.
+
+✅ FINAL REPLIT PROMPT
+SAFARIS PAGE + ADMIN DASHBOARD UPGRADES (JAMBO STYLE)
+🔧 REPLIT SYSTEM / BUILD PROMPT
+
+Extend the existing Jambo platform by adding a Safaris module that matches the exact UI/UX, components, spacing, typography, animations, and design language used in Jambo Express.
+
+This feature must include:
+
+A public Safaris page
+
+Safari detail pages
+
+A Custom Safari Request form
+
+Deep Admin Dashboard upgrades for safari, client, host, driver, and revenue management
+
+The result should feel like a single SaaS tourism operating system, not a standalone feature.
+
+🌍 FRONTEND — SAFARIS PAGE
+PAGE: /safaris
+1️⃣ HERO SECTION
+
+Cinematic safari image/video
+
+Gradient overlay using Jambo Express theme
+
+Title:
+“Unforgettable Safaris Across Eastern Africa”
+
+Subtitle:
+“Expert-curated wildlife journeys — private, shared & luxury safaris.”
+
+CTA buttons:
+
+View Safaris
+
+Request Custom Safari
+
+Optional country selector
+
+2️⃣ STICKY SAFARI FILTER BAR
+
+Use the same UI pattern as Jambo Express search.
+
+Filters:
+
+Country
+
+Duration
+
+Safari type (Budget / Mid / Luxury)
+
+Group type (Private / Shared)
+
+Price range slider
+
+3️⃣ SAFARI LISTINGS GRID
+
+Reuse Jambo Express card components.
+
+Each card:
+
+Image
+
+Safari title
+
+Duration
+
+Parks
+
+Starting price (geo-currency)
+
+Rating
+
+Badges (Popular / Best Seller / Luxury)
+
+CTA: View Safari
+
+4️⃣ SAFARI DETAILS PAGE (/safaris/:slug)
+
+Sections:
+
+Gallery (images + optional video)
+
+Safari overview
+
+Key facts grid
+
+Day-by-day itinerary (accordion)
+
+Inclusions & exclusions
+
+Pricing / Request quote
+
+Related Transfers & Experiences
+
+Reviews
+
+🧾 CUSTOM SAFARI REQUEST FORM (BOTTOM SECTION)
+SECTION TITLE:
+
+“Design Your Own Safari”
+
+Fields:
+
+Full name
+
+Email
+
+Phone number (WhatsApp preferred)
+
+Preferred contact method
+
+Countries of interest (multi-select)
+
+Travel dates
+
+Adults / children
+
+Budget range
+
+Safari style
+
+Special requests
+
+Logic:
+
+Require login before submission
+
+Phone verification via SMS / WhatsApp OTP
+
+Submit creates:
+
+Safari lead
+
+Admin notification
+
+Client confirmation (SMS + email)
+
+🧠 BACKEND — SAFARI DATA MODEL
+
+Create Safari schema:
+
+title
+
+slug
+
+description
+
+duration
+
+countries[]
+
+parks[]
+
+category
+
+price_from
+
+price_to
+
+itinerary[]
+
+inclusions[]
+
+exclusions[]
+
+images[]
+
+featured
+
+popularity_score
+
+status
+
+Create SafariLead schema:
+
+client_id
+
+safari_id (nullable)
+
+custom_request_data
+
+status
+
+assigned_admin
+
+notes
+
+🧑‍💼 ADMIN DASHBOARD — NEW & UPDATED MODULES
+🔹 1️⃣ ADMIN OVERVIEW (UPDATED)
+
+Add Safari KPIs to the main overview:
+
+Total safari enquiries
+
+Pending safari requests
+
+Booked safaris
+
+Safari revenue
+
+Top performing safaris
+
+Clickable cards → deep views.
+
+🔹 2️⃣ SAFARI MANAGEMENT MODULE (NEW)
+
+Admin → Safaris
+
+Features:
+
+Add / edit safari
+
+Wizard-based safari creation
+
+Drag-and-drop media upload
+
+Rich itinerary editor
+
+Seasonal pricing controls
+
+Publish / draft toggle
+
+Feature safari toggle
+
+🔹 3️⃣ SAFARI LEADS & BOOKINGS (NEW)
+
+Admin → Safari Leads
+
+Table shows:
+
+Client name
+
+Contact details
+
+Requested countries
+
+Budget
+
+Status (new / contacted / quote sent / booked)
+
+Assigned admin
+
+Follow-up reminders
+
+Actions:
+
+Add internal notes
+
+Send quote
+
+Convert lead to booking
+
+🔹 4️⃣ CLIENT MANAGEMENT (UPDATED)
+
+Enhancements:
+
+Safari history added to client profiles
+
+Safari enquiries timeline
+
+Client safari reviews
+
+Total safari spend
+
+Client segmentation (safari vs transfers vs experiences)
+
+🔹 5️⃣ HOST MANAGEMENT (UPDATED)
+
+Add safari-related controls:
+
+Assign hosts/guides to safaris
+
+Independent commission per safari
+
+Host safari performance metrics
+
+Safari-specific reviews
+
+🔹 6️⃣ DRIVER MANAGEMENT (UPDATED)
+
+Safari-specific logic:
+
+Assign drivers to safari transfers
+
+Set safari transfer commissions separately
+
+Track safari-related trips
+
+Safari driver performance
+
+🔹 7️⃣ COMMISSION & REVENUE CONTROL (UPDATED)
+
+Admin can:
+
+Set safari commission independently
+
+Split revenue:
+
+Safari operator
+
+Driver
+
+Jambo platform
+
+View per-safari profit margins
+
+🔹 8️⃣ ANALYTICS DASHBOARD (EXPANDED)
+
+Add new charts:
+
+Pie chart:
+
+Transfers vs Experiences vs Safaris
+
+Bar chart:
+
+Top revenue safaris
+
+Line chart:
+
+Safari enquiry → booking conversion
+
+Heatmap:
+
+Safari demand by country
+
+🔹 9️⃣ REVIEWS & QUALITY CONTROL (UPDATED)
+
+Admin can:
+
+View safari-specific reviews
+
+Moderate reviews
+
+Flag poor-performing safaris
+
+Promote high-rated safaris
+
+🔹 🔔 NOTIFICATIONS (GLOBAL)
+
+Triggers:
+
+New safari enquiry
+
+Quote sent
+
+Safari booked
+
+Safari published
+
+Channels:
+
+Admin notification bell
+
+Email
+
+SMS
+
+WhatsApp
+
+🔹 1️⃣0️⃣ ROLE-BASED ACCESS (UPDATED)
+
+Roles:
+
+Super Admin
+
+Safari Manager
+
+Content Manager
+
+Finance Manager
+
+Support Agent
+
+Each role has scoped access to safari data.
+
+🎨 UI / UX REQUIREMENTS
+
+Use existing Jambo Express components
+
+Same spacing, cards, buttons, animations
+
+Mobile-first
+
+SEO optimized
+
+Fast-loading
+
+🚀 FINAL REQUIREMENTS
+
+Safaris must integrate with:
+
+Transfers
+
+Experiences
+
+Virtual experiences
+
+Code must be modular and production-ready
+
+Dashboard must feel SaaS-grade
