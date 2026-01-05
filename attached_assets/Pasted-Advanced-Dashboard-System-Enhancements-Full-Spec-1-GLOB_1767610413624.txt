@@ -1,0 +1,464 @@
+Advanced Dashboard & System Enhancements (Full Spec)
+1. GLOBAL SYSTEM ADDITIONS (Affect ALL PORTALS)
+1.1 Push Notifications + Notification Bell (ALL USERS)
+
+Applies to:
+
+Users
+
+Drivers
+
+Hosts
+
+Admins
+
+Features:
+
+Notification bell icon (top-right)
+
+Real-time alerts
+
+Read/unread state
+
+Click-to-action notifications
+
+Triggers:
+
+Booking confirmed
+
+Booking pending
+
+Driver assigned
+
+Experience approved/rejected
+
+Live experience starting soon
+
+Payment received/refunded
+
+System announcements
+
+Channels:
+
+In-app
+
+Email
+
+WhatsApp
+
+SMS (fallback)
+
+2. ADMIN DASHBOARD – MAJOR UPGRADES (CORE OF THE PLATFORM)
+2.1 ADMIN OVERVIEW (PENDING ACTIVITIES CENTER)
+
+New “Operations Command Panel”
+
+Displays (Real-Time Tiles):
+
+🚕 Booked Rides (Today / Week)
+
+⏳ Pending Rides (Awaiting Driver Assignment)
+
+🎟️ Pending Experiences (Awaiting Host/Approval)
+
+🔴 Live Virtual Experiences (Active Now)
+
+💰 Pending Payments / Payouts
+
+⚠️ Issues / Cancellations
+
+Interactive Actions:
+
+Click “Pending Rides” → Assign driver
+
+Click “Pending Experiences” → Approve/reject
+
+Click “Live” → Monitor session
+
+2.2 DRIVER & HOST CONTACT DIRECTORY (NEW)
+
+Central Contact Directory Panel
+
+Filters:
+
+Role (Driver / Host)
+
+Country
+
+Availability
+
+Rating
+
+Active / Inactive
+
+Columns:
+
+Name
+
+Phone number
+
+Email
+
+Country
+
+Status
+
+Last active
+
+Quick action buttons:
+
+📞 Call
+
+✉️ Email
+
+💬 WhatsApp
+
+🚫 Suspend
+
+Use Case:
+
+Emergency coordination
+
+Fast assignment
+
+Bulk communication
+
+2.3 DRIVER AVAILABILITY SYSTEM (CRITICAL ADDITION)
+Driver Portal:
+
+Availability Toggle (ON / OFF)
+
+Status options:
+
+Available
+
+Busy
+
+Offline
+
+Admin Dashboard:
+
+“Available Drivers” filter
+
+Live map of available drivers
+
+Sort by:
+
+Distance
+
+Rating
+
+Vehicle type
+
+Last trip time
+
+Assignment Flow:
+
+Admin clicks pending ride
+
+System suggests best drivers
+
+Admin manually assigns OR auto-assigns
+
+Driver notified instantly
+
+2.4 COMPLEX ANALYTICS (SaaS-GRADE)
+Global Analytics Panels:
+A. Revenue Analytics
+
+Transfers revenue
+
+Physical experiences revenue
+
+Virtual experiences revenue
+
+Add-ons revenue
+
+Commission vs payouts
+
+Charts:
+
+Line (daily / monthly)
+
+Bar (category comparison)
+
+Pie (revenue distribution)
+
+B. Booking Trends
+
+Most booked experiences
+
+Fastest-growing experiences
+
+Declining experiences
+
+Peak booking times
+
+Visuals:
+
+Heatmaps
+
+Trend arrows
+
+Ranking tables
+
+C. Conversion Analytics
+
+Visitors → bookings
+
+Virtual → physical conversion
+
+Transfer → safari upsell
+
+D. Country-Level Analytics
+
+Revenue per country
+
+Driver availability per country
+
+Host performance per country
+
+Currency-based breakdown
+
+3. PAYMENT MANAGEMENT DASHBOARD (ADVANCED FILTERING)
+Filters:
+
+Date range
+
+Category (transfer / experience / virtual)
+
+Country
+
+Payment method
+
+Status (paid / pending / refunded)
+
+User / host / driver
+
+Features:
+
+Export reports
+
+Manual adjustments
+
+Tax summaries
+
+Failed payment alerts
+
+4. BLOG SYSTEM (AI-POWERED – FULLY AUTOMATED)
+4.1 Blog Automation Engine
+
+Daily Process:
+
+AI generates 10 blog posts/day
+
+Topics based on:
+
+Popular experiences
+
+Trending searches
+
+Locations
+
+Travel seasons
+
+Admin Panel:
+
+Upload random images
+
+AI automatically:
+
+Picks images
+
+Writes blog
+
+Optimizes SEO
+
+Schedules publishing
+
+Controls:
+
+Pause automation
+
+Edit drafts
+
+Approve/reject posts
+
+5. AUTOMATED EMAIL MARKETING SYSTEM
+Campaign Manager (Admin)
+
+Target Groups:
+
+Drivers
+
+Hosts
+
+Clients
+
+Country-specific users
+
+High-value customers
+
+Features:
+
+Bulk email
+
+Scheduled campaigns
+
+Templates
+
+Analytics (open rate, CTR)
+
+Use Cases:
+
+Promotions
+
+Announcements
+
+Driver onboarding
+
+Host training
+
+6. AUTHENTICATION & VERIFICATION UPGRADES
+Mandatory Login Before Checkout
+
+Before booking transfers or experiences:
+
+User must log in
+
+Verification via:
+
+WhatsApp
+
+Email
+
+SMS OTP
+
+Notifications:
+
+Booking confirmations via SMS
+
+Driver assigned via SMS
+
+Experience reminders via SMS
+
+7. VIRTUAL EXPERIENCE PAYWALL (5-MIN FREE VIEW)
+Paid Live Streams:
+
+First 5 minutes free
+
+Countdown timer
+
+Paywall overlay
+
+Subscription / payment CTA
+
+Tracking:
+
+Watch time
+
+Drop-off rate
+
+Conversion rate
+
+8. HOST PROFILE VERIFICATION SYSTEM
+Host Profile Page:
+
+Bio section (text only)
+
+Experience history
+
+Ratings
+
+Admin Moderation:
+
+Bio approval required
+
+Automatic detection of:
+
+Phone numbers
+
+Emails
+
+External links
+
+Block personal contact sharing
+
+9. IOS & ANDROID APPS (CONNECTED TO SAME DASHBOARD)
+App Features:
+
+Same roles as web
+
+Push notifications
+
+Offline mode (drivers)
+
+Live tracking
+
+In-app chat
+
+Admin:
+
+App analytics visible in dashboard
+
+Version control
+
+Feature toggles
+
+10. SAAS-STYLE DASHBOARD VISUALS (EXECUTIVE LEVEL)
+Mandatory Charts:
+
+Pie chart:
+
+Transfers vs Experiences
+
+Pie chart:
+
+Best income streams
+
+Line chart:
+
+Revenue growth
+
+Bar chart:
+
+Country comparison
+
+Funnel chart:
+
+Booking journey
+
+11. ADDITIONAL CRITICAL FEATURES (YOU DIDN’T ASK BUT YOU NEED)
+✔ Fraud Detection Panel
+
+Fake bookings
+
+Host abuse
+
+Driver manipulation
+
+✔ SLA Monitoring
+
+Driver arrival delays
+
+Experience no-shows
+
+✔ Audit Logs
+
+Admin actions
+
+Payment changes
+
+Profile edits
+
+12. ABOUT US PAGE (ADMIN-CONTROLLED)
+
+Admin can:
+
+Edit content
+
+Manage team profiles
+
+Update mission & values
+
+Control country-specific versions
