@@ -19,7 +19,8 @@ import {
   Users,
   Calendar,
   Camera,
-  Heart
+  Heart,
+  Check
 } from "lucide-react";
 import { Link } from "wouter";
 
