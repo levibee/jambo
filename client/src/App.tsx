@@ -12,6 +12,8 @@ import BookingSuccess from "@/pages/booking/success";
 import Contact from "@/pages/contact";
 import Login from "@/pages/auth/login";
 import ExperienceBooking from "@/pages/booking/experience";
+import SafarisPage from "@/pages/safaris/index";
+import SafariDetails from "@/pages/safaris/details";
 import AdminDashboard from "@/pages/dashboard/admin/index";
 import DriverDashboard from "@/pages/dashboard/driver/index";
 import HostDashboard from "@/pages/dashboard/host/index";
@@ -23,6 +25,8 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/adventures" component={Adventures} />
       <Route path="/virtual-tours" component={VirtualTours} />
+      <Route path="/safaris" component={SafarisPage} />
+      <Route path="/safaris/:slug" component={SafariDetails} />
       <Route path="/booking/experience/:id" component={ExperienceBooking} />
       <Route path="/booking-success" component={BookingSuccess} />
       <Route path="/contact" component={Contact} />

@@ -62,6 +62,11 @@ export function Navbar() {
                 Experiences
               </span>
             </Link>
+            <Link href="/safaris">
+              <span className="px-5 py-2 rounded-full text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-background/80 transition-all duration-300 cursor-pointer">
+                Safaris
+              </span>
+            </Link>
             <Link href="/contact">
               <span className="px-5 py-2 rounded-full text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-background/80 transition-all duration-300 cursor-pointer">
                 Contact

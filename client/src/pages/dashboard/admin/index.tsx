@@ -385,7 +385,7 @@ function DisputeResolutionTab() {
   return (
     <Card className="border-none shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="flex items-center gap-2"><Gavel className="w-6 h-6 text-red-600" /> Dispute Resolution Center</CardTitle>
+        <CardTitle className="flex items-center gap-2 font-bold"><Gavel className="w-6 h-6 text-red-600" /> Dispute Resolution Center</CardTitle>
         <Badge variant="destructive">2 ACTIVE DISPUTES</Badge>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -414,9 +414,9 @@ function DisputeResolutionTab() {
               </div>
             </div>
             <div className="flex gap-2 pt-2">
-              <Button size="sm" className="bg-green-600 hover:bg-green-700 flex-1 h-10">Resolve: Refund Client</Button>
-              <Button size="sm" className="bg-red-600 hover:bg-red-700 flex-1 h-10">Resolve: Pay Partner</Button>
-              <Button size="sm" variant="outline" className="flex-1 h-10">Escalate to Legal</Button>
+              <Button size="sm" className="bg-green-600 hover:bg-green-700 flex-1 h-10 text-white font-bold">Resolve: Refund Client</Button>
+              <Button size="sm" className="bg-red-600 hover:bg-red-700 flex-1 h-10 text-white font-bold">Resolve: Pay Partner</Button>
+              <Button size="sm" variant="outline" className="flex-1 h-10 font-bold border-gray-200">Escalate to Legal</Button>
             </div>
           </div>
         ))}
