@@ -36,12 +36,8 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground overflow-x-hidden">
       <Navbar />
       <main>
-        <div className="relative">
-          <Hero />
-          <Stats />
-        </div>
-
-        {/* Featured Safaris Section */}
+        <Experiences />
+        {/* Featured Safaris Section moved below Experience the Real Magical Kenya (Experiences) */}
         <section className="py-32 px-6 bg-[#fffaf5]">
           <div className="max-w-7xl mx-auto">
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
@@ -83,8 +79,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-
-        <Experiences />
         <HowItWorks />
         <WhyChoose />
         <EarnIncome />

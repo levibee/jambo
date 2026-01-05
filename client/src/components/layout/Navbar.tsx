@@ -24,7 +24,7 @@ export function Navbar() {
   });
 
   // Dark logo for light mode, light logo for dark mode
-  const currentLogo = mounted && (theme === 'dark' || resolvedTheme === 'dark') ? logoLight : logoDark;
+  const currentLogo = mounted && (resolvedTheme === 'dark') ? logoLight : logoDark;
 
   return (
     <div className="fixed top-6 left-0 right-0 z-50 flex justify-center pointer-events-none px-4">
