@@ -62,7 +62,8 @@ export default function AdminDashboard() {
     { group: "Operations", items: [
       { icon: LayoutDashboard, label: "Overview", value: "overview" },
       { icon: Radio, label: "Live Monitoring", value: "streams" },
-      { icon: Car, label: "Fleet & Transfers", value: "transfers" },
+      { icon: Car, label: "Fleet & Verification", value: "fleet", link: "/admin/fleet" },
+      { icon: DollarSign, label: "Commissions", value: "commissions", link: "/admin/commissions" },
     ]},
     { group: "Marketplace", items: [
       { icon: Map, label: "Safari CMS", value: "safaris" },
@@ -110,8 +111,8 @@ export default function AdminDashboard() {
                   <div key={idx} className="space-y-2">
                     <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest ml-4 mb-3">{group.group}</p>
                     {group.items.map((item) => (
-                      item.value === "safaris" ? (
-                        <Link key={item.value} href="/admin/safari-cms">
+                      item.link ? (
+                        <Link key={item.value} href={item.link}>
                           <button
                             className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-gray-500 hover:bg-gray-50 hover:text-gray-900"
                           >
