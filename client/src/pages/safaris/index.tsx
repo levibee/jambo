@@ -33,10 +33,24 @@ const safaris = [
     parks: "Maasai Mara National Reserve",
     price: 1250,
     rating: 4.9,
-    image: "https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&q=80&w=800",
+    image: "/attached_assets/maasai-mara-lion-king_1767695456768.jpeg",
     badge: "Popular",
     badgeColor: "bg-blue-500",
     type: "Mid-Range",
+    country: "Kenya"
+  },
+  {
+    id: 4,
+    title: "Nairobi National Park Day Trip",
+    slug: "nairobi-national-park-day-trip",
+    duration: "1 Day",
+    parks: "Nairobi National Park",
+    price: 150,
+    rating: 4.7,
+    image: "/attached_assets/Nairobi-National-Park_1767695533178.jpg",
+    badge: "Daily",
+    badgeColor: "bg-green-500",
+    type: "Budget",
     country: "Kenya"
   },
   {

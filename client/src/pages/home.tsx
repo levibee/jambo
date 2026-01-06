@@ -18,16 +18,16 @@ const featuredSafaris = [
   {
     title: "Maasai Mara Migration",
     price: "1,250",
-    image: "https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&q=80&w=800",
+    image: "/attached_assets/maasai-mara-lion-king_1767695456768.jpeg",
     tag: "Popular",
     slug: "maasai-mara-great-migration"
   },
   {
-    title: "Luxury Serengeti Trail",
-    price: "4,500",
-    image: "https://images.unsplash.com/photo-1493246507139-91e8bef99c02?auto=format&fit=crop&q=80&w=800",
-    tag: "Luxury",
-    slug: "luxury-serengeti-mara"
+    title: "Nairobi National Park",
+    price: "150",
+    image: "/attached_assets/Nairobi-National-Park_1767695533178.jpg",
+    tag: "City Safari",
+    slug: "nairobi-national-park-day-trip"
   }
 ];
 

@@ -34,9 +34,10 @@ const safariData = {
     comfort: "Mid-Range / Luxury",
     overview: "Witness nature's greatest spectacle as millions of wildebeest and zebras cross the Mara River. Our expert guides ensure you're at the center of the action while staying in premium wilderness camps.",
     gallery: [
-      "https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&q=80&w=1200",
-      "https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?auto=format&fit=crop&q=80&w=1200",
-      "https://images.unsplash.com/photo-1523805081730-89d16279598e?auto=format&fit=crop&q=80&w=1200"
+      "/attached_assets/maasai-mara-lion-king_1767695456768.jpeg",
+      "/attached_assets/Description-of-Masai-Mara-National-ReserveA_1767695456768.jpg",
+      "/attached_assets/content_1767695456768.jpg",
+      "/attached_assets/D_Kenya2-scaled-1_1767695456768.webp"
     ],
     itinerary: [
       { day: 1, title: "Arrival in Nairobi & Transfer to Mara", content: "Met by your guide at JKIA. Drive through the Great Rift Valley with stopovers for photography. Afternoon game drive in Maasai Mara." },
@@ -47,6 +48,23 @@ const safariData = {
     ],
     inclusions: ["All park entrance fees", "Professional English speaking guide", "All game drives in 4x4 Land Cruiser", "All meals and accommodation", "Airport transfers"],
     exclusions: ["International flights", "Visas", "Personal insurance", "Tips & gratuities", "Premium alcoholic drinks"]
+  },
+  "nairobi-national-park-day-trip": {
+    title: "Nairobi National Park Day Trip",
+    price: 150,
+    duration: "1 Day",
+    parks: "Nairobi National Park",
+    groupSize: "Max 6 People",
+    comfort: "Standard",
+    overview: "Experience wildlife against the backdrop of a modern city. Nairobi National Park is the only park in the world within a capital city, home to lions, rhinos, and giraffes.",
+    gallery: [
+      "/attached_assets/Nairobi-National-Park_1767695533178.jpg",
+    ],
+    itinerary: [
+      { day: 1, title: "Morning Game Drive & Giraffe Center", content: "Early morning pick-up for a game drive in Nairobi National Park. Followed by a visit to the Giraffe Center and David Sheldrick Elephant Orphanage." }
+    ],
+    inclusions: ["Park entrance fees", "Pick-up and drop-off", "Professional guide", "Bottled water"],
+    exclusions: ["Lunch", "Tips", "Personal items"]
   }
 };
 
