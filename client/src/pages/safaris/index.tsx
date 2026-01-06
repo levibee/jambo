@@ -105,11 +105,11 @@ export default function SafarisPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
           >
-            <Badge className="bg-[#ff7e29] text-white px-4 py-1.5 rounded-full mb-6 font-bold tracking-wider">EAST AFRICA'S PREMIER SAFARIS</Badge>
-            <h1 className="text-6xl md:text-8xl font-black mb-8 leading-[1.1]">
-              Unforgettable Safaris <br/>Across Eastern Africa
+            <Badge className="bg-[#ff7e29] text-white px-6 py-2 rounded-full mb-8 font-black tracking-[0.2em] shadow-xl">EAST AFRICA'S PREMIER SAFARIS</Badge>
+            <h1 className="text-7xl md:text-9xl font-black mb-10 leading-[0.9] tracking-tighter">
+              Unforgettable <br/><span className="text-[#ff7e29]">Safaris</span>
             </h1>
-            <p className="text-xl md:text-2xl mb-12 text-white/90 font-medium max-w-3xl mx-auto">
+            <p className="text-2xl md:text-3xl mb-14 text-white/90 font-bold max-w-4xl mx-auto leading-tight">
               Expert-curated wildlife journeys — private, shared & luxury safaris designed for the ultimate adventure.
             </p>
             <div className="flex flex-col sm:flex-row gap-6 justify-center">
@@ -217,10 +217,10 @@ export default function SafarisPage() {
 
       {/* Main Content */}
       <section className="py-24 px-6 max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-16">
+        <div className="flex items-center justify-between mb-20">
           <div>
-            <h2 className="text-4xl font-black text-gray-900 mb-2">Exclusive Wildlife Journeys</h2>
-            <p className="text-gray-500 font-medium">Hand-picked safaris featuring the best of East Africa.</p>
+            <h2 className="text-5xl md:text-6xl font-black text-gray-900 mb-4 leading-tight">Exclusive <br/>Wildlife Journeys</h2>
+            <p className="text-xl text-gray-500 font-bold">Hand-picked safaris featuring the best of East Africa.</p>
           </div>
           <div className="flex gap-4">
             <Button variant="outline" className="rounded-xl border-orange-100 text-[#ff7e29] font-bold">Sort: Featured</Button>

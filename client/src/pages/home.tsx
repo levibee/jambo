@@ -36,6 +36,7 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground overflow-x-hidden">
       <Navbar />
       <main>
+        <Hero />
         <Experiences />
         {/* Featured Safaris Section moved below Experience the Real Magical Kenya (Experiences) */}
         <section className="py-32 px-6 bg-[#fffaf5]">
