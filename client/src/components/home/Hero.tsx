@@ -59,12 +59,12 @@ export function Hero() {
               JAMBO
             </motion.h1>
             <motion.div 
-              className="relative z-10 flex flex-col md:flex-row items-center gap-4 md:gap-8 -mt-4 md:-mt-12"
+              className="relative z-10 flex flex-col md:flex-row items-center gap-4 md:gap-8 -mt-2 md:-mt-6"
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ duration: 1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
             >
-               <span className="text-5xl md:text-8xl lg:text-9xl font-heading font-thin italic text-white/90">
+               <span className="text-5xl md:text-8xl lg:text-9xl font-heading font-thin italic text-[#ff7e29]">
                 XPRESS
                </span>
                <div className="hidden md:block w-40 h-1.5 bg-[#ff7e29] rounded-full" />
