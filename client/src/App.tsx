@@ -14,6 +14,7 @@ import Login from "@/pages/auth/login";
 import ExperienceBooking from "@/pages/booking/experience";
 import SafarisPage from "@/pages/safaris/index";
 import SafariDetails from "@/pages/safaris/details";
+import SafariCMS from "@/pages/admin/safari-cms";
 import AdminDashboard from "@/pages/dashboard/admin/index";
 import DriverDashboard from "@/pages/dashboard/driver/index";
 import HostDashboard from "@/pages/dashboard/host/index";
@@ -32,6 +33,7 @@ function Router() {
       <Route path="/contact" component={Contact} />
       <Route path="/login" component={Login} />
       <Route path="/admin-dashboard" component={AdminDashboard} />
+      <Route path="/admin/safari-cms" component={SafariCMS} />
       <Route path="/driver-dashboard" component={DriverDashboard} />
       <Route path="/host-dashboard" component={HostDashboard} />
       <Route path="/client-dashboard" component={ClientDashboard} />
