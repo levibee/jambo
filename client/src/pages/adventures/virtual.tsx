@@ -1,292 +1,235 @@
 "use client"
 
-import { useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
-import { Navbar } from "@/components/layout/Navbar"
-import { Footer } from "@/components/layout/Footer"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Navbar } from "@/components/layout/Navbar";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { 
-  Video, 
-  MessageSquare, 
-  Users, 
-  Heart, 
-  Share2, 
-  Star, 
-  CheckCircle2, 
   Play, 
-  Clock,
-  Radio,
+  Lock, 
+  VolumeX, 
+  CreditCard, 
+  Users, 
+  MessageSquare, 
+  Clock, 
+  Shield, 
+  Share2,
   Send,
-  Zap,
-  Crown
-} from "lucide-react"
+  Sparkles,
+  Zap
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
-export default function VirtualToursPage() {
-  const [activeTab, setActiveTab] = useState("live")
-  const [chatMessage, setChatMessage] = useState("")
-  const [likes, setLikes] = useState(1243)
-  const [hasLiked, setHasLiked] = useState(false)
+export default function VirtualTour() {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPreviewMode, setIsPreviewMode] = useState(true);
+  const [timeLeft, setTimeLeft] = useState(120); // 2 minutes free preview
+  const [isMuted, setIsMuted] = useState(true);
+  const [showPaywall, setShowPaywall] = useState(false);
+  const { toast } = useToast();
 
-  const liveExperience = {
-    title: "Live Safari Drive: Sunset over Maasai Mara",
-    host: "Guide David",
-    viewers: 452,
-    rating: 4.9,
-    thumbnail: "https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&q=80",
-    description: "Join David for a golden hour safari. We're tracking a pride of lions near the Mara River.",
-    isVerified: true
-  }
-
-  const subscriptions = [
-    { 
-      name: "Basic", 
-      price: "9.99", 
-      features: ["All Free Content", "Recorded Experiences", "HD Streaming"],
-      icon: <Video className="w-5 h-5" />,
-      color: "bg-blue-500/10 text-blue-500"
-    },
-    { 
-      name: "Premium", 
-      price: "19.99", 
-      features: ["Unlimited Live Streams", "All Paid Content", "4K Quality", "Priority Support"],
-      icon: <Zap className="w-5 h-5" />,
-      popular: true,
-      color: "bg-orange-500/10 text-orange-500"
-    },
-    { 
-      name: "VIP", 
-      price: "49.99", 
-      features: ["Private Host Sessions", "Custom Requests", "Meet & Greet"],
-      icon: <Crown className="w-5 h-5" />,
-      color: "bg-purple-500/10 text-purple-500"
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (isPlaying && isPreviewMode && timeLeft > 0) {
+      timer = setInterval(() => {
+        setTimeLeft((prev) => prev - 1);
+      }, 1000);
+    } else if (timeLeft === 0 && isPreviewMode) {
+      setIsPlaying(false);
+      setShowPaywall(true);
     }
-  ]
-
-  const onDemandTours = [
-    { id: 1, title: "Karen Blixen Museum Tour", price: 12, rating: 4.8, duration: "45m", image: "https://images.unsplash.com/photo-1523805081446-99b256619ebf?auto=format&fit=crop&q=80" },
-    { id: 2, title: "Nairobi City Highlights", price: 15, rating: 4.7, duration: "60m", image: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80" },
-  ]
+    return () => clearInterval(timer);
+  }, [isPlaying, isPreviewMode, timeLeft]);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-[#050505] text-white selection:bg-primary selection:text-primary-foreground">
       <Navbar />
+      
+      <main className="pt-24 pb-20 px-6 max-w-7xl mx-auto">
+        <div className="grid lg:grid-cols-4 gap-8">
+          
+          {/* Main Stage */}
+          <div className="lg:col-span-3 space-y-8">
+            <div className="relative aspect-video rounded-[2.5rem] overflow-hidden bg-zinc-900 border border-white/5 shadow-2xl group">
+              {/* Virtual Stream Content */}
+              <div className="absolute inset-0 flex items-center justify-center">
+                {!isPlaying ? (
+                  <div className="text-center z-20">
+                    <motion.button
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => setIsPlaying(true)}
+                      className="w-24 h-24 rounded-full bg-primary flex items-center justify-center shadow-2xl shadow-primary/20 mb-6"
+                    >
+                      <Play className="w-10 h-10 text-white fill-white ml-1" />
+                    </motion.button>
+                    <h3 className="text-2xl font-black">Ready to explore?</h3>
+                    <p className="text-zinc-400 font-bold mt-2">Start your 2-minute free preview</p>
+                  </div>
+                ) : (
+                  <div className="w-full h-full bg-zinc-800 animate-pulse flex items-center justify-center">
+                    <p className="text-zinc-500 font-black tracking-widest uppercase italic">Live Stream Initializing...</p>
+                  </div>
+                )}
+              </div>
 
-      <main className="flex-1 pt-28 pb-16 px-4 md:px-6">
-        <div className="max-w-7xl mx-auto">
-          {/* Header Section */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-            <div>
-              <h1 className="text-3xl font-extrabold text-primary flex items-center gap-2">
-                <Video className="w-8 h-8" /> Virtual Experiences
-              </h1>
-              <p className="text-muted-foreground mt-1">Explore Kenya's beauty from anywhere in the world.</p>
+              {/* Overlays */}
+              <AnimatePresence>
+                {showPaywall && (
+                  <motion.div 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="absolute inset-0 z-50 bg-black/80 backdrop-blur-xl flex items-center justify-center p-8 text-center"
+                  >
+                    <div className="max-w-md">
+                      <div className="w-20 h-20 rounded-3xl bg-primary/20 flex items-center justify-center mx-auto mb-8 border border-primary/30">
+                        <Lock className="w-10 h-10 text-primary" />
+                      </div>
+                      <h2 className="text-4xl font-black mb-4 tracking-tight">Free Preview Ended</h2>
+                      <p className="text-zinc-400 font-bold mb-10 leading-relaxed">
+                        Subscribe to Jambo Xpress Premium or pay for this single session to unlock the full 60-minute experience.
+                      </p>
+                      <div className="grid gap-4">
+                        <Button className="h-16 rounded-2xl bg-primary hover:bg-primary/90 text-xl font-black shadow-xl shadow-primary/20">
+                          Subscribe $29/mo
+                        </Button>
+                        <Button variant="outline" onClick={() => setShowPaywall(false)} className="h-16 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 font-black text-xl">
+                          Pay Once $9.99
+                        </Button>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Status Indicators */}
+              <div className="absolute top-8 left-8 flex gap-3 z-30">
+                <Badge className="bg-red-500 text-white border-none px-4 py-1.5 rounded-full font-black animate-pulse">LIVE</Badge>
+                <Badge className="bg-black/50 backdrop-blur-md border-white/10 text-white px-4 py-1.5 rounded-full font-black">
+                  <Users className="w-3 h-3 mr-2 inline" /> 1,243 watching
+                </Badge>
+              </div>
+
+              {/* Controls */}
+              <div className="absolute bottom-8 left-8 right-8 flex items-center justify-between z-30">
+                <div className="flex items-center gap-6">
+                  <button onClick={() => setIsMuted(!isMuted)} className="w-12 h-12 rounded-2xl bg-black/50 backdrop-blur-md border border-white/10 flex items-center justify-center hover:bg-black/70 transition-colors">
+                    {isMuted ? <VolumeX className="w-5 h-5 text-red-400" /> : <VolumeX className="w-5 h-5 text-white" />}
+                  </button>
+                  {isPreviewMode && (
+                    <div className="flex flex-col">
+                      <span className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-1">Preview Ends In</span>
+                      <span className="text-xl font-black tabular-nums">{Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex gap-3">
+                  <button className="w-12 h-12 rounded-2xl bg-black/50 backdrop-blur-md border border-white/10 flex items-center justify-center hover:bg-black/70 transition-colors">
+                    <Share2 className="w-5 h-5 text-white" />
+                  </button>
+                </div>
+              </div>
             </div>
-            <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-full border">
-              <Button 
-                variant={activeTab === "live" ? "default" : "ghost"} 
-                className="rounded-full h-9 px-4"
-                onClick={() => setActiveTab("live")}
-              >
-                <Radio className="w-4 h-4 mr-2" /> Live Now
-              </Button>
-              <Button 
-                variant={activeTab === "ondemand" ? "default" : "ghost"} 
-                className="rounded-full h-9 px-4"
-                onClick={() => setActiveTab("ondemand")}
-              >
-                <Play className="w-4 h-4 mr-2" /> On-Demand
-              </Button>
+
+            <div className="flex flex-wrap items-start justify-between gap-6">
+              <div>
+                <div className="flex items-center gap-3 mb-4">
+                  <Badge variant="outline" className="text-primary border-primary/30 font-black uppercase tracking-widest text-[10px]">Maasai Mara National Reserve</Badge>
+                  <span className="text-zinc-500 font-bold text-sm">Hosted by Peter K.</span>
+                </div>
+                <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-4">Sunset Safari & Migration Watch</h1>
+                <p className="text-xl text-zinc-400 font-bold max-w-2xl leading-relaxed">
+                  Join us live from the heart of the Mara as we track the great migration and wait for the iconic African sunset.
+                </p>
+              </div>
+              <div className="flex gap-4">
+                <Card className="bg-zinc-900 border-white/5 rounded-3xl p-6 min-w-[160px]">
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Host Share</p>
+                  <p className="text-3xl font-black text-primary">75%</p>
+                  <p className="text-[10px] font-bold text-zinc-500 mt-1">Directly to Local Guide</p>
+                </Card>
+              </div>
             </div>
           </div>
 
-          <div className="grid lg:grid-cols-3 gap-8">
-            {/* Main Video & Info */}
-            <div className="lg:col-span-2 space-y-6">
-              {/* Player */}
-              <div className="aspect-video bg-black rounded-2xl overflow-hidden relative group border shadow-2xl">
-                <img 
-                  src={liveExperience.thumbnail} 
-                  alt="Stream Thumbnail" 
-                  className="w-full h-full object-cover opacity-60"
-                />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-20 h-20 rounded-full bg-primary/90 flex items-center justify-center text-primary-foreground cursor-pointer hover:scale-110 transition-transform">
-                    <Play className="w-8 h-8 fill-current ml-1" />
-                  </div>
-                </div>
-                <div className="absolute top-4 left-4 flex gap-2">
-                  <Badge variant="destructive" className="flex items-center gap-1 px-3 py-1">
-                    <Radio className="w-3 h-3 animate-pulse" /> LIVE
-                  </Badge>
-                  <Badge variant="secondary" className="bg-black/50 text-white border-none backdrop-blur-md">
-                    <Users className="w-3 h-3 mr-1" /> {liveExperience.viewers} watching
-                  </Badge>
-                </div>
+          {/* Sidebar: Live Chat */}
+          <div className="lg:col-span-1 flex flex-col h-[700px] lg:h-auto">
+            <Card className="flex-1 bg-zinc-900 border-white/5 rounded-[2.5rem] flex flex-col overflow-hidden shadow-2xl">
+              <div className="p-6 border-b border-white/5 flex items-center justify-between">
+                <h3 className="font-black text-lg flex items-center gap-2">
+                  <MessageSquare className="w-5 h-5 text-primary" /> Live Chat
+                </h3>
+                <Badge variant="outline" className="border-white/10 text-zinc-500">Moderated</Badge>
               </div>
-
-              {/* Interaction Bar */}
-              <div className="flex flex-wrap justify-between items-center gap-4 bg-card border rounded-2xl p-6 shadow-sm">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
-                    <Users className="w-6 h-6 text-primary" />
+              
+              <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                {[
+                  { user: "Sarah J.", msg: "Unbelievable view! Can we see the lions closer?", color: "text-blue-400" },
+                  { user: "Mark R.", msg: "How long until sunset? 🌅", color: "text-orange-400" },
+                  { user: "Guide Peter", msg: "We're heading to the river crossing now, stay tuned!", color: "text-primary", isHost: true },
+                  { user: "Elena V.", msg: "The audio is so clear, sounds like I'm right there!", color: "text-purple-400" },
+                ].map((chat, i) => (
+                  <div key={i} className="space-y-1">
+                    <p className={`text-xs font-black uppercase tracking-widest ${chat.color}`}>
+                      {chat.user} {chat.isHost && "• HOST"}
+                    </p>
+                    <p className="text-sm font-bold text-zinc-300 leading-snug">{chat.msg}</p>
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-lg">{liveExperience.host}</h3>
-                      {liveExperience.isVerified && <CheckCircle2 className="w-4 h-4 text-blue-500 fill-blue-500/10" />}
-                    </div>
-                    <p className="text-sm text-muted-foreground">Professional Safari Guide</p>
-                  </div>
-                  <Button variant="outline" size="sm" className="rounded-full ml-2">Follow</Button>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className={`rounded-full ${hasLiked ? 'text-primary' : ''}`}
-                    onClick={() => {
-                      setHasLiked(!hasLiked)
-                      setLikes(prev => hasLiked ? prev - 1 : prev + 1)
-                    }}
-                  >
-                    <Heart className={`w-6 h-6 ${hasLiked ? 'fill-current' : ''}`} />
-                  </Button>
-                  <span className="font-bold text-sm">{likes}</span>
-                  <Button variant="ghost" size="icon" className="rounded-full ml-2">
-                    <Share2 className="w-6 h-6" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Description */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-xl">{liveExperience.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground leading-relaxed">
-                    {liveExperience.description}
-                  </p>
-                </CardContent>
-              </Card>
-
-              {/* On-Demand Section */}
-              <div className="pt-6">
-                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
-                  <Play className="w-6 h-6 text-primary" /> Popular Recorded Tours
-                </h2>
-                <div className="grid sm:grid-cols-2 gap-6">
-                  {onDemandTours.map(tour => (
-                    <Card key={tour.id} className="overflow-hidden group cursor-pointer hover:shadow-lg transition-all border-none bg-card/50">
-                      <div className="relative aspect-video">
-                        <img src={tour.image} alt={tour.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                        <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> {tour.duration}
-                        </div>
-                      </div>
-                      <CardContent className="p-4">
-                        <h4 className="font-bold mb-2">{tour.title}</h4>
-                        <div className="flex justify-between items-center">
-                          <span className="text-primary font-bold">${tour.price}</span>
-                          <div className="flex items-center gap-1 text-sm">
-                            <Star className="w-3 h-3 fill-primary text-primary" />
-                            {tour.rating}
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Sidebar: Chat & Subscriptions */}
-            <div className="space-y-8">
-              {/* Live Chat */}
-              <Card className="h-[500px] flex flex-col border-primary/10 shadow-xl overflow-hidden bg-card/80 backdrop-blur-md">
-                <CardHeader className="py-4 border-b bg-muted/30">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <MessageSquare className="w-5 h-5 text-primary" /> Live Chat
-                  </CardTitle>
-                </CardHeader>
-                <ScrollArea className="flex-1 p-4">
-                  <div className="space-y-4">
-                    {[
-                      { user: "Sarah J.", msg: "The lighting is beautiful today!", color: "text-orange-500" },
-                      { user: "Mark Thompson", msg: "Wow, did you see that lioness?", color: "text-blue-500" },
-                      { user: "KenyaExplorer", msg: "Any chance of seeing elephants?", color: "text-green-500" },
-                      { user: "Guide David", msg: "Yes! We are heading towards the watering hole now.", isHost: true },
-                    ].map((chat, i) => (
-                      <div key={i} className="text-sm">
-                        <span className={`font-bold mr-2 ${chat.isHost ? 'text-primary' : chat.color}`}>{chat.user}:</span>
-                        <span className="text-foreground/90">{chat.msg}</span>
-                      </div>
-                    ))}
-                  </div>
-                </ScrollArea>
-                <div className="p-4 border-t bg-muted/20">
-                  <div className="flex gap-2">
-                    <Input 
-                      placeholder="Type a message..." 
-                      className="bg-background rounded-full"
-                      value={chatMessage}
-                      onChange={(e) => setChatMessage(e.target.value)}
-                    />
-                    <Button size="icon" className="rounded-full shrink-0">
-                      <Send className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-
-              {/* Subscriptions */}
-              <div className="space-y-4">
-                <h2 className="text-xl font-bold px-2">Membership Plans</h2>
-                {subscriptions.map((plan, i) => (
-                  <Card key={i} className={`relative overflow-hidden border-2 transition-all hover:scale-[1.02] ${plan.popular ? 'border-primary shadow-lg shadow-primary/10' : 'border-border'}`}>
-                    {plan.popular && (
-                      <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-lg">
-                        MOST POPULAR
-                      </div>
-                    )}
-                    <CardContent className="p-6">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className={`p-2 rounded-lg ${plan.color}`}>
-                          {plan.icon}
-                        </div>
-                        <div>
-                          <h4 className="font-bold">{plan.name}</h4>
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-2xl font-black">${plan.price}</span>
-                            <span className="text-xs text-muted-foreground">/mo</span>
-                          </div>
-                        </div>
-                      </div>
-                      <ul className="space-y-2 mb-6">
-                        {plan.features.map((f, j) => (
-                          <li key={j} className="text-xs flex items-center gap-2 text-muted-foreground">
-                            <CheckCircle2 className="w-3 h-3 text-primary" /> {f}
-                          </li>
-                        ))}
-                      </ul>
-                      <Button className="w-full rounded-full font-bold" variant={plan.popular ? "default" : "outline"}>
-                        Choose Plan
-                      </Button>
-                    </CardContent>
-                  </Card>
                 ))}
               </div>
-            </div>
+
+              <div className="p-6 bg-black/30 border-t border-white/5">
+                <div className="flex gap-3">
+                  <Input 
+                    placeholder="Type a message..." 
+                    className="h-12 rounded-xl bg-zinc-800 border-none focus-visible:ring-primary font-bold placeholder:text-zinc-600" 
+                  />
+                  <Button size="icon" className="h-12 w-12 rounded-xl bg-primary hover:bg-primary/90 shrink-0">
+                    <Send className="w-5 h-5" />
+                  </Button>
+                </div>
+                <p className="text-[10px] text-zinc-600 font-bold mt-3 text-center">
+                  Links and contact info are automatically blocked.
+                </p>
+              </div>
+            </Card>
           </div>
         </div>
-      </main>
 
-      <Footer />
+        {/* Features & Monetization Info */}
+        <section className="mt-32 grid md:grid-cols-3 gap-12 border-t border-white/5 pt-20">
+          <div className="space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center">
+              <Sparkles className="w-8 h-8 text-orange-500" />
+            </div>
+            <h4 className="text-2xl font-black">Support Local Guides</h4>
+            <p className="text-zinc-400 font-bold leading-relaxed">
+              75% of your booking goes directly to the local guides and park conservation efforts.
+            </p>
+          </div>
+          <div className="space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
+              <Zap className="w-8 h-8 text-blue-400" />
+            </div>
+            <h4 className="text-2xl font-black">Instant Access</h4>
+            <p className="text-zinc-400 font-bold leading-relaxed">
+              Unlock the full session instantly with M-Pesa, PayPal, or any major credit card.
+            </p>
+          </div>
+          <div className="space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-green-500/10 border border-green-100/20 flex items-center justify-center">
+              <Shield className="w-8 h-8 text-green-500" />
+            </div>
+            <h4 className="text-2xl font-black">Safe Experience</h4>
+            <p className="text-zinc-400 font-bold leading-relaxed">
+              Moderated chat and secure payments ensure a premium environment for all travelers.
+            </p>
+          </div>
+        </section>
+      </main>
     </div>
-  )
+  );
 }
