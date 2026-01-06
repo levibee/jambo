@@ -40,6 +40,8 @@ import {
 } from "lucide-react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
 
+import { Link } from "wouter"
+
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview")
 
@@ -108,18 +110,29 @@ export default function AdminDashboard() {
                   <div key={idx} className="space-y-2">
                     <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest ml-4 mb-3">{group.group}</p>
                     {group.items.map((item) => (
-                      <button
-                        key={item.value}
-                        onClick={() => setActiveTab(item.value)}
-                        className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all ${
-                          activeTab === item.value 
-                            ? "bg-[#ff7e29]/10 text-[#ff7e29] font-bold" 
-                            : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
-                        }`}
-                      >
-                        <item.icon className={`w-4 h-4 ${activeTab === item.value ? "text-[#ff7e29]" : "text-gray-400"}`} />
-                        <span className="text-sm">{item.label}</span>
-                      </button>
+                      item.value === "safaris" ? (
+                        <Link key={item.value} href="/admin/safari-cms">
+                          <button
+                            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-gray-500 hover:bg-gray-50 hover:text-gray-900"
+                          >
+                            <item.icon className="w-4 h-4 text-gray-400" />
+                            <span className="text-sm">{item.label}</span>
+                          </button>
+                        </Link>
+                      ) : (
+                        <button
+                          key={item.value}
+                          onClick={() => setActiveTab(item.value)}
+                          className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all ${
+                            activeTab === item.value 
+                              ? "bg-[#ff7e29]/10 text-[#ff7e29] font-bold" 
+                              : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
+                          }`}
+                        >
+                          <item.icon className={`w-4 h-4 ${activeTab === item.value ? "text-[#ff7e29]" : "text-gray-400"}`} />
+                          <span className="text-sm">{item.label}</span>
+                        </button>
+                      )
                     ))}
                   </div>
                 ))}
