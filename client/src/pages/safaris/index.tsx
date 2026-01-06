@@ -24,6 +24,9 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 
+import lionImage from "@assets/maasai-mara-lion-king_1767695456768.jpeg";
+import nairobiImage from "@assets/Nairobi-National-Park_1767695533178.jpg";
+
 const safaris = [
   {
     id: 1,
@@ -33,7 +36,7 @@ const safaris = [
     parks: "Maasai Mara National Reserve",
     price: 1250,
     rating: 4.9,
-    image: "/attached_assets/maasai-mara-lion-king_1767695456768.jpeg",
+    image: lionImage,
     badge: "Popular",
     badgeColor: "bg-blue-500",
     type: "Mid-Range",
@@ -47,7 +50,7 @@ const safaris = [
     parks: "Nairobi National Park",
     price: 150,
     rating: 4.7,
-    image: "/attached_assets/Nairobi-National-Park_1767695533178.jpg",
+    image: nairobiImage,
     badge: "Daily",
     badgeColor: "bg-green-500",
     type: "Budget",

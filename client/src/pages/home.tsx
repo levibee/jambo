@@ -14,18 +14,21 @@ import { Button } from "@/components/ui/button";
 import { Clock, MapPin, TrendingUp, ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 
+import lionImage from "@assets/maasai-mara-lion-king_1767695456768.jpeg";
+import nairobiImage from "@assets/Nairobi-National-Park_1767695533178.jpg";
+
 const featuredSafaris = [
   {
     title: "Maasai Mara Migration",
     price: "1,250",
-    image: "/attached_assets/maasai-mara-lion-king_1767695456768.jpeg",
+    image: lionImage,
     tag: "Popular",
     slug: "maasai-mara-great-migration"
   },
   {
     title: "Nairobi National Park",
     price: "150",
-    image: "/attached_assets/Nairobi-National-Park_1767695533178.jpg",
+    image: nairobiImage,
     tag: "City Safari",
     slug: "nairobi-national-park-day-trip"
   }

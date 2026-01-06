@@ -24,6 +24,12 @@ import {
   Image as ImageIcon
 } from "lucide-react";
 
+import lionImage from "@assets/maasai-mara-lion-king_1767695456768.jpeg";
+import maraViewImage from "@assets/Description-of-Masai-Mara-National-ReserveA_1767695456768.jpg";
+import zebrasImage from "@assets/content_1767695456768.jpg";
+import acaciaImage from "@assets/D_Kenya2-scaled-1_1767695456768.webp";
+import nairobiImage from "@assets/Nairobi-National-Park_1767695533178.jpg";
+
 const safariData = {
   "maasai-mara-great-migration": {
     title: "Maasai Mara Great Migration",
@@ -34,10 +40,10 @@ const safariData = {
     comfort: "Mid-Range / Luxury",
     overview: "Witness nature's greatest spectacle as millions of wildebeest and zebras cross the Mara River. Our expert guides ensure you're at the center of the action while staying in premium wilderness camps.",
     gallery: [
-      "/attached_assets/maasai-mara-lion-king_1767695456768.jpeg",
-      "/attached_assets/Description-of-Masai-Mara-National-ReserveA_1767695456768.jpg",
-      "/attached_assets/content_1767695456768.jpg",
-      "/attached_assets/D_Kenya2-scaled-1_1767695456768.webp"
+      lionImage,
+      maraViewImage,
+      zebrasImage,
+      acaciaImage
     ],
     itinerary: [
       { day: 1, title: "Arrival in Nairobi & Transfer to Mara", content: "Met by your guide at JKIA. Drive through the Great Rift Valley with stopovers for photography. Afternoon game drive in Maasai Mara." },
@@ -58,7 +64,7 @@ const safariData = {
     comfort: "Standard",
     overview: "Experience wildlife against the backdrop of a modern city. Nairobi National Park is the only park in the world within a capital city, home to lions, rhinos, and giraffes.",
     gallery: [
-      "/attached_assets/Nairobi-National-Park_1767695533178.jpg",
+      nairobiImage,
     ],
     itinerary: [
       { day: 1, title: "Morning Game Drive & Giraffe Center", content: "Early morning pick-up for a game drive in Nairobi National Park. Followed by a visit to the Giraffe Center and David Sheldrick Elephant Orphanage." }
