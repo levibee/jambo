@@ -66,8 +66,8 @@ export default function AdminDashboard() {
       { icon: DollarSign, label: "Commissions", value: "commissions", link: "/admin/commissions" },
     ]},
     { group: "Marketplace", items: [
-      { icon: Map, label: "Safari CMS", value: "safaris" },
-      { icon: Globe, label: "Experiences CMS", value: "experiences" },
+      { icon: Map, label: "Safari CMS", value: "safaris", link: "/admin/safari-cms" },
+      { icon: Globe, label: "Experiences CMS", value: "experiences", link: "/admin/experiences-cms" },
     ]},
     { group: "Users & Safety", items: [
       { icon: Users, label: "Directory", value: "users" },
