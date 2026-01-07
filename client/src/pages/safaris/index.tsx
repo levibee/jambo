@@ -141,10 +141,6 @@ export default function SafarisPage() {
                  <span className="text-5xl md:text-8xl lg:text-9xl font-heading font-thin italic text-[#ff7e29]">
                   SAFARI
                  </span>
-                 <div className="hidden md:block w-40 h-1.5 bg-[#ff7e29] rounded-full" />
-                 <span className="text-2xl md:text-3xl font-sans font-black tracking-[0.3em] uppercase text-[#ff7e29]">
-                   Kenya
-                 </span>
               </motion.div>
             </div>
             <p className="text-xl md:text-2xl mb-16 text-white/80 font-medium max-w-3xl mx-auto leading-relaxed">
