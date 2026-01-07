@@ -62,7 +62,8 @@ export default function AdminDashboard() {
     { group: "Operations", items: [
       { icon: LayoutDashboard, label: "Overview", value: "overview" },
       { icon: Radio, label: "Live Monitoring", value: "streams" },
-      { icon: Car, label: "Fleet & Verification", value: "fleet", link: "/admin/fleet" },
+      { icon: Car, label: "Transfers Management", value: "transfers", link: "/admin/transfers-cms" },
+      { icon: ShieldCheck, label: "Fleet & Verification", value: "fleet", link: "/admin/fleet" },
       { icon: DollarSign, label: "Commissions", value: "commissions", link: "/admin/commissions" },
     ]},
     { group: "Marketplace", items: [
