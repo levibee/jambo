@@ -123,9 +123,30 @@ export default function SafarisPage() {
             transition={{ duration: 1, ease: "easeOut" }}
           >
             <Badge className="bg-[#ff7e29] text-white px-8 py-2.5 rounded-full mb-10 font-black tracking-[0.3em] shadow-2xl text-[10px] border-none">THE WILD CALLS</Badge>
-            <h1 className="text-8xl md:text-[11rem] font-black mb-12 leading-[0.8] tracking-tighter text-white">
-              JAMBO <br/><span className="text-[#ff7e29]">SAFARI</span>
-            </h1>
+            <div className="flex flex-col items-center justify-center mb-12 relative">
+              <motion.h1 
+                className="text-7xl md:text-9xl lg:text-[12rem] font-heading font-black leading-[0.8] tracking-tighter text-white"
+                initial={{ y: 50, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+              >
+                JAMBO
+              </motion.h1>
+              <motion.div 
+                className="relative z-10 flex flex-col md:flex-row items-center gap-4 md:gap-8 -mt-2 md:-mt-6"
+                initial={{ y: 50, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              >
+                 <span className="text-5xl md:text-8xl lg:text-9xl font-heading font-thin italic text-[#ff7e29]">
+                  SAFARI
+                 </span>
+                 <div className="hidden md:block w-40 h-1.5 bg-[#ff7e29] rounded-full" />
+                 <span className="text-2xl md:text-3xl font-sans font-black tracking-[0.3em] uppercase text-[#ff7e29]">
+                   Kenya
+                 </span>
+              </motion.div>
+            </div>
             <p className="text-xl md:text-2xl mb-16 text-white/80 font-medium max-w-3xl mx-auto leading-relaxed">
               Experience the soul of Africa through expertly curated wildlife journeys. From the Great Migration to private conservancies, your adventure begins here.
             </p>
