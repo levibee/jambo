@@ -58,11 +58,19 @@ export default function TransfersCMS() {
                     </thead>
                     <tbody className="divide-y divide-gray-50">
                       {[
-                        { route: "JKIA → Westlands", driver: "Mike K.", vehicle: "KCJ 123A", status: "In Transit" },
-                        { route: "Karen → Airport", driver: "David M.", vehicle: "KDL 456B", status: "Starting" }
+                        { route: "JKIA → Westlands", driver: "Mike K.", vehicle: "KCJ 123A", status: "In Transit", sms: "Driver Mike K. has started your transfer from JKIA to Westlands." },
+                        { route: "Karen → Airport", driver: "David M.", vehicle: "KDL 456B", status: "Starting", sms: "Your transfer to JKIA is starting. Driver David M. is in a KDL 456B." }
                       ].map((trip, i) => (
                         <tr key={i} className="hover:bg-gray-50/50 transition-colors">
-                          <td className="px-8 py-6 font-black text-gray-900">{trip.route}</td>
+                          <td className="px-8 py-6">
+                            <div className="flex flex-col gap-1">
+                              <span className="font-black text-gray-900">{trip.route}</span>
+                              <div className="bg-green-50/50 p-2 rounded-lg border border-green-100 mt-2">
+                                <p className="text-[9px] font-black text-green-600 uppercase tracking-widest mb-1 leading-none">Status SMS</p>
+                                <p className="text-[10px] font-bold text-green-900 leading-tight italic">"{trip.sms}"</p>
+                              </div>
+                            </div>
+                          </td>
                           <td className="px-8 py-6 font-bold text-gray-500">{trip.driver}</td>
                           <td className="px-8 py-6 font-bold text-gray-500">{trip.vehicle}</td>
                           <td className="px-8 py-6">

@@ -101,10 +101,18 @@ export default function SafariCMS() {
                         {pkg.featured && <Star className="w-4 h-4 text-orange-500 fill-orange-500" />}
                         <h3 className="text-xl font-black text-gray-900">{pkg.title}</h3>
                       </div>
-                      <div className="flex items-center gap-4 text-gray-400 font-bold text-xs mb-6 uppercase tracking-widest">
+                      <div className="flex items-center gap-4 text-gray-400 font-bold text-xs mb-4 uppercase tracking-widest">
                         <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {pkg.days} Days</span>
                         <span className="flex items-center gap-1"><Map className="w-3 h-3" /> 2 Destinations</span>
                       </div>
+                      
+                      <div className="bg-blue-50/50 p-4 rounded-2xl border border-blue-100 mb-6">
+                        <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-1">Confirmation SMS</p>
+                        <p className="text-[11px] font-bold text-blue-900 leading-tight">
+                          "Jambo! {pkg.title} is confirmed for {'{date}'}. Your guide {'{guide}'} will meet you at {'{pickup}'}."
+                        </p>
+                      </div>
+
                       <div className="flex items-center justify-between pt-6 border-t border-gray-50">
                         <p className="text-2xl font-black text-orange-600">{pkg.price}</p>
                         <Button variant="ghost" className="rounded-xl font-black text-xs uppercase tracking-widest group-hover:text-orange-600 transition-colors">

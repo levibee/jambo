@@ -83,6 +83,14 @@ export default function ExperiencesCMS() {
                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{exp.category}</p>
                       <h3 className="text-xl font-black text-gray-900 leading-tight">{exp.title}</h3>
                     </div>
+
+                    <div className="bg-orange-50/50 p-4 rounded-2xl border border-orange-100 mb-6">
+                      <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest mb-1">Experience SMS</p>
+                      <p className="text-[11px] font-bold text-orange-900 leading-tight">
+                        "Habari! Your experience {exp.title} is starting at {'{time}'}. Meet your host {exp.host} at {'{location}'}."
+                      </p>
+                    </div>
+
                     <div className="flex items-center justify-between pt-6 border-t border-gray-50">
                       <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-[10px] font-black text-gray-400">{exp.host[0]}</div>
