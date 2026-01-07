@@ -13,6 +13,7 @@ import {
   Users,
   UserCheck,
   Car,
+  ShieldCheck,
   DollarSign,
   Flag,
   Settings,

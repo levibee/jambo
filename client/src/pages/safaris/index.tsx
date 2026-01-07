@@ -103,57 +103,41 @@ export default function SafarisPage() {
       <Navbar />
       
       {/* Hero Section */}
-      <section className="relative h-[85vh] flex items-center justify-center overflow-hidden">
+      <section className="relative h-[90vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <motion.img 
-            initial={{ scale: 1.1 }}
+            initial={{ scale: 1.2 }}
             animate={{ scale: 1 }}
-            transition={{ duration: 10, repeat: Infinity, repeatType: "reverse" }}
-            src="https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?auto=format&fit=crop&q=80&w=2000" 
-            className="w-full h-full object-cover"
+            transition={{ duration: 15, repeat: Infinity, repeatType: "reverse" }}
+            src="https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&q=80&w=2000" 
+            className="w-full h-full object-cover grayscale-[0.2] brightness-[0.7]"
             alt="Safari Hero"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-black/40" />
         </div>
         
-        <div className="relative z-10 text-center text-white px-6 max-w-5xl">
+        <div className="relative z-10 text-center px-6 max-w-6xl">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
+            transition={{ duration: 1, ease: "easeOut" }}
           >
-            <Badge className="bg-[#ff7e29] text-white px-6 py-2 rounded-full mb-8 font-black tracking-[0.2em] shadow-xl">EAST AFRICA'S PREMIER SAFARIS</Badge>
-            <h1 className="text-7xl md:text-9xl font-black mb-10 leading-[0.9] tracking-tighter">
-              Unforgettable <br/><span className="text-[#ff7e29]">Safaris</span>
+            <Badge className="bg-[#ff7e29] text-white px-8 py-2.5 rounded-full mb-10 font-black tracking-[0.3em] shadow-2xl text-[10px] border-none">THE WILD CALLS</Badge>
+            <h1 className="text-8xl md:text-[11rem] font-black mb-12 leading-[0.8] tracking-tighter text-white">
+              JAMBO <br/><span className="text-[#ff7e29]">SAFARI</span>
             </h1>
-            <p className="text-2xl md:text-3xl mb-14 text-white/90 font-bold max-w-4xl mx-auto leading-tight">
-              Expert-curated wildlife journeys — private, shared & luxury safaris designed for the ultimate adventure.
+            <p className="text-xl md:text-2xl mb-16 text-white/80 font-medium max-w-3xl mx-auto leading-relaxed">
+              Experience the soul of Africa through expertly curated wildlife journeys. From the Great Migration to private conservancies, your adventure begins here.
             </p>
-            <div className="flex flex-col sm:flex-row gap-6 justify-center">
-              <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white h-16 px-12 text-xl font-black rounded-full shadow-2xl shadow-orange-500/30 transition-all hover:scale-105">
-                View All Safaris
+            <div className="flex flex-col sm:flex-row gap-6 justify-center items-center">
+              <Button className="bg-[#ff7e29] hover:bg-orange-600 text-white h-20 px-16 text-xl font-black rounded-[2rem] shadow-2xl shadow-orange-500/40 transition-all hover:scale-105 group">
+                Explore Packages <ChevronRight className="ml-2 w-6 h-6 transition-transform group-hover:translate-x-1" />
               </Button>
-              <Button variant="outline" className="bg-white/10 backdrop-blur-md text-white border-white/30 h-16 px-12 text-xl font-black rounded-full hover:bg-white/20 transition-all hover:scale-105">
-                Request Custom Safari
+              <Button variant="outline" className="bg-white/5 backdrop-blur-xl text-white border-white/20 h-20 px-16 text-xl font-black rounded-[2rem] hover:bg-white/10 transition-all hover:scale-105">
+                Custom Quote
               </Button>
             </div>
           </motion.div>
-        </div>
-
-        {/* Floating Quick Stats */}
-        <div className="absolute bottom-12 left-1/2 -translate-x-1/2 hidden lg:flex gap-12 text-white/80">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm"><Users className="w-5 h-5 text-[#ff7e29]" /></div>
-            <div><p className="text-lg font-bold text-white">15k+</p><p className="text-xs uppercase font-bold tracking-wider">Happy Travelers</p></div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm"><Star className="w-5 h-5 text-[#ff7e29]" /></div>
-            <div><p className="text-lg font-bold text-white">4.9/5</p><p className="text-xs uppercase font-bold tracking-wider">Expert Rating</p></div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm"><Compass className="w-5 h-5 text-[#ff7e29]" /></div>
-            <div><p className="text-lg font-bold text-white">45+</p><p className="text-xs uppercase font-bold tracking-wider">Curated Routes</p></div>
-          </div>
         </div>
       </section>
 
@@ -252,15 +236,15 @@ export default function SafarisPage() {
                 <Link key={safari.id} href={`/safaris/${safari.slug}`}>
                   <motion.div 
                     layout
-                    initial={{ opacity: 0, scale: 0.9 }}
+                    initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    whileHover={{ y: -12 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    whileHover={{ y: -8, scale: 1.01 }}
                     className="group cursor-pointer"
                   >
-                    <Card className="overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-white h-full transition-shadow hover:shadow-orange-100/50">
-                      <div className="relative h-72">
-                        <img src={safari.image} className="w-full h-full object-cover transition-transform group-hover:scale-110 duration-700" alt={safari.title} />
+                    <Card className="overflow-hidden border-none shadow-xl rounded-[2.5rem] bg-white h-full transition-all duration-500 hover:shadow-2xl hover:shadow-orange-100/50">
+                      <div className="relative h-64 md:h-72">
+                        <img src={safari.image} className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-700" alt={safari.title} />
                         <div className="absolute top-5 left-5 flex flex-col gap-2">
                           <Badge className={`w-fit ${safari.badgeColor} text-white border-none py-1.5 px-4 rounded-full font-black text-[10px] tracking-widest shadow-lg`}>
                             {safari.badge.toUpperCase()}

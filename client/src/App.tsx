@@ -19,6 +19,7 @@ import FleetAdmin from "@/pages/admin/fleet";
 import CommissionsAdmin from "@/pages/admin/commissions";
 import ExperiencesCMS from "@/pages/admin/experiences-cms";
 import TransfersCMS from "@/pages/admin/transfers-cms";
+import SMSManagement from "@/pages/admin/sms-management";
 import AdminDashboard from "@/pages/dashboard/admin/index";
 import DriverDashboard from "@/pages/dashboard/driver/index";
 import HostDashboard from "@/pages/dashboard/host/index";
@@ -42,6 +43,7 @@ function Router() {
       <Route path="/admin/commissions" component={CommissionsAdmin} />
       <Route path="/admin/experiences-cms" component={ExperiencesCMS} />
       <Route path="/admin/transfers-cms" component={TransfersCMS} />
+      <Route path="/admin/sms-management" component={SMSManagement} />
       <Route path="/driver-dashboard" component={DriverDashboard} />
       <Route path="/host-dashboard" component={HostDashboard} />
       <Route path="/client-dashboard" component={ClientDashboard} />
