@@ -1,0 +1,97 @@
+# 🚨 Jambo Express Admin Live Operations Upgrade
+# Non-destructive. No UX/flow changes.
+# Adds: Live Grid Toggle, Drill-Down Panels, Real-Time Visibility
+
+# 1️⃣ Install Required Dependencies (Non-Disruptive)
+!pip install fastapi uvicorn websockets
+!npm install socket.io-client react-grid-layout react-icons
+
+# 2️⃣ Backend — WebSocket Server for Real-Time Updates
+from fastapi import FastAPI, WebSocket
+from fastapi.middleware.cors import CORSMiddleware
+import asyncio
+
+app = FastAPI()
+
+# CORS to allow frontend WebSocket connections
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Connected clients
+clients = []
+
+@app.websocket("/ws/live")
+async def websocket_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    clients.append(websocket)
+    try:
+        while True:
+            await asyncio.sleep(1)  # heartbeat
+            # Optionally send ping/data if needed
+    except Exception as e:
+        print(f"Client disconnected: {e}")
+    finally:
+        clients.remove(websocket)
+
+# Function to broadcast live updates (called whenever transfer/experience/safari updates)
+async def broadcast_update(payload: dict):
+    for client in clients:
+        try:
+            await client.send_json(payload)
+        except:
+            clients.remove(client)
+
+# Example: Call this inside your existing booking completion or expense update logic
+# await broadcast_update({"type": "transfer_update", "transfer_id": 123, "status": "completed"})
+
+# 3️⃣ Frontend — Live Grid Toggle Component (React)
+# Non-disruptive: adds toggle without changing tables/cards
+import React, { useState, useEffect } from "react";
+import io from "socket.io-client";
+import { Table, Card, Grid, Button } from "your-existing-ui-library";
+
+const socket = io("ws://localhost:8000/ws/live");
+
+export default function LiveGrid({ moduleName, existingData }) {
+    const [liveData, setLiveData] = useState(existingData);
+    const [gridMode, setGridMode] = useState(false);
+
+    useEffect(() => {
+        socket.on("update", (data) => {
+            if(data.module === moduleName) setLiveData(prev => {
+                // merge updates into existing rows/cards
+                return prev.map(item => item.id === data.id ? {...item, ...data} : item);
+            });
+        });
+    }, []);
+
+    return (
+        <div>
+            <Button onClick={() => setGridMode(!gridMode)}>
+                {gridMode ? "Table View" : "Live Grid"}
+            </Button>
+
+            {gridMode ? (
+                <Grid columns={3} gap={10}>
+                    {liveData.map(item => (
+                        <Card key={item.id}>
+                            {/* Render same fields as existing cards */}
+                            <p><strong>{item.clientName}</strong></p>
+                            <p>Driver: {item.driverName}</p>
+                            <p>Vehicle: {item.vehicle}</p>
+                            <p>Status: {item.status}</p>
+                            <p>Cash Issued: {item.cash || 0}</p>
+                            <p>Time Elapsed: {item.elapsed}</p>
+                        </Card>
+                    ))}
+                </Grid>
+            ) : (
+                <Table data={liveData} columns={existingData.columns} />
+            )}
+        </div>
+    );
+}
