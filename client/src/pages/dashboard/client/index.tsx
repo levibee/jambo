@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { useLocation } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -30,6 +32,24 @@ import {
 
 export default function ClientDashboard() {
   const [activeTab, setActiveTab] = useState("bookings");
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+
+  const handleWatchNow = () => setLocation("/virtual-tours");
+  const handleReceipt = (id: string) => {
+    toast({
+      title: "Receipt Downloaded",
+      description: `Receipt for booking ${id} has been downloaded.`,
+    });
+  };
+  const handleBookNow = () => setLocation("/safaris");
+  const handleExplore = () => setLocation("/safaris");
+  const handleUpgrade = () => {
+    toast({
+      title: "Premium Upgrade",
+      description: "Redirecting to payment page...",
+    });
+  };
 
   const upcomingBookings = [
     { id: "BK-001", title: "Maasai Mara Migration Safari", date: "Jan 12, 2026", type: "Safari", status: "Confirmed", price: 85000, icon: Mountain },
@@ -129,7 +149,7 @@ export default function ClientDashboard() {
                   <Card className="border-none shadow-sm rounded-[2rem] bg-white p-6">
                     <h3 className="text-lg font-black mb-4 flex items-center gap-2"><Video className="w-5 h-5 text-blue-600" /> Virtual Pass</h3>
                     <p className="text-sm font-bold text-gray-500 mb-6">Enjoy unlimited 4K access to all live safaris and historical tours.</p>
-                    <Button className="w-full h-12 rounded-xl bg-gray-900 text-white font-black hover:bg-gray-800">Watch Now</Button>
+                    <Button onClick={handleWatchNow} className="w-full h-12 rounded-xl bg-gray-900 text-white font-black hover:bg-gray-800">Watch Now</Button>
                   </Card>
                   <Card className="border-none shadow-sm rounded-[2rem] bg-white p-6">
                     <h3 className="text-lg font-black mb-4 flex items-center gap-2"><History className="w-5 h-5 text-purple-600" /> Recent Activity</h3>
@@ -152,7 +172,7 @@ export default function ClientDashboard() {
                       <h3 className="text-2xl font-black mb-2">Upgrade to Premium Member</h3>
                       <p className="text-orange-100 font-bold leading-relaxed">Unlock free airport transfers, private virtual tours, and 2x loyalty points.</p>
                     </div>
-                    <Button className="h-14 px-8 rounded-2xl bg-white text-orange-600 font-black hover:bg-orange-50 border-none shadow-xl whitespace-nowrap">
+                    <Button onClick={handleUpgrade} className="h-14 px-8 rounded-2xl bg-white text-orange-600 font-black hover:bg-orange-50 border-none shadow-xl whitespace-nowrap">
                       Upgrade Now $29
                     </Button>
                   </div>
@@ -198,7 +218,7 @@ export default function ClientDashboard() {
                                 {booking.status}
                               </Badge>
                             </div>
-                            <Button variant="outline" size="sm" className="rounded-xl font-bold">
+                            <Button onClick={() => handleReceipt(booking.id)} variant="outline" size="sm" className="rounded-xl font-bold">
                               <Receipt className="w-4 h-4 mr-2" /> Receipt
                             </Button>
                           </div>
@@ -209,7 +229,7 @@ export default function ClientDashboard() {
                 </Card>
 
                 <div className="flex justify-center">
-                  <Button variant="outline" className="rounded-xl font-bold">
+                  <Button onClick={() => toast({ title: "Loading...", description: "Fetching more booking history" })} variant="outline" className="rounded-xl font-bold">
                     Load More History
                   </Button>
                 </div>
@@ -230,7 +250,7 @@ export default function ClientDashboard() {
                     <Card key={i} className="border-none shadow-sm rounded-[2rem] bg-white overflow-hidden hover:shadow-md transition-shadow">
                       <div className="aspect-[16/9] bg-gradient-to-br from-orange-100 to-orange-50 flex items-center justify-center relative">
                         <Mountain className="w-16 h-16 text-orange-300" />
-                        <Button variant="ghost" size="icon" className="absolute top-4 right-4 rounded-full bg-white/80 hover:bg-white">
+                        <Button onClick={() => toast({ title: "Removed from Wishlist", description: "Trip removed from your saved trips" })} variant="ghost" size="icon" className="absolute top-4 right-4 rounded-full bg-white/80 hover:bg-white">
                           <Heart className="w-5 h-5 text-red-500 fill-red-500" />
                         </Button>
                       </div>
@@ -239,7 +259,7 @@ export default function ClientDashboard() {
                         <p className="text-xs text-gray-400 font-bold mb-4">Saved on {trip.saved}</p>
                         <div className="flex items-center justify-between">
                           <p className="text-xl font-black text-orange-600">KES {trip.price.toLocaleString()}</p>
-                          <Button className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold">
+                          <Button onClick={handleBookNow} className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold">
                             Book Now <ArrowRight className="w-4 h-4 ml-2" />
                           </Button>
                         </div>
@@ -252,7 +272,7 @@ export default function ClientDashboard() {
                   <Bookmark className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                   <h3 className="text-lg font-black text-gray-400 mb-2">Browse More Adventures</h3>
                   <p className="text-sm text-gray-400 mb-4">Explore our safaris and experiences</p>
-                  <Button variant="outline" className="rounded-xl font-bold border-orange-200 text-orange-600">
+                  <Button onClick={handleExplore} variant="outline" className="rounded-xl font-bold border-orange-200 text-orange-600">
                     Explore Now
                   </Button>
                 </Card>
@@ -270,7 +290,7 @@ export default function ClientDashboard() {
                   <Video className="w-16 h-16 mb-4 opacity-80" />
                   <h3 className="text-2xl font-bold mb-2">Unlimited Virtual Access</h3>
                   <p className="opacity-80 mb-6">Watch live safaris, virtual tours, and exclusive behind-the-scenes content in stunning 4K.</p>
-                  <Button className="bg-white text-blue-600 font-bold hover:bg-blue-50 rounded-xl">
+                  <Button onClick={handleWatchNow} className="bg-white text-blue-600 font-bold hover:bg-blue-50 rounded-xl">
                     Start Watching
                   </Button>
                 </Card>
@@ -314,7 +334,12 @@ export default function ClientDashboard() {
                       { label: "Security Settings", icon: ShieldCheck },
                       { label: "Notification Preferences", icon: Calendar }
                     ].map((action, i) => (
-                      <Button key={i} variant="outline" className="w-full h-14 justify-between rounded-xl border-gray-100 font-bold text-gray-600 hover:bg-gray-50">
+                      <Button 
+                        key={i} 
+                        variant="outline" 
+                        onClick={() => toast({ title: action.label, description: `Opening ${action.label}...` })}
+                        className="w-full h-14 justify-between rounded-xl border-gray-100 font-bold text-gray-600 hover:bg-gray-50"
+                      >
                         <span className="flex items-center gap-3">
                           <action.icon className="w-5 h-5 text-gray-400" /> {action.label}
                         </span>

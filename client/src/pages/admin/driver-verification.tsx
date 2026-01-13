@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -132,6 +133,39 @@ export default function DriverVerification() {
   const [selectedApplicant, setSelectedApplicant] = useState<typeof applicants[0] | null>(null);
   const [filterStatus, setFilterStatus] = useState("all");
   const [rejectionNote, setRejectionNote] = useState("");
+  const { toast } = useToast();
+
+  const handleApprove = () => {
+    toast({
+      title: "Application Approved",
+      description: `${selectedApplicant?.name} has been approved as a driver.`,
+    });
+    setSelectedApplicant(null);
+  };
+
+  const handleReject = () => {
+    if (!rejectionNote.trim()) {
+      toast({
+        title: "Rejection Note Required",
+        description: "Please provide a reason for rejecting this application.",
+        variant: "destructive",
+      });
+      return;
+    }
+    toast({
+      title: "Application Rejected",
+      description: `${selectedApplicant?.name}'s application has been rejected.`,
+    });
+    setSelectedApplicant(null);
+    setRejectionNote("");
+  };
+
+  const handleExport = () => {
+    toast({
+      title: "Export Started",
+      description: "Driver verification data is being exported to CSV...",
+    });
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -159,7 +193,7 @@ export default function DriverVerification() {
             <p className="text-gray-500 font-medium">Review and approve driver & host applications.</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="rounded-xl border-gray-200 font-bold bg-white">
+            <Button onClick={handleExport} variant="outline" className="rounded-xl border-gray-200 font-bold bg-white">
               <Download className="w-4 h-4 mr-2" /> Export
             </Button>
           </div>
@@ -347,11 +381,13 @@ export default function DriverVerification() {
                       <div className="flex gap-4">
                         <Button 
                           variant="outline" 
+                          onClick={handleReject}
                           className="flex-1 h-14 rounded-xl font-black text-red-600 border-red-200 hover:bg-red-50"
                         >
                           <X className="w-5 h-5 mr-2" /> Reject Application
                         </Button>
                         <Button 
+                          onClick={handleApprove}
                           className="flex-1 h-14 rounded-xl font-black bg-green-600 hover:bg-green-700 text-white"
                         >
                           <Check className="w-5 h-5 mr-2" /> Approve Application

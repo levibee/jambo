@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -17,6 +17,15 @@ import {
 } from "lucide-react";
 
 export default function CommissionsAdmin() {
+  const { toast } = useToast();
+
+  const handleExport = () => {
+    toast({
+      title: "Exporting PDF",
+      description: "Your commission report is being generated...",
+    });
+  };
+
   return (
     <div className="min-h-screen bg-gray-50/50">
       <Navbar />
@@ -26,7 +35,7 @@ export default function CommissionsAdmin() {
             <h1 className="text-3xl font-black tracking-tight text-gray-900">Commissions & Revenue</h1>
             <p className="text-gray-500 font-medium">Track payouts for hosts, drivers, and partners.</p>
           </div>
-          <Button className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black px-6">
+          <Button onClick={handleExport} className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black px-6">
             <Download className="w-4 h-4 mr-2" /> Export PDF
           </Button>
         </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -145,7 +146,15 @@ export default function FleetAdmin() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showAddVehicle, setShowAddVehicle] = useState(false);
   const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
+  const { toast } = useToast();
   
+  const handleReports = () => {
+    toast({
+      title: "Generating Reports",
+      description: "Fleet reports are being generated...",
+    });
+  };
+
   const [newVehicle, setNewVehicle] = useState({
     plate: "",
     type: "",
@@ -214,7 +223,7 @@ export default function FleetAdmin() {
                 <LayoutGrid className="w-4 h-4 mr-2" /> Grid
               </Button>
             </div>
-            <Button variant="outline" className="rounded-xl border-gray-200 font-bold bg-white">
+            <Button onClick={handleReports} variant="outline" className="rounded-xl border-gray-200 font-bold bg-white">
               <FileText className="w-4 h-4 mr-2" /> Reports
             </Button>
             <Dialog open={showAddVehicle} onOpenChange={setShowAddVehicle}>

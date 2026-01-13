@@ -5,6 +5,7 @@ import { motion } from "framer-motion"
 import { Navbar } from "@/components/layout/Navbar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/hooks/use-toast"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
@@ -44,6 +45,29 @@ export default function DriverDashboard() {
   const [isEditingWhatsApp, setIsEditingWhatsApp] = useState(false)
   const [isOnline, setIsOnline] = useState(true)
   const [acceptingRides, setAcceptingRides] = useState(true)
+  const { toast } = useToast();
+
+  const handleUploadDocument = () => {
+    toast({
+      title: "Upload Document",
+      description: "Opening file picker for document upload...",
+    });
+  };
+
+  const handleRequestPayout = () => {
+    toast({
+      title: "Payout Requested",
+      description: "Your payout request has been submitted for processing.",
+    });
+  };
+
+  const handleSaveWhatsApp = () => {
+    setIsEditingWhatsApp(false);
+    toast({
+      title: "WhatsApp Updated",
+      description: `Your WhatsApp number has been updated to ${whatsappNumber}`,
+    });
+  };
 
   const earningsData = {
     monthEarnings: 87500,
@@ -197,7 +221,7 @@ export default function DriverDashboard() {
                     <CardHeader className="pb-4">
                       <div className="flex justify-between items-center">
                         <CardTitle className="text-lg font-bold">Upcoming Bookings</CardTitle>
-                        <Button variant="ghost" size="sm" className="text-[#ff7e29] font-bold">View All</Button>
+                        <Button onClick={() => setActiveTab("transfers")} variant="ghost" size="sm" className="text-[#ff7e29] font-bold">View All</Button>
                       </div>
                     </CardHeader>
                     <CardContent className="p-0">
@@ -227,10 +251,19 @@ export default function DriverDashboard() {
                               </div>
                             </div>
                             <div className="flex gap-2 mt-4">
-                              <Button size="sm" className="flex-1 bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
+                              <Button 
+                                size="sm" 
+                                onClick={() => toast({ title: "Booking Accepted", description: `You accepted the booking from ${booking.client}` })}
+                                className="flex-1 bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl"
+                              >
                                 Accept
                               </Button>
-                              <Button size="sm" variant="outline" className="flex-1 font-bold rounded-xl">
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                onClick={() => toast({ title: "Booking Details", description: `Viewing details for booking ${booking.id}` })}
+                                className="flex-1 font-bold rounded-xl"
+                              >
                                 Details
                               </Button>
                             </div>
@@ -276,7 +309,7 @@ export default function DriverDashboard() {
                     </div>
                     <div className="flex items-center gap-2 w-full md:w-auto">
                       <Input value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} disabled={!isEditingWhatsApp} className="bg-white rounded-xl" />
-                      <Button onClick={() => setIsEditingWhatsApp(!isEditingWhatsApp)} variant={isEditingWhatsApp ? "default" : "outline"} className={`rounded-xl ${isEditingWhatsApp ? "bg-green-600" : "border-green-600 text-green-600"}`}>
+                      <Button onClick={() => isEditingWhatsApp ? handleSaveWhatsApp() : setIsEditingWhatsApp(true)} variant={isEditingWhatsApp ? "default" : "outline"} className={`rounded-xl ${isEditingWhatsApp ? "bg-green-600" : "border-green-600 text-green-600"}`}>
                         {isEditingWhatsApp ? "Save" : "Update"}
                       </Button>
                     </div>
@@ -290,8 +323,8 @@ export default function DriverDashboard() {
                       <p className="opacity-90 text-sm mb-6">Start a virtual tour or record a city highlight video during your trips to earn extra income.</p>
                     </div>
                     <div className="flex gap-3">
-                      <Button className="flex-1 bg-white text-[#ff7e29] font-bold hover:bg-white/90 rounded-xl h-12"><Radio className="w-4 h-4 mr-2" />Go Live</Button>
-                      <Button className="flex-1 bg-black/20 text-white font-bold hover:bg-black/30 rounded-xl h-12"><Upload className="w-4 h-4 mr-2" />Upload</Button>
+                      <Button onClick={() => toast({ title: "Going Live", description: "Preparing live stream..." })} className="flex-1 bg-white text-[#ff7e29] font-bold hover:bg-white/90 rounded-xl h-12"><Radio className="w-4 h-4 mr-2" />Go Live</Button>
+                      <Button onClick={handleUploadDocument} className="flex-1 bg-black/20 text-white font-bold hover:bg-black/30 rounded-xl h-12"><Upload className="w-4 h-4 mr-2" />Upload</Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -305,7 +338,7 @@ export default function DriverDashboard() {
                     <h1 className="text-3xl font-bold">My Documents</h1>
                     <p className="text-gray-500">Manage your verification documents</p>
                   </div>
-                  <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
+                  <Button onClick={handleUploadDocument} className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
                     <Upload className="w-4 h-4 mr-2" /> Upload Document
                   </Button>
                 </div>
@@ -329,7 +362,7 @@ export default function DriverDashboard() {
                           <Badge className={`${doc.status === 'Valid' ? 'bg-green-50 text-green-600' : 'bg-yellow-50 text-yellow-600'} border-none font-bold`}>
                             {doc.status}
                           </Badge>
-                          <Button variant="ghost" size="sm" className="text-[#ff7e29] font-bold rounded-xl">
+                          <Button onClick={handleUploadDocument} variant="ghost" size="sm" className="text-[#ff7e29] font-bold rounded-xl">
                             Update
                           </Button>
                         </div>
@@ -344,7 +377,7 @@ export default function DriverDashboard() {
                     <div>
                       <h3 className="font-bold text-lg text-yellow-800">Document Expiring Soon</h3>
                       <p className="text-sm text-yellow-700">Your Insurance document expires in February 2026. Please upload a renewed copy to avoid service interruption.</p>
-                      <Button className="mt-4 bg-yellow-600 hover:bg-yellow-700 text-white font-bold rounded-xl">
+                      <Button onClick={handleUploadDocument} className="mt-4 bg-yellow-600 hover:bg-yellow-700 text-white font-bold rounded-xl">
                         <Upload className="w-4 h-4 mr-2" /> Update Insurance
                       </Button>
                     </div>
@@ -455,10 +488,10 @@ export default function DriverDashboard() {
                     <h3 className="text-2xl font-bold mb-2">Start Creating Experiences</h3>
                     <p className="opacity-80 mb-6">Record virtual tours, city highlights, or go live to earn extra income.</p>
                     <div className="flex gap-3 justify-center">
-                      <Button className="bg-white text-purple-600 font-bold hover:bg-white/90 rounded-xl">
+                      <Button onClick={() => toast({ title: "Going Live", description: "Preparing live stream..." })} className="bg-white text-purple-600 font-bold hover:bg-white/90 rounded-xl">
                         <Radio className="w-4 h-4 mr-2" /> Go Live
                       </Button>
-                      <Button className="bg-white/20 text-white font-bold hover:bg-white/30 rounded-xl">
+                      <Button onClick={handleUploadDocument} className="bg-white/20 text-white font-bold hover:bg-white/30 rounded-xl">
                         <Upload className="w-4 h-4 mr-2" /> Upload Video
                       </Button>
                     </div>
@@ -482,10 +515,10 @@ export default function DriverDashboard() {
                       <p className="text-2xl font-black text-[#ff7e29]">DAVID2025</p>
                     </div>
                     <div className="flex gap-3 justify-center">
-                      <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
+                      <Button onClick={() => { navigator.clipboard.writeText("DAVID2025"); toast({ title: "Code Copied!", description: "Referral code copied to clipboard" }); }} className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
                         Copy Code
                       </Button>
-                      <Button variant="outline" className="font-bold rounded-xl border-[#ff7e29] text-[#ff7e29]">
+                      <Button onClick={() => window.open("https://wa.me/?text=Join%20Jambo%20Xpress%20and%20use%20my%20code%20DAVID2025%20to%20earn%20KES%202000!", "_blank")} variant="outline" className="font-bold rounded-xl border-[#ff7e29] text-[#ff7e29]">
                         Share via WhatsApp
                       </Button>
                     </div>

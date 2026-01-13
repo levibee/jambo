@@ -28,7 +28,8 @@ import {
   UsersRound,
   ShieldCheck
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 
 import lionImage from "@assets/maasai-mara-lion-king_1767695456768.jpeg";
 import nairobiImage from "@assets/Nairobi-National-Park_1767695533178.jpg";
@@ -108,6 +109,23 @@ export default function SafarisPage() {
   const [priceRange, setPriceRange] = useState([500]);
   const [selectedCountry, setSelectedCountry] = useState("All");
   const [safariType, setSafariType] = useState<"all" | "group" | "private">("all");
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+
+  const scrollToPackages = () => {
+    document.getElementById('safari-packages')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const scrollToCustomForm = () => {
+    document.getElementById('custom-form')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleFindSafaris = () => {
+    toast({
+      title: "Filters Applied",
+      description: `Showing safaris from $${priceRange[0]} in ${selectedCountry === "All" ? "all countries" : selectedCountry}`,
+    });
+  };
 
   const handleWhatsApp = () => {
     const message = encodeURIComponent("Hello! I'm interested in booking a safari with Jambo Xpress. Can you help me plan my trip?");
@@ -163,10 +181,17 @@ export default function SafarisPage() {
               Experience the soul of Africa through expertly curated wildlife journeys. From the Great Migration to private conservancies, your adventure begins here.
             </p>
             <div className="flex flex-col sm:flex-row gap-6 justify-center items-center">
-              <Button className="bg-[#ff7e29] hover:bg-orange-600 text-white h-20 px-16 text-xl font-black rounded-[2rem] shadow-2xl shadow-orange-500/40 transition-all hover:scale-105 group">
+              <Button 
+                onClick={scrollToPackages}
+                className="bg-[#ff7e29] hover:bg-orange-600 text-white h-20 px-16 text-xl font-black rounded-[2rem] shadow-2xl shadow-orange-500/40 transition-all hover:scale-105 group"
+              >
                 Explore Packages <ChevronRight className="ml-2 w-6 h-6 transition-transform group-hover:translate-x-1" />
               </Button>
-              <Button variant="outline" className="bg-white/5 backdrop-blur-xl text-white border-white/20 h-20 px-16 text-xl font-black rounded-[2rem] hover:bg-white/10 transition-all hover:scale-105">
+              <Button 
+                onClick={scrollToCustomForm}
+                variant="outline" 
+                className="bg-white/5 backdrop-blur-xl text-white border-white/20 h-20 px-16 text-xl font-black rounded-[2rem] hover:bg-white/10 transition-all hover:scale-105"
+              >
                 Custom Quote
               </Button>
             </div>
@@ -276,14 +301,17 @@ export default function SafarisPage() {
             />
           </div>
 
-          <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 h-14 px-10 rounded-2xl font-black text-white shadow-xl shadow-orange-200 transition-all hover:scale-105 active:scale-95">
+          <Button 
+            onClick={handleFindSafaris}
+            className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 h-14 px-10 rounded-2xl font-black text-white shadow-xl shadow-orange-200 transition-all hover:scale-105 active:scale-95"
+          >
             <Search className="w-5 h-5 mr-2" /> Find Safaris
           </Button>
         </motion.div>
       </div>
 
       {/* Main Content */}
-      <section className="py-24 px-6 max-w-7xl mx-auto">
+      <section id="safari-packages" className="py-24 px-6 max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-20">
           <div>
             <h2 className="text-5xl md:text-6xl font-black text-gray-900 mb-4 leading-tight">Exclusive <br/>Wildlife Journeys</h2>
@@ -385,7 +413,7 @@ export default function SafarisPage() {
       </section>
 
       {/* Design Your Own Section */}
-      <section className="py-32 bg-[#fffaf5] px-6">
+      <section id="custom-form" className="py-32 bg-[#fffaf5] px-6">
         <div className="max-w-6xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-16 items-center">
             <div>
@@ -442,7 +470,17 @@ export default function SafarisPage() {
                     </select>
                   </div>
                 </div>
-                <Button className="w-full h-16 rounded-2xl bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-black text-xl shadow-2xl shadow-orange-200 transition-all hover:scale-[1.02] active:scale-[0.98]">
+                <Button 
+                  type="submit"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    toast({
+                      title: "Request Submitted!",
+                      description: "Our safari designers will contact you within 24 hours.",
+                    });
+                  }}
+                  className="w-full h-16 rounded-2xl bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-black text-xl shadow-2xl shadow-orange-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                >
                   Start Designing My Safari
                 </Button>
                 <p className="text-center text-xs text-gray-400 font-medium">Free consultation. No commitment required.</p>

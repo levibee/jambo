@@ -1,7 +1,9 @@
 import { Button } from "@/components/ui/button";
+import { useLocation } from "wouter";
 import bgPattern from "@assets/generated_images/dark_abstract_topographic_map_of_kenya_texture.png";
 
 export function EarnIncome() {
+  const [, setLocation] = useLocation();
   return (
     <section className="py-20 bg-background relative overflow-hidden">
       {/* Background Texture */}
@@ -20,10 +22,17 @@ export function EarnIncome() {
               Join our community of drivers and hosts. List your vehicle or experience and start earning today with our trusted platform.
             </p>
             <div className="flex flex-wrap gap-4 justify-center md:justify-start">
-              <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-full px-8 py-6 text-lg shadow-lg shadow-primary/20">
+              <Button 
+                onClick={() => setLocation("/login")}
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-full px-8 py-6 text-lg shadow-lg shadow-primary/20"
+              >
                 Become a Driver
               </Button>
-              <Button variant="outline" className="border-[#F97316] bg-[#F97316] hover:bg-[#F97316]/90 text-white font-bold rounded-full px-8 py-6 text-lg shadow-lg shadow-orange-500/20">
+              <Button 
+                onClick={() => setLocation("/login")}
+                variant="outline" 
+                className="border-[#F97316] bg-[#F97316] hover:bg-[#F97316]/90 text-white font-bold rounded-full px-8 py-6 text-lg shadow-lg shadow-orange-500/20"
+              >
                 Become a Host
               </Button>
             </div>

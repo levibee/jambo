@@ -5,6 +5,7 @@ import { motion } from "framer-motion"
 import { Navbar } from "@/components/layout/Navbar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/hooks/use-toast"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
@@ -36,6 +37,28 @@ import {
 
 export default function HostDashboard() {
   const [activeTab, setActiveTab] = useState("overview")
+  const { toast } = useToast();
+
+  const handleStartLive = () => {
+    toast({
+      title: "Starting Live Stream",
+      description: "Preparing your live broadcast setup...",
+    });
+  };
+
+  const handleUploadContent = () => {
+    toast({
+      title: "Upload Content",
+      description: "Opening file picker...",
+    });
+  };
+
+  const handleExport = () => {
+    toast({
+      title: "Exporting Data",
+      description: "Your payout history is being exported...",
+    });
+  };
 
   const earnings = { 
     total: 147800, 
@@ -99,10 +122,10 @@ export default function HostDashboard() {
                     <p className="text-gray-500">Manage your virtual empire</p>
                   </div>
                   <div className="flex gap-3">
-                    <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl shadow-lg shadow-[#ff7e29]/20 font-bold">
+                    <Button onClick={handleStartLive} className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl shadow-lg shadow-[#ff7e29]/20 font-bold">
                       <Radio className="w-4 h-4 mr-2" /> Start Live Stream
                     </Button>
-                    <Button variant="outline" className="border-[#ff7e29] text-[#ff7e29] rounded-xl font-bold">
+                    <Button onClick={handleUploadContent} variant="outline" className="border-[#ff7e29] text-[#ff7e29] rounded-xl font-bold">
                       <Upload className="w-4 h-4 mr-2" /> Upload Video
                     </Button>
                   </div>
@@ -141,7 +164,7 @@ export default function HostDashboard() {
                 <Card className="border-none shadow-sm rounded-2xl">
                   <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle className="text-lg font-bold">Recent Content</CardTitle>
-                    <Button variant="ghost" className="text-[#ff7e29] font-bold">View All</Button>
+                    <Button onClick={() => setActiveTab("content")} variant="ghost" className="text-[#ff7e29] font-bold">View All</Button>
                   </CardHeader>
                   <CardContent className="p-0">
                     <div className="divide-y divide-gray-100">
@@ -176,7 +199,7 @@ export default function HostDashboard() {
                       <BarChart3 className="w-12 h-12 mb-4 opacity-50" />
                       <h3 className="text-xl font-bold mb-2">Referral Program</h3>
                       <p className="text-sm opacity-90 mb-6">Earn 20% commission for every client that books a Jambo Xpress transfer through your link.</p>
-                      <Button className="w-full bg-white text-[#ff7e29] font-bold hover:bg-white/90 rounded-xl">Get Referral Link</Button>
+                      <Button onClick={() => { navigator.clipboard.writeText("https://jamboxpress.com/ref/HOST123"); toast({ title: "Link Copied!", description: "Referral link copied to clipboard" }); }} className="w-full bg-white text-[#ff7e29] font-bold hover:bg-white/90 rounded-xl">Get Referral Link</Button>
                     </CardContent>
                   </Card>
 
@@ -193,7 +216,7 @@ export default function HostDashboard() {
                           <Input type="time" className="h-12 rounded-xl" />
                         </div>
                       </div>
-                      <Button className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 h-12 font-bold rounded-xl">Schedule New Event</Button>
+                      <Button onClick={() => toast({ title: "Event Scheduled", description: "Your live stream has been scheduled" })} className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 h-12 font-bold rounded-xl">Schedule New Event</Button>
                     </CardContent>
                   </Card>
                 </div>
@@ -207,7 +230,7 @@ export default function HostDashboard() {
                     <h1 className="text-3xl font-bold">Payouts</h1>
                     <p className="text-gray-500">Track your earnings and withdrawals</p>
                   </div>
-                  <Button className="bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl">
+                  <Button onClick={() => toast({ title: "Payout Requested", description: "Your payout request has been submitted for processing" })} className="bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl">
                     <Wallet className="w-4 h-4 mr-2" /> Request Payout
                   </Button>
                 </div>
@@ -236,7 +259,7 @@ export default function HostDashboard() {
                 <Card className="border-none shadow-sm rounded-2xl">
                   <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle className="text-lg font-bold">Payout History</CardTitle>
-                    <Button variant="outline" className="rounded-xl font-bold">
+                    <Button onClick={handleExport} variant="outline" className="rounded-xl font-bold">
                       <Download className="w-4 h-4 mr-2" /> Export
                     </Button>
                   </CardHeader>
@@ -341,7 +364,7 @@ export default function HostDashboard() {
                     <p className="text-gray-500">Manage your videos and live streams</p>
                   </div>
                   <div className="flex gap-3">
-                    <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold">
+                    <Button onClick={handleUploadContent} className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold">
                       <Upload className="w-4 h-4 mr-2" /> Upload Video
                     </Button>
                   </div>
@@ -386,10 +409,10 @@ export default function HostDashboard() {
                       <p className="text-sm font-bold text-gray-600">jamboxpress.com/ref/HOST2025</p>
                     </div>
                     <div className="flex gap-3 justify-center">
-                      <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
+                      <Button onClick={() => { navigator.clipboard.writeText("https://jamboxpress.com/ref/HOST2025"); toast({ title: "Link Copied!", description: "Referral link copied to clipboard" }); }} className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
                         Copy Link
                       </Button>
-                      <Button variant="outline" className="font-bold rounded-xl border-[#ff7e29] text-[#ff7e29]">
+                      <Button onClick={() => window.open("https://wa.me/?text=Book%20your%20transfers%20at%20jamboxpress.com/ref/HOST2025", "_blank")} variant="outline" className="font-bold rounded-xl border-[#ff7e29] text-[#ff7e29]">
                         Share via WhatsApp
                       </Button>
                     </div>
