@@ -1,0 +1,226 @@
+{\rtf1\fbidis\ansi\ansicpg1252\deff0\nouicompat\deflang1033{\fonttbl{\f0\fnil\fcharset1 Segoe UI Emoji;}{\f1\fnil\fcharset1 Segoe UI Symbol;}{\f2\fnil\fcharset0 Calibri;}{\f3\fnil Calibri;}}
+{\*\generator Riched20 10.0.22621}\viewkind4\uc1 
+\pard\sa200\sl276\slmult1\f0\fs22\lang9 1\u-497?\f1\u8419?\f2  Admin Components\par
+components/Admin/AdsPanel.jsx\par
+import React, \{ useEffect, useState \} from "react";\par
+\par
+export default function AdsPanel() \{\par
+  const [ads, setAds] = useState([]);\par
+  const [newAd, setNewAd] = useState(\{id:0,creative_url:"",placement:"pre-roll",session_ids:[],sponsor_name:""\});\par
+\par
+  useEffect(()=>\{\par
+    fetch("/api/ads/list")\par
+      .then(r=>r.json())\par
+      .then(setAds)\par
+  \},[])\par
+\par
+  const addAd = () => \{\par
+    fetch("/api/ads/add", \{\par
+      method:"POST",\par
+      headers:\{"Content-Type":"application/json"\},\par
+      body: JSON.stringify(newAd)\par
+    \}).then(r=>r.json()).then(data=>\{\par
+      setAds([...ads, data.ad])\par
+      setNewAd(\{id:0,creative_url:"",placement:"pre-roll",session_ids:[],sponsor_name:""\})\par
+    \})\par
+  \}\par
+\par
+  return (\par
+    <div className="mb-6">\par
+      <h2 className="text-xl font-semibold mb-2">Free Mode Ads</h2>\par
+      <div className="flex mb-2 gap-2">\par
+        <input className="border p-1" placeholder="Creative URL" value=\{newAd.creative_url\} onChange=\{e=>setNewAd(\{...newAd,creative_url:e.target.value\})\}/>\par
+        <input className="border p-1" placeholder="Sponsor" value=\{newAd.sponsor_name\} onChange=\{e=>setNewAd(\{...newAd,sponsor_name:e.target.value\})\}/>\par
+        <select className="border p-1" value=\{newAd.placement\} onChange=\{e=>setNewAd(\{...newAd,placement:e.target.value\})\}>\par
+          <option value="pre-roll">Pre-Roll</option>\par
+          <option value="mid-roll">Mid-Roll</option>\par
+          <option value="banner">Banner</option>\par
+        </select>\par
+        <button className="bg-blue-500 text-white px-2" onClick=\{addAd\}>Add</button>\par
+      </div>\par
+      <table className="min-w-full bg-white">\par
+        <thead>\par
+          <tr><th>ID</th><th>Creative</th><th>Sponsor</th><th>Placement</th><th>Impressions</th><th>Clicks</th></tr>\par
+        </thead>\par
+        <tbody>\par
+          \{ads.map(ad=>\par
+            <tr key=\{ad.id\}>\par
+              <td>\{ad.id\}</td>\par
+              <td><a href=\{ad.creative_url\} target="_blank" rel="noreferrer">View</a></td>\par
+              <td>\{ad.sponsor_name\}</td>\par
+              <td>\{ad.placement\}</td>\par
+              <td>\{ad.impressions\}</td>\par
+              <td>\{ad.clicks\}</td>\par
+            </tr>\par
+          )\}\par
+        </tbody>\par
+      </table>\par
+    </div>\par
+  )\par
+\}\par
+\par
+components/Admin/SubscriptionPanel.jsx\par
+import React, \{ useEffect, useState \} from "react";\par
+\par
+export default function SubscriptionPanel() \{\par
+  const [plans,setPlans] = useState([]);\par
+  const [newPlan,setNewPlan] = useState(\{id:0,name:"",price_usd:0,duration_days:30\});\par
+\par
+  useEffect(()=>\{\par
+    fetch("/api/subscriptions/list").then(r=>r.json()).then(setPlans)\par
+  \},[])\par
+\par
+  const addPlan = () => \{\par
+    fetch("/api/subscriptions/create",\{\par
+      method:"POST",\par
+      headers:\{"Content-Type":"application/json"\},\par
+      body: JSON.stringify(newPlan)\par
+    \}).then(r=>r.json()).then(plan=>\{\par
+      setPlans([...plans,plan])\par
+      setNewPlan(\{id:0,name:"",price_usd:0,duration_days:30\})\par
+    \})\par
+  \}\par
+\par
+  return (\par
+    <div className="mb-6">\par
+      <h2 className="text-xl font-semibold mb-2">Subscriptions</h2>\par
+      <div className="flex mb-2 gap-2">\par
+        <input className="border p-1" placeholder="Name" value=\{newPlan.name\} onChange=\{e=>setNewPlan(\{...newPlan,name:e.target.value\})\}/>\par
+        <input type="number" className="border p-1" placeholder="Price" value=\{newPlan.price_usd\} onChange=\{e=>setNewPlan(\{...newPlan,price_usd:+e.target.value\})\}/>\par
+        <input type="number" className="border p-1" placeholder="Duration (days)" value=\{newPlan.duration_days\} onChange=\{e=>setNewPlan(\{...newPlan,duration_days:+e.target.value\})\}/>\par
+        <button className="bg-green-500 text-white px-2" onClick=\{addPlan\}>Add Plan</button>\par
+      </div>\par
+      <table className="min-w-full bg-white">\par
+        <thead><tr><th>ID</th><th>Name</th><th>Price</th><th>Duration</th><th>Clients</th></tr></thead>\par
+        <tbody>\par
+          \{plans.map(p=>\par
+            <tr key=\{p.id\}>\par
+              <td>\{p.id\}</td>\par
+              <td>\{p.name\}</td>\par
+              <td>$\{p.price_usd\}</td>\par
+              <td>\{p.duration_days\} days</td>\par
+              <td>\{p.active_clients.length\}</td>\par
+            </tr>\par
+          )\}\par
+        </tbody>\par
+      </table>\par
+    </div>\par
+  )\par
+\}\par
+\par
+components/Admin/AnalyticsDashboard.jsx\par
+import React, \{ useEffect, useState \} from "react";\par
+\par
+export default function AnalyticsDashboard() \{\par
+  const [summary,setSummary] = useState(\{\});\par
+\par
+  useEffect(()=>\{\par
+    fetch("/api/analytics/summary").then(r=>r.json()).then(setSummary)\par
+  \},[])\par
+\par
+  return (\par
+    <div className="mb-6">\par
+      <h2 className="text-xl font-semibold mb-2">Analytics Dashboard</h2>\par
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">\par
+        <div className="p-4 bg-white shadow rounded">Total Sessions: \{summary.total_sessions || 0\}</div>\par
+        <div className="p-4 bg-white shadow rounded">Total Viewers: \{summary.total_viewers || 0\}</div>\par
+        <div className="p-4 bg-white shadow rounded">Subscription Revenue: $\{summary.subscription_revenue || 0\}</div>\par
+        <div className="p-4 bg-white shadow rounded">One-Time Revenue: $\{summary.one_time_revenue || 0\}</div>\par
+        <div className="p-4 bg-white shadow rounded">Ad Impressions: \{summary.free_ad_impressions || 0\}</div>\par
+        <div className="p-4 bg-white shadow rounded">Ad Clicks: \{summary.free_ad_clicks || 0\}</div>\par
+      </div>\par
+    </div>\par
+  )\par
+\}\par
+\par
+\f0 2\u-497?\f1\u8419?\f2  Client Components\par
+components/Client/SessionList.jsx\par
+import React, \{ useEffect, useState \} from "react";\par
+\par
+export default function SessionList() \{\par
+  const [sessions,setSessions] = useState([]);\par
+\par
+  useEffect(()=>\{\par
+    fetch("/api/virtual/list").then(r=>r.json()).then(setSessions)\par
+  \},[])\par
+\par
+  return (\par
+    <div className="mb-6">\par
+      <h2 className="text-xl font-semibold mb-2">Available Sessions</h2>\par
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">\par
+        \{sessions.map(s=>\par
+          <div key=\{s.id\} className="p-4 bg-white shadow rounded">\par
+            <h3 className="font-bold">\{s.title\}</h3>\par
+            <p>Price: \{s.access_type==="subscription"?"Included in subscription":`$$\{s.price_usd\}`\}</p>\par
+            <p>Status: \{s.status\}</p>\par
+          </div>\par
+        )\}\par
+      </div>\par
+    </div>\par
+  )\par
+\}\par
+\par
+components/Client/AdDisplay.jsx\par
+import React, \{ useEffect, useState \} from "react";\par
+\par
+export default function AdDisplay(\{sessionId,clientId\}) \{\par
+  const [ads,setAds] = useState([]);\par
+\par
+  useEffect(()=>\{\par
+    fetch(`/api/ads/session/$\{sessionId\}/client/$\{clientId\}`)\par
+      .then(r=>r.json()).then(setAds)\par
+  \},[sessionId,clientId])\par
+\par
+  const trackClick = (adId) => \{\par
+    fetch(`/api/ads/track_click/$\{adId\}`,\{method:"POST"\})\par
+  \}\par
+\par
+  return (\par
+    <div className="mb-4">\par
+      \{ads.map(ad=>\par
+        <div key=\{ad.id\} className="p-2 border mb-2">\par
+          <a href=\{ad.creative_url\} target="_blank" rel="noreferrer" onClick=\{()=>trackClick(ad.id)\}>\par
+            \{ad.sponsor_name\} - \{ad.placement\}\par
+          </a>\par
+        </div>\par
+      )\}\par
+    </div>\par
+  )\par
+\}\par
+\par
+components/Client/SubscriptionStatus.jsx\par
+import React from "react";\par
+\par
+export default function SubscriptionStatus(\{client\}) \{\par
+  return (\par
+    <div className="p-4 bg-white shadow rounded mb-4">\par
+      <h3 className="font-bold">Subscription Status</h3>\par
+      <p>\{client.subscription_active ? "Active" : "Inactive"\}</p>\par
+    </div>\par
+  )\par
+\}\par
+\par
+\f0 3\u-497?\f1\u8419?\f2  WebSocket Frontend (Live Sessions)\par
+ws/virtual.js\par
+export function connectLiveSession(sessionId, onUpdate)\{\par
+    const ws = new WebSocket(`ws://$\{window.location.hostname\}:8000/ws/virtual/$\{sessionId\}`);\par
+    ws.onmessage = (event)=>\{\par
+        const data = JSON.parse(event.data);\par
+        onUpdate(data);\par
+    \}\par
+    return ws;\par
+\}\par
+\par
+\f1\u9989?\f3  \f2 Usage\par
+\par
+Backend: uvicorn main:app --reload\par
+\par
+Frontend: standard create-react-app setup, Tailwind installed\par
+\par
+Admin dashboard components ready to manage sessions, ads, subscriptions, analytics\par
+\par
+Client components display available sessions, free-mode ads, subscription status\par
+\par
+WebSocket tracks live viewers in real-time\f3\par
+}
+ 

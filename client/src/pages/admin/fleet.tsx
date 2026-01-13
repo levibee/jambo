@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/layout/Navbar";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -199,34 +200,33 @@ export default function FleetAdmin() {
     <div className="min-h-screen bg-gray-50/50">
       <Navbar />
       <main className="pt-28 pb-20 px-6 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-gray-900">Fleet Management</h1>
-            <p className="text-gray-500 font-medium">Manage vehicles, assignments, and maintenance.</p>
-          </div>
-          <div className="flex gap-3">
-            <div className="bg-white p-1 rounded-xl border border-gray-100 flex gap-1 mr-2">
-              <Button 
-                variant={viewMode === "table" ? "secondary" : "ghost"} 
-                size="sm" 
-                className="rounded-lg h-9 font-bold"
-                onClick={() => setViewMode("table")}
-              >
-                <List className="w-4 h-4 mr-2" /> Table
+        <AdminPageHeader 
+          title="Fleet Management" 
+          subtitle="Manage vehicles, assignments, and maintenance."
+          actions={
+            <div className="flex gap-3">
+              <div className="bg-white p-1 rounded-xl border border-gray-100 flex gap-1 mr-2">
+                <Button 
+                  variant={viewMode === "table" ? "secondary" : "ghost"} 
+                  size="sm" 
+                  className="rounded-lg h-9 font-bold"
+                  onClick={() => setViewMode("table")}
+                >
+                  <List className="w-4 h-4 mr-2" /> Table
+                </Button>
+                <Button 
+                  variant={viewMode === "grid" ? "secondary" : "ghost"} 
+                  size="sm" 
+                  className="rounded-lg h-9 font-bold"
+                  onClick={() => setViewMode("grid")}
+                >
+                  <LayoutGrid className="w-4 h-4 mr-2" /> Grid
+                </Button>
+              </div>
+              <Button onClick={handleReports} variant="outline" className="rounded-xl border-gray-200 font-bold bg-white">
+                <FileText className="w-4 h-4 mr-2" /> Reports
               </Button>
-              <Button 
-                variant={viewMode === "grid" ? "secondary" : "ghost"} 
-                size="sm" 
-                className="rounded-lg h-9 font-bold"
-                onClick={() => setViewMode("grid")}
-              >
-                <LayoutGrid className="w-4 h-4 mr-2" /> Grid
-              </Button>
-            </div>
-            <Button onClick={handleReports} variant="outline" className="rounded-xl border-gray-200 font-bold bg-white">
-              <FileText className="w-4 h-4 mr-2" /> Reports
-            </Button>
-            <Dialog open={showAddVehicle} onOpenChange={setShowAddVehicle}>
+              <Dialog open={showAddVehicle} onOpenChange={setShowAddVehicle}>
               <DialogTrigger asChild>
                 <Button className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black px-6">
                   <Plus className="w-4 h-4 mr-2" /> Add Vehicle
@@ -325,8 +325,9 @@ export default function FleetAdmin() {
                 </div>
               </DialogContent>
             </Dialog>
-          </div>
-        </div>
+            </div>
+          }
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
           {stats.map((stat, i) => (

@@ -268,6 +268,58 @@ function OverviewTab({ stats, revenueData }: { stats: any[], revenueData: any[] 
           </CardContent>
         </Card>
       </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white mt-8">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-xl font-black">Driver Status</CardTitle>
+            <p className="text-xs text-gray-400 font-medium">Real-time driver availability</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse" />
+              <span className="text-xs font-bold text-gray-600">12 Online</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-gray-300" />
+              <span className="text-xs font-bold text-gray-600">8 Offline</span>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              { name: "Mike Ochieng", vehicle: "KCJ 123A", status: "online", city: "Nairobi", lastSeen: "Now", trips: 3 },
+              { name: "David Wanjiru", vehicle: "KDL 456B", status: "online", city: "Nairobi", lastSeen: "Now", trips: 2 },
+              { name: "Sarah Kamau", vehicle: "KBZ 321D", status: "online", city: "Mombasa", lastSeen: "Now", trips: 1 },
+              { name: "Peter Mwangi", vehicle: "KCN 555E", status: "online", city: "Nairobi", lastSeen: "Now", trips: 4 },
+              { name: "Grace Njeri", vehicle: "KDX 777F", status: "offline", city: "Kisumu", lastSeen: "2h ago", trips: 0 },
+              { name: "James Oduor", vehicle: "KCM 888G", status: "offline", city: "Nakuru", lastSeen: "30m ago", trips: 0 }
+            ].map((driver, i) => (
+              <div key={i} className={`p-4 rounded-2xl border ${driver.status === 'online' ? 'bg-green-50/50 border-green-100' : 'bg-gray-50 border-gray-100'}`}>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${driver.status === 'online' ? 'bg-green-200 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
+                      {driver.name.split(' ').map(n => n[0]).join('')}
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-900 text-sm">{driver.name}</p>
+                      <p className="text-xs text-gray-500">{driver.vehicle}</p>
+                    </div>
+                  </div>
+                  <div className={`w-3 h-3 rounded-full ${driver.status === 'online' ? 'bg-green-500 animate-pulse' : 'bg-gray-300'}`} />
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-gray-500">{driver.city}</span>
+                  <span className={`font-bold ${driver.status === 'online' ? 'text-green-600' : 'text-gray-400'}`}>
+                    {driver.status === 'online' ? `${driver.trips} trips today` : `Last seen ${driver.lastSeen}`}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/layout/Navbar";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -187,17 +188,15 @@ export default function DriverVerification() {
     <div className="min-h-screen bg-gray-50/50">
       <Navbar />
       <main className="pt-28 pb-20 px-6 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-gray-900">Driver Verification Center</h1>
-            <p className="text-gray-500 font-medium">Review and approve driver & host applications.</p>
-          </div>
-          <div className="flex gap-3">
+        <AdminPageHeader 
+          title="Driver Verification Center" 
+          subtitle="Review and approve driver & host applications."
+          actions={
             <Button onClick={handleExport} variant="outline" className="rounded-xl border-gray-200 font-bold bg-white">
               <Download className="w-4 h-4 mr-2" /> Export
             </Button>
-          </div>
-        </div>
+          }
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
           {stats.map((stat, i) => (

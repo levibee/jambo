@@ -351,41 +351,60 @@ export default function TransfersPage() {
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {popularRoutes.map((route, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-              >
-                <Card className="border-none shadow-sm rounded-3xl bg-white hover:shadow-lg transition-all cursor-pointer group overflow-hidden">
-                  <CardContent className="p-6">
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center">
-                        <Navigation className="w-6 h-6 text-orange-500" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 text-sm">
-                          <span className="font-black text-gray-900">{route.from}</span>
-                          <ArrowRight className="w-4 h-4 text-gray-300" />
-                          <span className="font-black text-gray-900">{route.to}</span>
+            {popularRoutes.map((route, i) => {
+              const surcharge = getDistanceSurcharge(route.distance);
+              const dynamicPrice = Math.round(route.basePrice * surcharge.multiplier);
+              const hasSurcharge = surcharge.multiplier > 1;
+              
+              return (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1 }}
+                >
+                  <Card className="border-none shadow-sm rounded-3xl bg-white hover:shadow-lg transition-all cursor-pointer group overflow-hidden">
+                    <CardContent className="p-6">
+                      <div className="flex items-center gap-4 mb-4">
+                        <div className="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center relative">
+                          <Navigation className="w-6 h-6 text-orange-500" />
+                          {hasSurcharge && (
+                            <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse" />
+                          )}
                         </div>
-                        <p className="text-xs text-gray-400 font-bold">{route.distance} km</p>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 text-sm">
+                            <span className="font-black text-gray-900">{route.from}</span>
+                            <ArrowRight className="w-4 h-4 text-gray-300" />
+                            <span className="font-black text-gray-900">{route.to}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <p className="text-xs text-gray-400 font-bold">{route.distance} km</p>
+                            {hasSurcharge && (
+                              <Badge className="text-[9px] bg-green-100 text-green-700 border-0 px-1.5 py-0">{surcharge.label}</Badge>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex items-center justify-between pt-4 border-t border-gray-50">
-                      <p className="text-2xl font-black text-orange-600">
-                        KES {route.basePrice.toLocaleString()}
-                      </p>
-                      <Button variant="ghost" className="rounded-xl font-black text-xs uppercase tracking-widest group-hover:text-orange-600">
-                        Book <ChevronRight className="w-4 h-4 ml-1" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
+                      <div className="flex items-center justify-between pt-4 border-t border-gray-50">
+                        <div>
+                          <p className="text-2xl font-black text-orange-600">
+                            KES {dynamicPrice.toLocaleString()}
+                          </p>
+                          {hasSurcharge && (
+                            <p className="text-xs text-gray-400 line-through">KES {route.basePrice.toLocaleString()}</p>
+                          )}
+                        </div>
+                        <Button variant="ghost" className="rounded-xl font-black text-xs uppercase tracking-widest group-hover:text-orange-600">
+                          Book <ChevronRight className="w-4 h-4 ml-1" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </section>

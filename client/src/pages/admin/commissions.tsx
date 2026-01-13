@@ -1,6 +1,7 @@
 "use client"
 
 import { Navbar } from "@/components/layout/Navbar";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,15 +31,15 @@ export default function CommissionsAdmin() {
     <div className="min-h-screen bg-gray-50/50">
       <Navbar />
       <main className="pt-28 pb-20 px-6 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-gray-900">Commissions & Revenue</h1>
-            <p className="text-gray-500 font-medium">Track payouts for hosts, drivers, and partners.</p>
-          </div>
-          <Button onClick={handleExport} className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black px-6">
-            <Download className="w-4 h-4 mr-2" /> Export PDF
-          </Button>
-        </div>
+        <AdminPageHeader 
+          title="Commissions & Revenue" 
+          subtitle="Track payouts for hosts, drivers, and partners."
+          actions={
+            <Button onClick={handleExport} className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black px-6">
+              <Download className="w-4 h-4 mr-2" /> Export PDF
+            </Button>
+          }
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
           {[

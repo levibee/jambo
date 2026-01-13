@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -31,35 +32,35 @@ export default function TransfersCMS() {
     <div className="min-h-screen bg-gray-50/50">
       <Navbar />
       <main className="pt-28 pb-20 px-6 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-gray-900">Transfers Management</h1>
-            <p className="text-gray-500 font-medium">Control fleet assignments and monitor live trips.</p>
-          </div>
-          <div className="flex gap-3">
-            <div className="bg-white p-1 rounded-xl border border-gray-100 flex gap-1 mr-2">
-              <Button 
-                variant={viewMode === "table" ? "secondary" : "ghost"} 
-                size="sm" 
-                className="rounded-lg h-9 font-bold"
-                onClick={() => setViewMode("table")}
-              >
-                <List className="w-4 h-4 mr-2" /> Table
-              </Button>
-              <Button 
-                variant={viewMode === "grid" ? "secondary" : "ghost"} 
-                size="sm" 
-                className="rounded-lg h-9 font-bold"
-                onClick={() => setViewMode("grid")}
-              >
-                <LayoutGrid className="w-4 h-4 mr-2" /> Live Grid
+        <AdminPageHeader 
+          title="Transfers Management" 
+          subtitle="Control fleet assignments and monitor live trips."
+          actions={
+            <div className="flex gap-3">
+              <div className="bg-white p-1 rounded-xl border border-gray-100 flex gap-1 mr-2">
+                <Button 
+                  variant={viewMode === "table" ? "secondary" : "ghost"} 
+                  size="sm" 
+                  className="rounded-lg h-9 font-bold"
+                  onClick={() => setViewMode("table")}
+                >
+                  <List className="w-4 h-4 mr-2" /> Table
+                </Button>
+                <Button 
+                  variant={viewMode === "grid" ? "secondary" : "ghost"} 
+                  size="sm" 
+                  className="rounded-lg h-9 font-bold"
+                  onClick={() => setViewMode("grid")}
+                >
+                  <LayoutGrid className="w-4 h-4 mr-2" /> Live Grid
+                </Button>
+              </div>
+              <Button className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black px-6">
+                <Plus className="w-4 h-4 mr-2" /> New Transfer
               </Button>
             </div>
-            <Button className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black px-6">
-              <Plus className="w-4 h-4 mr-2" /> New Transfer
-            </Button>
-          </div>
-        </div>
+          }
+        />
 
         <Tabs defaultValue="live" className="space-y-8">
           <TabsList className="bg-white p-1 rounded-2xl border border-gray-100 w-fit">

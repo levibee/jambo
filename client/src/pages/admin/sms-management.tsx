@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -33,20 +34,20 @@ export default function SMSManagement() {
     <div className="min-h-screen bg-gray-50/50">
       <Navbar />
       <main className="pt-28 pb-20 px-6 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-gray-900 capitalize">{activeTab} SMS System</h1>
-            <p className="text-gray-500 font-medium">Dedicated automated notification system for {activeTab} bookings.</p>
-          </div>
-          <div className="flex gap-3">
-            <Button variant="outline" className="rounded-xl border-gray-200 font-bold bg-white">
-              <History className="w-4 h-4 mr-2" /> Logs
-            </Button>
-            <Button className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black px-6">
-              <Send className="w-4 h-4 mr-2" /> Broadcast SMS
-            </Button>
-          </div>
-        </div>
+        <AdminPageHeader 
+          title={`${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} SMS System`}
+          subtitle={`Dedicated automated notification system for ${activeTab} bookings.`}
+          actions={
+            <div className="flex gap-3">
+              <Button variant="outline" className="rounded-xl border-gray-200 font-bold bg-white">
+                <History className="w-4 h-4 mr-2" /> Logs
+              </Button>
+              <Button className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black px-6">
+                <Send className="w-4 h-4 mr-2" /> Broadcast SMS
+              </Button>
+            </div>
+          }
+        />
 
         <Tabs defaultValue="safari" className="space-y-8" onValueChange={(v) => setActiveTab(v)}>
           <TabsList className="bg-white p-1 rounded-2xl border border-gray-100 w-fit">
