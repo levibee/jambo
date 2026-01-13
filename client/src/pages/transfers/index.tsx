@@ -31,6 +31,7 @@ import {
   Sparkles
 } from "lucide-react"
 import { Link } from "wouter"
+import heroBackground from "@assets/luxury_fleet_of_black_transport_vehicles_in_studio_1768311916936.png"
 
 const vehicleTypes = [
   { id: "sedan", name: "Sedan", capacity: 3, image: "", priceMultiplier: 1.0, description: "Comfortable for 1-3 passengers" },
@@ -100,8 +101,13 @@ export default function TransfersPage() {
     <div className="min-h-screen bg-white">
       <Navbar />
       
-      <section className="relative pt-32 pb-20 px-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 overflow-hidden">
-        <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
+      <section className="relative pt-32 pb-20 px-6 overflow-hidden">
+        <div 
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{ backgroundImage: `url(${heroBackground})` }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-gray-900/95 via-gray-900/80 to-gray-900/60" />
+        <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-gray-900/40" />
         <div className="absolute top-20 right-20 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" />
         <div className="absolute bottom-10 left-10 w-64 h-64 bg-orange-600/10 rounded-full blur-2xl" />
         
