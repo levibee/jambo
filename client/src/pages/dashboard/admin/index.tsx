@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
+import { useToast } from "@/hooks/use-toast"
+import { useLocation } from "wouter"
 import {
   LayoutDashboard,
   Users,
@@ -37,7 +39,14 @@ import {
   Monitor,
   Activity,
   CreditCard,
-  ChevronRight
+  ChevronRight,
+  RefreshCw,
+  Download,
+  Eye,
+  Ban,
+  AlertTriangle,
+  CheckCircle,
+  Send
 } from "lucide-react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
 
@@ -45,6 +54,22 @@ import { Link } from "wouter"
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview")
+  const { toast } = useToast()
+  const [, setLocation] = useLocation()
+
+  const handleSystemRefresh = () => {
+    toast({
+      title: "System Refreshing",
+      description: "All system data is being synchronized...",
+    })
+  }
+
+  const handleExportReports = () => {
+    toast({
+      title: "Exporting Reports",
+      description: "Generating PDF reports for download...",
+    })
+  }
 
   const stats = [
     { label: "Active Live Streams", value: "12", change: "+3 this hour", icon: Radio, color: "text-red-500" },
@@ -101,8 +126,12 @@ export default function AdminDashboard() {
               <p className="text-sm text-gray-500 font-medium mt-1">Unified Operating System for East African Tourism</p>
             </motion.div>
             <div className="flex gap-3">
-              <Button variant="outline" className="h-10 rounded-xl bg-white border-gray-200 text-sm font-bold">Export Reports</Button>
-              <Button className="h-10 rounded-xl bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-sm font-bold">System Refresh</Button>
+              <Button onClick={handleExportReports} variant="outline" className="h-10 rounded-xl bg-white border-gray-200 text-sm font-bold">
+                <Download className="w-4 h-4 mr-2" /> Export Reports
+              </Button>
+              <Button onClick={handleSystemRefresh} className="h-10 rounded-xl bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-sm font-bold">
+                <RefreshCw className="w-4 h-4 mr-2" /> System Refresh
+              </Button>
             </div>
           </div>
 
@@ -325,10 +354,20 @@ function OverviewTab({ stats, revenueData }: { stats: any[], revenueData: any[] 
 }
 
 function LiveMonitoringTab() {
+  const { toast } = useToast()
   const streams = [
     { id: 1, host: "Guide David", title: "Maasai Mara Live Safari", viewers: 452, duration: "45:12", status: "High Quality" },
     { id: 2, host: "Chef Maria", title: "Live Swahili Cooking", viewers: 124, duration: "12:05", status: "High Quality" },
   ]
+
+  const handleWatchStream = (title: string) => {
+    toast({ title: "Opening Stream", description: `Loading ${title}...` })
+  }
+
+  const handleKillSession = (title: string) => {
+    toast({ title: "Session Terminated", description: `${title} has been ended.`, variant: "destructive" })
+  }
+
   return (
     <Card className="border-none shadow-sm rounded-[2rem] bg-white">
       <CardHeader className="flex flex-row items-center justify-between">
@@ -346,8 +385,8 @@ function LiveMonitoringTab() {
               </div>
             </div>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline">Watch Stream</Button>
-              <Button size="sm" variant="destructive">Kill Session</Button>
+              <Button size="sm" variant="outline" onClick={() => handleWatchStream(s.title)}>Watch Stream</Button>
+              <Button size="sm" variant="destructive" onClick={() => handleKillSession(s.title)}>Kill Session</Button>
             </div>
           </div>
         ))}
@@ -357,19 +396,39 @@ function LiveMonitoringTab() {
 }
 
 function UserManagementTab() {
+  const { toast } = useToast()
+  const [searchQuery, setSearchQuery] = useState("")
   const users = [
     { id: 1, name: "Alice Johnson", email: "alice@example.com", role: "Client", status: "Active", spend: "$1,240" },
     { id: 2, name: "Driver Mike", email: "mike@jambo.com", role: "Driver", status: "Active", rating: "4.9" },
     { id: 3, name: "Host Sarah", email: "sarah@guide.com", role: "Host", status: "Active", experiences: 8 },
   ]
+
+  const handleManageProfile = (name: string) => {
+    toast({ title: "Profile Manager", description: `Opening profile for ${name}...` })
+  }
+
+  const handleSearch = () => {
+    toast({ title: "Searching", description: `Searching for "${searchQuery}"...` })
+  }
+
+  const handleFilters = () => {
+    toast({ title: "Filter Options", description: "Opening advanced filter panel..." })
+  }
+
   return (
     <Card className="border-none shadow-sm rounded-[2rem] bg-white">
       <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <CardTitle className="text-xl font-black">User Directory</CardTitle>
         <div className="flex gap-2">
-          <Input placeholder="Search by name, email, or ID..." className="h-9 w-64 rounded-xl" />
-          <Button size="sm" variant="outline" className="rounded-xl"><Filter className="w-4 h-4 mr-2" /> Filters</Button>
-          <Button size="sm" className="rounded-xl"><Search className="w-4 h-4" /></Button>
+          <Input 
+            placeholder="Search by name, email, or ID..." 
+            className="h-9 w-64 rounded-xl" 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          <Button size="sm" variant="outline" className="rounded-xl" onClick={handleFilters}><Filter className="w-4 h-4 mr-2" /> Filters</Button>
+          <Button size="sm" className="rounded-xl" onClick={handleSearch}><Search className="w-4 h-4" /></Button>
         </div>
       </CardHeader>
       <CardContent>
@@ -392,7 +451,7 @@ function UserManagementTab() {
                     {u.role === 'Host' && `${u.experiences} Experiences`}
                   </td>
                   <td className="py-4"><Badge className="bg-green-100 text-green-700 border-green-200">Active</Badge></td>
-                  <td className="py-4 text-right"><Button variant="ghost" size="sm">Manage Profile</Button></td>
+                  <td className="py-4 text-right"><Button variant="ghost" size="sm" onClick={() => handleManageProfile(u.name)}>Manage Profile</Button></td>
                 </tr>
               ))}
             </tbody>
@@ -404,18 +463,32 @@ function UserManagementTab() {
 }
 
 function TransfersTab() {
+  const { toast } = useToast()
   const transfers = [
     { id: "T-902", route: "JKIA Airport → Westlands", driver: "Mike K.", status: "In Transit", time: "Arriving in 12m" },
     { id: "T-903", route: "Karen → Airport", driver: "Assigned: David", status: "Scheduled", time: "Pickup: 16:30" },
     { id: "T-904", route: "Nairobi Terminus → Hilton", driver: "None", status: "Unassigned", time: "Pickup: 18:00" },
   ]
+
+  const handleScheduleTransfer = () => {
+    toast({ title: "Schedule Transfer", description: "Opening transfer scheduling form..." })
+  }
+
+  const handleAutoAssign = () => {
+    toast({ title: "Auto-Assign Running", description: "Matching available drivers to unassigned transfers..." })
+  }
+
+  const handleTrack = (id: string) => {
+    toast({ title: "Tracking Transfer", description: `Opening live tracking for ${id}...` })
+  }
+
   return (
     <Card className="border-none shadow-sm rounded-[2rem] bg-white">
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-xl font-black">Fleet Operations</CardTitle>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="rounded-xl">Schedule Transfer</Button>
-          <Button size="sm" className="rounded-xl bg-[#ff7e29] font-bold">Auto-Assign Engines</Button>
+          <Button size="sm" variant="outline" className="rounded-xl" onClick={handleScheduleTransfer}>Schedule Transfer</Button>
+          <Button size="sm" className="rounded-xl bg-[#ff7e29] font-bold" onClick={handleAutoAssign}>Auto-Assign Engines</Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -427,7 +500,7 @@ function TransfersTab() {
             </div>
             <div className="flex items-center gap-4">
               <Badge variant={t.status === 'Unassigned' ? 'destructive' : 'default'}>{t.status}</Badge>
-              <Button size="sm" variant="ghost">Track</Button>
+              <Button size="sm" variant="ghost" onClick={() => handleTrack(t.id)}>Track</Button>
             </div>
           </div>
         ))}
@@ -437,11 +510,26 @@ function TransfersTab() {
 }
 
 function SafariCMSTab() {
+  const { toast } = useToast()
+  const [, setLocation] = useLocation()
+  
+  const handleNewPackage = () => {
+    toast({ title: "New Safari Package", description: "Opening package creation form..." })
+  }
+
+  const handleEdit = (title: string) => {
+    toast({ title: "Edit Package", description: `Opening editor for ${title}...` })
+  }
+
+  const handlePreview = (title: string) => {
+    toast({ title: "Preview Mode", description: `Loading preview for ${title}...` })
+  }
+
   return (
     <Card className="border-none shadow-sm rounded-[2rem] bg-white">
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-xl font-black">Safari CMS</CardTitle>
-        <Button size="sm" className="bg-[#ff7e29] rounded-xl font-bold"><TrendingUp className="w-4 h-4 mr-2" /> New Safari Package</Button>
+        <Button size="sm" className="bg-[#ff7e29] rounded-xl font-bold" onClick={handleNewPackage}><TrendingUp className="w-4 h-4 mr-2" /> New Safari Package</Button>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -456,8 +544,8 @@ function SafariCMSTab() {
               </div>
               <p className="text-xs text-gray-400 mb-4">{s.days} Days • From {s.price}</p>
               <div className="flex gap-2">
-                <Button size="sm" variant="outline" className="flex-1 rounded-xl font-bold">Edit</Button>
-                <Button size="sm" variant="ghost" className="flex-1 rounded-xl font-bold">Preview</Button>
+                <Button size="sm" variant="outline" className="flex-1 rounded-xl font-bold" onClick={() => handleEdit(s.title)}>Edit</Button>
+                <Button size="sm" variant="ghost" className="flex-1 rounded-xl font-bold" onClick={() => handlePreview(s.title)}>Preview</Button>
               </div>
             </div>
           ))}
@@ -468,13 +556,27 @@ function SafariCMSTab() {
 }
 
 function VerificationsTab() {
+  const { toast } = useToast()
+  const [, setLocation] = useLocation()
   const apps = [
     { id: 1, name: "David Omondi", type: "Driver", docs: "4/4 (Verified)", date: "Dec 14" },
     { id: 2, name: "Sarah Guide", type: "Host", docs: "2/4 (Pending)", date: "Dec 15" },
   ]
+
+  const handleVerify = (name: string) => {
+    toast({ title: "Verification Started", description: `Opening verification panel for ${name}...` })
+  }
+
+  const handleViewAll = () => {
+    setLocation("/admin/driver-verification")
+  }
+
   return (
     <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-      <CardHeader><CardTitle className="text-xl font-black">Identity Verification Queue</CardTitle></CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-xl font-black">Identity Verification Queue</CardTitle>
+        <Button size="sm" variant="outline" className="rounded-xl font-bold" onClick={handleViewAll}>View All</Button>
+      </CardHeader>
       <CardContent className="space-y-4">
         {apps.map(a => (
           <div key={a.id} className="p-4 bg-blue-50/50 border border-blue-100 rounded-2xl flex items-center justify-between">
@@ -487,7 +589,7 @@ function VerificationsTab() {
             </div>
             <div className="flex items-center gap-3">
               <span className="text-xs font-black text-blue-700">{a.docs}</span>
-              <Button size="sm" className="rounded-xl font-bold">Verify Identity</Button>
+              <Button size="sm" className="rounded-xl font-bold" onClick={() => handleVerify(a.name)}>Verify Identity</Button>
             </div>
           </div>
         ))}
@@ -497,6 +599,16 @@ function VerificationsTab() {
 }
 
 function ModerationTab() {
+  const { toast } = useToast()
+
+  const handleBanUser = () => {
+    toast({ title: "User Banned", description: "User has been banned from the platform.", variant: "destructive" })
+  }
+
+  const handleReviewLog = () => {
+    toast({ title: "Review Log", description: "Loading chat history for review..." })
+  }
+
   return (
     <Card className="border-none shadow-sm rounded-[2rem] bg-white">
       <CardHeader><CardTitle className="text-xl font-black">Safety & Moderation</CardTitle></CardHeader>
@@ -511,8 +623,8 @@ function ModerationTab() {
               </div>
             </div>
             <div className="flex gap-2">
-              <Button size="sm" variant="destructive" className="rounded-xl font-bold">Ban User</Button>
-              <Button size="sm" variant="outline" className="rounded-xl font-bold">Review Log</Button>
+              <Button size="sm" variant="destructive" className="rounded-xl font-bold" onClick={handleBanUser}>Ban User</Button>
+              <Button size="sm" variant="outline" className="rounded-xl font-bold" onClick={handleReviewLog}>Review Log</Button>
             </div>
           </div>
         </div>
@@ -522,10 +634,32 @@ function ModerationTab() {
 }
 
 function DisputeResolutionTab() {
+  const { toast } = useToast()
   const disputes = [
     { id: "DIS-001", client: "John D.", target: "Driver Mike", issue: "Delayed Pickup", amount: "$45.00", status: "Pending" },
     { id: "DIS-002", client: "Elena R.", target: "Host David", issue: "Incomplete Safari", amount: "$450.00", status: "Urgent" },
   ]
+
+  const handleOpenTicket = (id: string) => {
+    toast({ title: "Ticket Opened", description: `Opening support ticket for ${id}...` })
+  }
+
+  const handleViewLogs = (id: string) => {
+    toast({ title: "Loading Logs", description: `Fetching activity logs for ${id}...` })
+  }
+
+  const handleRefundClient = (id: string) => {
+    toast({ title: "Refund Initiated", description: `Processing refund for dispute ${id}...` })
+  }
+
+  const handlePayPartner = (id: string) => {
+    toast({ title: "Payment Processing", description: `Releasing payment to partner for ${id}...` })
+  }
+
+  const handleEscalate = (id: string) => {
+    toast({ title: "Escalated to Legal", description: `Dispute ${id} has been escalated to legal team.`, variant: "destructive" })
+  }
+
   return (
     <Card className="border-none shadow-sm rounded-[2rem] bg-white">
       <CardHeader className="flex flex-row items-center justify-between">
@@ -552,15 +686,15 @@ function DisputeResolutionTab() {
               </div>
               <div className="p-3 bg-gray-50 rounded-2xl flex flex-col justify-center">
                 <div className="flex gap-2">
-                  <Button size="sm" className="flex-1 h-8 text-[10px] rounded-lg">Open Ticket</Button>
-                  <Button size="sm" variant="outline" className="flex-1 h-8 text-[10px] rounded-lg">View Logs</Button>
+                  <Button size="sm" className="flex-1 h-8 text-[10px] rounded-lg" onClick={() => handleOpenTicket(d.id)}>Open Ticket</Button>
+                  <Button size="sm" variant="outline" className="flex-1 h-8 text-[10px] rounded-lg" onClick={() => handleViewLogs(d.id)}>View Logs</Button>
                 </div>
               </div>
             </div>
             <div className="flex gap-2 pt-2">
-              <Button size="sm" className="bg-green-600 hover:bg-green-700 flex-1 h-10 text-white font-bold rounded-xl">Refund Client</Button>
-              <Button size="sm" className="bg-red-600 hover:bg-red-700 flex-1 h-10 text-white font-bold rounded-xl">Pay Partner</Button>
-              <Button size="sm" variant="outline" className="flex-1 h-10 font-bold border-gray-200 rounded-xl">Legal Escalate</Button>
+              <Button size="sm" className="bg-green-600 hover:bg-green-700 flex-1 h-10 text-white font-bold rounded-xl" onClick={() => handleRefundClient(d.id)}>Refund Client</Button>
+              <Button size="sm" className="bg-red-600 hover:bg-red-700 flex-1 h-10 text-white font-bold rounded-xl" onClick={() => handlePayPartner(d.id)}>Pay Partner</Button>
+              <Button size="sm" variant="outline" className="flex-1 h-10 font-bold border-gray-200 rounded-xl" onClick={() => handleEscalate(d.id)}>Legal Escalate</Button>
             </div>
           </div>
         ))}
@@ -570,6 +704,12 @@ function DisputeResolutionTab() {
 }
 
 function PaymentsTab() {
+  const { toast } = useToast()
+
+  const handleExportLedger = () => {
+    toast({ title: "Exporting Ledger", description: "Generating financial report for download..." })
+  }
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -580,7 +720,7 @@ function PaymentsTab() {
       <Card className="border-none shadow-sm rounded-[2rem] bg-white">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-xl font-black">Financial Ledger</CardTitle>
-          <Button size="sm" variant="outline" className="rounded-xl"><DollarSign className="w-4 h-4 mr-2" /> Export</Button>
+          <Button size="sm" variant="outline" className="rounded-xl" onClick={handleExportLedger}><DollarSign className="w-4 h-4 mr-2" /> Export</Button>
         </CardHeader>
         <CardContent>
           <div className="divide-y">
@@ -601,6 +741,14 @@ function PaymentsTab() {
 }
 
 function SettingsTab() {
+  const { toast } = useToast()
+  const [commission, setCommission] = useState("20")
+  const [currency, setCurrency] = useState("USD / KES (Auto)")
+
+  const handleSaveConfig = () => {
+    toast({ title: "Configuration Saved", description: `Platform settings updated. Commission: ${commission}%, Currency: ${currency}` })
+  }
+
   return (
     <Card className="border-none shadow-sm rounded-[2rem] bg-white">
       <CardHeader><CardTitle className="text-xl font-black">Enterprise Controls</CardTitle></CardHeader>
@@ -608,11 +756,11 @@ function SettingsTab() {
         <div className="grid md:grid-cols-2 gap-8">
           <div className="space-y-2">
             <Label className="text-[10px] text-gray-400 font-black uppercase tracking-widest">Global Commission (%)</Label>
-            <Input defaultValue="20" type="number" className="h-14 text-xl font-black rounded-2xl bg-[#f8f9fa] border-none" />
+            <Input value={commission} onChange={(e) => setCommission(e.target.value)} type="number" className="h-14 text-xl font-black rounded-2xl bg-[#f8f9fa] border-none" />
           </div>
           <div className="space-y-2">
             <Label className="text-[10px] text-gray-400 font-black uppercase tracking-widest">Settlement Currency</Label>
-            <Input defaultValue="USD / KES (Auto)" className="h-14 font-bold rounded-2xl bg-[#f8f9fa] border-none" />
+            <Input value={currency} onChange={(e) => setCurrency(e.target.value)} className="h-14 font-bold rounded-2xl bg-[#f8f9fa] border-none" />
           </div>
         </div>
         <div className="pt-8 border-t border-gray-100 space-y-4">
@@ -626,7 +774,7 @@ function SettingsTab() {
             <Badge className="bg-blue-600">Enforced</Badge>
           </div>
         </div>
-        <Button className="w-full bg-[#ff7e29] h-16 text-lg font-black rounded-2xl shadow-2xl shadow-orange-200 transition-all hover:scale-[1.02]">
+        <Button className="w-full bg-[#ff7e29] h-16 text-lg font-black rounded-2xl shadow-2xl shadow-orange-200 transition-all hover:scale-[1.02]" onClick={handleSaveConfig}>
           Save Platform Configuration
         </Button>
       </CardContent>
