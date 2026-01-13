@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/hooks/use-auth"
+import { useLocation } from "wouter"
 import { 
   Plane, 
   Building2, 
@@ -31,10 +32,17 @@ import {
   Navigation,
   Briefcase,
   Sparkles,
-  Loader2
+  Loader2,
+  Wallet
 } from "lucide-react"
 import { Link } from "wouter"
 import heroBackground from "@assets/luxury_fleet_of_black_transport_vehicles_in_studio_1768311916936.png"
+
+const paymentMethods = [
+  { id: "mpesa", name: "M-Pesa", icon: Smartphone, description: "Pay via M-Pesa" },
+  { id: "card", name: "Card", icon: CreditCard, description: "Visa, Mastercard" },
+  { id: "paypal", name: "PayPal", icon: Wallet, description: "PayPal account" },
+]
 
 const vehicleTypes = [
   { id: "sedan", name: "Sedan", capacity: 3, image: "", priceMultiplier: 1.0, description: "Comfortable for 1-3 passengers" },
@@ -63,7 +71,8 @@ const getDistanceSurcharge = (distance: number): { multiplier: number; label: st
 
 export default function TransfersPage() {
   const { toast } = useToast()
-  const { user } = useAuth()
+  const { user, isLoading: authLoading } = useAuth()
+  const [, setLocation] = useLocation()
   const [transferType, setTransferType] = useState("airport")
   const [pickup, setPickup] = useState("")
   const [dropoff, setDropoff] = useState("")
@@ -71,6 +80,7 @@ export default function TransfersPage() {
   const [time, setTime] = useState("")
   const [passengers, setPassengers] = useState(1)
   const [selectedVehicle, setSelectedVehicle] = useState("sedan")
+  const [selectedPayment, setSelectedPayment] = useState("mpesa")
   const [estimatedPrice, setEstimatedPrice] = useState(0)
   const [distance, setDistance] = useState(0)
   const [distanceSurcharge, setDistanceSurcharge] = useState({ multiplier: 1.0, label: "Standard" })
@@ -80,6 +90,15 @@ export default function TransfersPage() {
   const pricePerKm = 80
 
   const handleBooking = async () => {
+    if (!user) {
+      toast({
+        title: "Login Required",
+        description: "Please log in to book a transfer",
+      })
+      setLocation("/login?redirect=/transfers")
+      return
+    }
+
     if (!pickup || !dropoff || !date || !time) {
       toast({
         title: "Missing Information",
@@ -94,8 +113,8 @@ export default function TransfersPage() {
       const response = await fetch("/api/transfers/book", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
-          userId: user?.id || null,
           transferType,
           pickup,
           dropoff,
@@ -105,6 +124,8 @@ export default function TransfersPage() {
           vehicleType: selectedVehicle,
           distance,
           estimatedPrice,
+          paymentMethod: selectedPayment,
+          paymentStatus: "pending",
           status: "pending"
         })
       })
@@ -122,6 +143,9 @@ export default function TransfersPage() {
         setPassengers(1)
         setEstimatedPrice(0)
       } else {
+        if (result.error?.includes("logged in")) {
+          setLocation("/login?redirect=/transfers")
+        }
         throw new Error(result.error)
       }
     } catch (error: any) {
@@ -387,6 +411,35 @@ export default function TransfersPage() {
                       </div>
                     )}
                   </div>
+
+                  <div className="space-y-3 pt-4 border-t border-gray-100">
+                    <Label className="text-xs font-black text-gray-400 uppercase tracking-widest">Payment Method</Label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {paymentMethods.map((method) => (
+                        <motion.div
+                          key={method.id}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => setSelectedPayment(method.id)}
+                          className={`cursor-pointer p-3 rounded-xl border-2 transition-all text-center ${
+                            selectedPayment === method.id
+                              ? "border-orange-500 bg-orange-50"
+                              : "border-gray-100 bg-gray-50 hover:border-gray-200"
+                          }`}
+                        >
+                          <method.icon className={`w-5 h-5 mx-auto mb-1 ${selectedPayment === method.id ? 'text-orange-500' : 'text-gray-400'}`} />
+                          <p className="font-bold text-xs">{method.name}</p>
+                        </motion.div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {!user && !authLoading && (
+                    <div className="p-3 bg-orange-50 border border-orange-200 rounded-xl text-center">
+                      <p className="text-xs text-orange-700 font-bold">
+                        Please log in to complete your booking
+                      </p>
+                    </div>
+                  )}
 
                   <Button 
                     onClick={handleBooking}

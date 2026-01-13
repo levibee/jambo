@@ -6,12 +6,16 @@ import {
   safariBookings, 
   experienceBookings, 
   contactMessages,
+  drivers,
+  virtualSessions,
+  subscriptions,
   insertTransferBookingSchema,
   insertSafariBookingSchema,
   insertExperienceBookingSchema,
-  insertContactMessageSchema
+  insertContactMessageSchema,
+  insertDriverSchema
 } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, sql, count } from "drizzle-orm";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 
 export async function registerRoutes(
@@ -21,9 +25,16 @@ export async function registerRoutes(
   await setupAuth(app);
   registerAuthRoutes(app);
 
-  app.post("/api/transfers/book", async (req, res) => {
+  app.post("/api/transfers/book", isAuthenticated, async (req: any, res) => {
     try {
-      const bookingData = insertTransferBookingSchema.parse(req.body);
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ success: false, error: "You must be logged in to book a transfer" });
+      }
+      const bookingData = insertTransferBookingSchema.parse({
+        ...req.body,
+        userId
+      });
       const [booking] = await db.insert(transferBookings).values(bookingData).returning();
       res.json({ success: true, booking });
     } catch (error: any) {
@@ -44,9 +55,16 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/safaris/book", async (req, res) => {
+  app.post("/api/safaris/book", isAuthenticated, async (req: any, res) => {
     try {
-      const bookingData = insertSafariBookingSchema.parse(req.body);
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ success: false, error: "You must be logged in to book a safari" });
+      }
+      const bookingData = insertSafariBookingSchema.parse({
+        ...req.body,
+        userId
+      });
       const [booking] = await db.insert(safariBookings).values(bookingData).returning();
       res.json({ success: true, booking });
     } catch (error: any) {
@@ -67,9 +85,16 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/experiences/book", async (req, res) => {
+  app.post("/api/experiences/book", isAuthenticated, async (req: any, res) => {
     try {
-      const bookingData = insertExperienceBookingSchema.parse(req.body);
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ success: false, error: "You must be logged in to book an experience" });
+      }
+      const bookingData = insertExperienceBookingSchema.parse({
+        ...req.body,
+        userId
+      });
       const [booking] = await db.insert(experienceBookings).values(bookingData).returning();
       res.json({ success: true, booking });
     } catch (error: any) {
@@ -110,6 +135,192 @@ export async function registerRoutes(
         db.select().from(experienceBookings).where(eq(experienceBookings.userId, userId)),
       ]);
       res.json({ transfers, safaris, experiences });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/transfers", isAuthenticated, async (req, res) => {
+    try {
+      const bookings = await db.select().from(transferBookings)
+        .orderBy(desc(transferBookings.createdAt));
+      res.json(bookings);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/drivers", isAuthenticated, async (req, res) => {
+    try {
+      const allDrivers = await db.select().from(drivers)
+        .orderBy(desc(drivers.createdAt));
+      res.json(allDrivers);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/drivers", isAuthenticated, async (req, res) => {
+    try {
+      const driverData = insertDriverSchema.parse(req.body);
+      const [driver] = await db.insert(drivers).values(driverData).returning();
+      res.json({ success: true, driver });
+    } catch (error: any) {
+      console.error("Add driver error:", error);
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/transfers/:id/assign", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { driverId, driverName, driverPhone } = req.body;
+      
+      const [updated] = await db.update(transferBookings)
+        .set({ 
+          driverId, 
+          driverName, 
+          driverPhone, 
+          status: "assigned",
+          assignedAt: new Date()
+        })
+        .where(eq(transferBookings.id, id))
+        .returning();
+      
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      console.error("Assign driver error:", error);
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/transfers/:id/status", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      
+      const [updated] = await db.update(transferBookings)
+        .set({ status })
+        .where(eq(transferBookings.id, id))
+        .returning();
+      
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/analytics", isAuthenticated, async (req, res) => {
+    try {
+      const [transferCount] = await db.select({ count: count() }).from(transferBookings);
+      const [safariCount] = await db.select({ count: count() }).from(safariBookings);
+      const [experienceCount] = await db.select({ count: count() }).from(experienceBookings);
+      const [driverCount] = await db.select({ count: count() }).from(drivers);
+      const [contactCount] = await db.select({ count: count() }).from(contactMessages);
+
+      const transferRevenue = await db.select({ 
+        total: sql<number>`COALESCE(SUM(estimated_price), 0)` 
+      }).from(transferBookings);
+      
+      const safariRevenue = await db.select({ 
+        total: sql<number>`COALESCE(SUM(total_price), 0)` 
+      }).from(safariBookings);
+      
+      const experienceRevenue = await db.select({ 
+        total: sql<number>`COALESCE(SUM(total_price), 0)` 
+      }).from(experienceBookings);
+
+      const pendingTransfers = await db.select({ count: count() })
+        .from(transferBookings)
+        .where(eq(transferBookings.status, "pending"));
+
+      const recentTransfers = await db.select()
+        .from(transferBookings)
+        .orderBy(desc(transferBookings.createdAt))
+        .limit(5);
+
+      const recentSafaris = await db.select()
+        .from(safariBookings)
+        .orderBy(desc(safariBookings.createdAt))
+        .limit(5);
+
+      res.json({
+        bookings: {
+          transfers: transferCount.count,
+          safaris: safariCount.count,
+          experiences: experienceCount.count,
+          total: transferCount.count + safariCount.count + experienceCount.count
+        },
+        revenue: {
+          transfers: Number(transferRevenue[0]?.total || 0),
+          safaris: Number(safariRevenue[0]?.total || 0),
+          experiences: Number(experienceRevenue[0]?.total || 0),
+          total: Number(transferRevenue[0]?.total || 0) + Number(safariRevenue[0]?.total || 0) + Number(experienceRevenue[0]?.total || 0)
+        },
+        drivers: driverCount.count,
+        pendingTransfers: pendingTransfers[0].count,
+        contactMessages: contactCount.count,
+        recentTransfers,
+        recentSafaris
+      });
+    } catch (error: any) {
+      console.error("Analytics error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/safaris", isAuthenticated, async (req, res) => {
+    try {
+      const bookings = await db.select().from(safariBookings)
+        .orderBy(desc(safariBookings.createdAt));
+      res.json(bookings);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/experiences", isAuthenticated, async (req, res) => {
+    try {
+      const bookings = await db.select().from(experienceBookings)
+        .orderBy(desc(experienceBookings.createdAt));
+      res.json(bookings);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/messages", isAuthenticated, async (req, res) => {
+    try {
+      const messages = await db.select().from(contactMessages)
+        .orderBy(desc(contactMessages.createdAt));
+      res.json(messages);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/virtual-sessions", async (req, res) => {
+    try {
+      const sessions = await db.select().from(virtualSessions)
+        .orderBy(desc(virtualSessions.createdAt));
+      res.json(sessions);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/subscriptions/check", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const [subscription] = await db.select().from(subscriptions)
+        .where(eq(subscriptions.userId, userId))
+        .orderBy(desc(subscriptions.createdAt))
+        .limit(1);
+      
+      res.json({ 
+        hasSubscription: subscription?.status === "active",
+        subscription 
+      });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }

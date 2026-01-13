@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/hooks/use-toast"
 import { useLocation } from "wouter"
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   LayoutDashboard,
   Users,
@@ -46,18 +47,105 @@ import {
   Ban,
   AlertTriangle,
   CheckCircle,
-  Send
+  Send,
+  Loader2,
+  MapPin,
+  Calendar,
+  Phone,
+  User
 } from "lucide-react"
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from 'recharts';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 import { Link } from "wouter"
+
+interface TransferBooking {
+  id: string;
+  userId: string;
+  transferType: string;
+  pickup: string;
+  dropoff: string;
+  date: string;
+  time: string;
+  passengers: number;
+  vehicleType: string;
+  distance: number | null;
+  estimatedPrice: number | null;
+  status: string;
+  driverId: string | null;
+  driverName: string | null;
+  driverPhone: string | null;
+  paymentMethod: string | null;
+  paymentStatus: string | null;
+  createdAt: string;
+}
+
+interface Driver {
+  id: string;
+  name: string;
+  phone: string;
+  vehicleType: string;
+  vehiclePlate: string;
+  city: string;
+  status: string;
+  verified: boolean;
+  rating: string;
+  totalTrips: number;
+}
+
+interface Analytics {
+  bookings: {
+    transfers: number;
+    safaris: number;
+    experiences: number;
+    total: number;
+  };
+  revenue: {
+    transfers: number;
+    safaris: number;
+    experiences: number;
+    total: number;
+  };
+  drivers: number;
+  pendingTransfers: number;
+  contactMessages: number;
+  recentTransfers: TransferBooking[];
+  recentSafaris: any[];
+}
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview")
   const { toast } = useToast()
   const [, setLocation] = useLocation()
+  const queryClient = useQueryClient()
+
+  const { data: analytics, isLoading: analyticsLoading, refetch: refetchAnalytics } = useQuery<Analytics>({
+    queryKey: ['admin-analytics'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/analytics');
+      if (!res.ok) throw new Error('Failed to fetch analytics');
+      return res.json();
+    }
+  });
 
   const handleSystemRefresh = () => {
+    refetchAnalytics();
+    queryClient.invalidateQueries({ queryKey: ['admin-transfers'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-drivers'] });
     toast({
       title: "System Refreshing",
       description: "All system data is being synchronized...",
@@ -72,23 +160,23 @@ export default function AdminDashboard() {
   }
 
   const stats = [
-    { label: "Active Live Streams", value: "12", change: "+3 this hour", icon: Radio, color: "text-red-500" },
-    { label: "Total Users", value: "8,542", change: "+124 this week", icon: Users, color: "text-blue-500" },
-    { label: "Active Transfers", value: "23", change: "Across 4 cities", icon: Car, color: "text-[#ff7e29]" },
-    { label: "Disputes Pending", value: "4", change: "2 urgent", icon: Gavel, color: "text-red-600" },
+    { label: "Total Bookings", value: analytics?.bookings.total.toString() || "0", change: `${analytics?.pendingTransfers || 0} pending`, icon: Car, color: "text-[#ff7e29]" },
+    { label: "Total Revenue", value: `$${((analytics?.revenue.total || 0) / 100).toLocaleString()}`, change: "All platforms", icon: DollarSign, color: "text-green-500" },
+    { label: "Active Drivers", value: analytics?.drivers.toString() || "0", change: "Verified", icon: Users, color: "text-blue-500" },
+    { label: "Contact Messages", value: analytics?.contactMessages.toString() || "0", change: "Unread", icon: MessageSquare, color: "text-purple-500" },
   ]
 
   const revenueData = [
-    { name: 'Safaris', value: 45, color: '#ff7e29' },
-    { name: 'Transfers', value: 30, color: '#3b82f6' },
-    { name: 'Experiences', value: 25, color: '#10b981' },
+    { name: 'Transfers', value: analytics?.revenue.transfers || 0, color: '#ff7e29' },
+    { name: 'Safaris', value: analytics?.revenue.safaris || 0, color: '#3b82f6' },
+    { name: 'Experiences', value: analytics?.revenue.experiences || 0, color: '#10b981' },
   ];
 
   const menuItems = [
     { group: "Operations", items: [
       { icon: LayoutDashboard, label: "Overview", value: "overview" },
+      { icon: Car, label: "Incoming Transfers", value: "transfers" },
       { icon: Radio, label: "Live Monitoring", value: "streams" },
-      { icon: Car, label: "Transfers Management", value: "transfers", link: "/admin/transfers-cms" },
       { icon: ShieldCheck, label: "Fleet & Verification", value: "fleet", link: "/admin/fleet" },
       { icon: DollarSign, label: "Commissions", value: "commissions", link: "/admin/commissions" },
     ]},
@@ -180,15 +268,16 @@ export default function AdminDashboard() {
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
                 >
-                  {activeTab === "overview" && <OverviewTab stats={stats} revenueData={revenueData} />}
+                  {activeTab === "overview" && <OverviewTab stats={stats} revenueData={revenueData} analytics={analytics} loading={analyticsLoading} />}
                   {activeTab === "streams" && <LiveMonitoringTab />}
                   {activeTab === "users" && <UserManagementTab />}
-                  {activeTab === "transfers" && <TransfersTab />}
+                  {activeTab === "transfers" && <IncomingTransfersTab />}
                   {activeTab === "safaris" && <SafariCMSTab />}
                   {activeTab === "verifications" && <VerificationsTab />}
                   {activeTab === "moderation" && <ModerationTab />}
                   {activeTab === "disputes" && <DisputeResolutionTab />}
-                  {activeTab === "payments" && <PaymentsTab />}
+                  {activeTab === "payments" && <PaymentsTab analytics={analytics} />}
+                  {activeTab === "analytics" && <AnalyticsTab analytics={analytics} loading={analyticsLoading} />}
                   {activeTab === "settings" && <SettingsTab />}
                   {activeTab === "health" && <SystemHealthTab />}
                 </motion.div>
@@ -201,154 +290,470 @@ export default function AdminDashboard() {
   )
 }
 
-function OverviewTab({ stats, revenueData }: { stats: any[], revenueData: any[] }) {
+function OverviewTab({ stats, revenueData, analytics, loading }: { stats: any[], revenueData: any[], analytics?: Analytics, loading: boolean }) {
+  const totalRevenue = (analytics?.revenue.total || 0) / 100;
+  
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-        {stats.map((stat, i) => (
-          <Card key={i} className="border-none shadow-sm rounded-3xl bg-white overflow-hidden">
-            <CardContent className="p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div className={`p-3 rounded-2xl bg-gray-50 ${stat.color}`}>
-                  <stat.icon className="w-6 h-6" />
+      {loading ? (
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+            {stats.map((stat, i) => (
+              <Card key={i} className="border-none shadow-sm rounded-3xl bg-white overflow-hidden">
+                <CardContent className="p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className={`p-3 rounded-2xl bg-gray-50 ${stat.color}`}>
+                      <stat.icon className="w-6 h-6" />
+                    </div>
+                    <Badge variant="outline" className="text-gray-600 border-gray-200 bg-gray-50 font-bold">{stat.change}</Badge>
+                  </div>
+                  <p className="text-sm text-gray-400 font-bold uppercase tracking-wider">{stat.label}</p>
+                  <h3 className="text-3xl font-black mt-1 text-gray-900">{stat.value}</h3>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <div className="grid lg:grid-cols-3 gap-8">
+            <Card className="lg:col-span-2 border-none shadow-sm rounded-[2rem] bg-white relative">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-xl font-black">Revenue Distribution</CardTitle>
+                  <p className="text-xs text-gray-400 font-medium">Earnings across platform verticals</p>
                 </div>
-                <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50 font-bold">{stat.change}</Badge>
+                <Button variant="ghost" size="icon"><Activity className="w-5 h-5 text-gray-400" /></Button>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[300px] flex items-center justify-center relative">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={revenueData}
+                        innerRadius={80}
+                        outerRadius={120}
+                        paddingAngle={8}
+                        dataKey="value"
+                      >
+                        {revenueData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} strokeWidth={0} />
+                        ))}
+                      </Pie>
+                      <RechartsTooltip formatter={(value: number) => `$${(value / 100).toLocaleString()}`} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="absolute flex flex-col items-center pointer-events-none">
+                    <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Total</p>
+                    <p className="text-3xl font-black text-gray-900">${totalRevenue.toLocaleString()}</p>
+                  </div>
+                </div>
+                <div className="flex justify-center gap-12 mt-4">
+                  {revenueData.map((item, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
+                      <span className="text-xs font-black text-gray-600 uppercase tracking-widest">{item.name}</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+              <CardHeader><CardTitle className="text-xl font-black">Booking Summary</CardTitle></CardHeader>
+              <CardContent className="space-y-6">
+                <div className="flex items-center justify-between p-4 bg-orange-50 rounded-2xl border border-orange-100">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-orange-200 rounded-xl flex items-center justify-center text-orange-700"><Car className="w-5 h-5" /></div>
+                    <div><p className="font-bold text-orange-900 text-sm">Transfers</p><p className="text-[10px] text-orange-700">{analytics?.bookings.transfers || 0} bookings</p></div>
+                  </div>
+                  <Badge className="bg-orange-600">${((analytics?.revenue.transfers || 0) / 100).toFixed(0)}</Badge>
+                </div>
+                <div className="flex items-center justify-between p-4 bg-blue-50 rounded-2xl border border-blue-100">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-blue-200 rounded-xl flex items-center justify-center text-blue-700"><Map className="w-5 h-5" /></div>
+                    <div><p className="font-bold text-blue-900 text-sm">Safaris</p><p className="text-[10px] text-blue-700">{analytics?.bookings.safaris || 0} bookings</p></div>
+                  </div>
+                  <Badge className="bg-blue-600">${((analytics?.revenue.safaris || 0) / 100).toFixed(0)}</Badge>
+                </div>
+                <div className="flex items-center justify-between p-4 bg-green-50 rounded-2xl border border-green-100">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-green-200 rounded-xl flex items-center justify-center text-green-700"><Globe className="w-5 h-5" /></div>
+                    <div><p className="font-bold text-green-900 text-sm">Experiences</p><p className="text-[10px] text-green-700">{analytics?.bookings.experiences || 0} bookings</p></div>
+                  </div>
+                  <Badge className="bg-green-600">${((analytics?.revenue.experiences || 0) / 100).toFixed(0)}</Badge>
+                </div>
+                <div className="pt-4 border-t border-gray-100">
+                  <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest mb-4">Pending Actions</p>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-gray-600">Pending Transfers</span>
+                      <span className="font-black text-[#ff7e29]">{analytics?.pendingTransfers || 0} Pending</span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-gray-600">Contact Messages</span>
+                      <span className="font-black text-blue-500">{analytics?.contactMessages || 0} Unread</span>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {analytics?.recentTransfers && analytics.recentTransfers.length > 0 && (
+            <Card className="border-none shadow-sm rounded-[2rem] bg-white mt-8">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-xl font-black">Recent Transfer Bookings</CardTitle>
+                  <p className="text-xs text-gray-400 font-medium">Latest incoming bookings</p>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {analytics.recentTransfers.map((booking, i) => (
+                    <div key={i} className="p-4 rounded-2xl border border-gray-100 flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                          booking.status === 'pending' ? 'bg-yellow-100 text-yellow-600' :
+                          booking.status === 'assigned' ? 'bg-blue-100 text-blue-600' :
+                          booking.status === 'completed' ? 'bg-green-100 text-green-600' :
+                          'bg-gray-100 text-gray-600'
+                        }`}>
+                          <Car className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-sm">{booking.pickup} → {booking.dropoff}</p>
+                          <p className="text-xs text-gray-500">{booking.date} at {booking.time} • {booking.passengers} passengers</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-bold text-[#ff7e29]">
+                          ${((booking.estimatedPrice || 0) / 100).toFixed(0)}
+                        </span>
+                        <Badge variant={booking.status === 'pending' ? 'destructive' : 'default'}>
+                          {booking.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function IncomingTransfersTab() {
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+  const [selectedTransfer, setSelectedTransfer] = useState<TransferBooking | null>(null)
+  const [selectedDriver, setSelectedDriver] = useState<string>("")
+
+  const { data: transfers, isLoading: transfersLoading } = useQuery<TransferBooking[]>({
+    queryKey: ['admin-transfers'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/transfers');
+      if (!res.ok) throw new Error('Failed to fetch transfers');
+      return res.json();
+    }
+  });
+
+  const { data: drivers } = useQuery<Driver[]>({
+    queryKey: ['admin-drivers'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/drivers');
+      if (!res.ok) throw new Error('Failed to fetch drivers');
+      return res.json();
+    }
+  });
+
+  const assignMutation = useMutation({
+    mutationFn: async ({ transferId, driver }: { transferId: string, driver: Driver }) => {
+      const res = await fetch(`/api/admin/transfers/${transferId}/assign`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          driverId: driver.id,
+          driverName: driver.name,
+          driverPhone: driver.phone
+        })
+      });
+      if (!res.ok) throw new Error('Failed to assign driver');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-transfers'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-analytics'] });
+      toast({ title: "Driver Assigned", description: "The transfer has been assigned successfully." });
+      setSelectedTransfer(null);
+      setSelectedDriver("");
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to assign driver.", variant: "destructive" });
+    }
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: async ({ transferId, status }: { transferId: string, status: string }) => {
+      const res = await fetch(`/api/admin/transfers/${transferId}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      if (!res.ok) throw new Error('Failed to update status');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-transfers'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-analytics'] });
+      toast({ title: "Status Updated", description: "The transfer status has been updated." });
+    }
+  });
+
+  const handleAssignDriver = () => {
+    if (!selectedTransfer || !selectedDriver) return;
+    const driver = drivers?.find(d => d.id === selectedDriver);
+    if (driver) {
+      assignMutation.mutate({ transferId: selectedTransfer.id, driver });
+    }
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'pending': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'assigned': return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'in_transit': return 'bg-purple-100 text-purple-800 border-purple-200';
+      case 'completed': return 'bg-green-100 text-green-800 border-green-200';
+      case 'cancelled': return 'bg-red-100 text-red-800 border-red-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  }
+
+  return (
+    <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+          <CardTitle className="text-xl font-black">Incoming Transfer Bookings</CardTitle>
+          <p className="text-xs text-gray-400 font-medium">Manage and assign drivers to transfers</p>
+        </div>
+        <Badge variant="outline" className="font-bold">
+          {transfers?.filter(t => t.status === 'pending').length || 0} Pending
+        </Badge>
+      </CardHeader>
+      <CardContent>
+        {transfersLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+          </div>
+        ) : transfers && transfers.length > 0 ? (
+          <div className="space-y-4">
+            {transfers.map(transfer => (
+              <div key={transfer.id} className="p-5 border rounded-2xl hover:shadow-md transition-shadow">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <Badge variant="outline" className="text-[10px] font-mono">{transfer.id.slice(0, 8)}</Badge>
+                      <Badge className={getStatusColor(transfer.status)}>{transfer.status}</Badge>
+                      {transfer.paymentStatus && (
+                        <Badge variant="outline" className="text-[10px]">
+                          Payment: {transfer.paymentStatus}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="font-bold text-sm flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-green-500" /> {transfer.pickup}
+                      <ChevronRight className="w-4 h-4 text-gray-400" />
+                      <MapPin className="w-4 h-4 text-red-500" /> {transfer.dropoff}
+                    </p>
+                    <div className="flex flex-wrap gap-4 mt-2 text-xs text-gray-500">
+                      <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {transfer.date} at {transfer.time}</span>
+                      <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {transfer.passengers} passengers</span>
+                      <span className="flex items-center gap-1"><Car className="w-3 h-3" /> {transfer.vehicleType}</span>
+                    </div>
+                    {transfer.driverName && (
+                      <div className="mt-2 flex items-center gap-2 text-xs text-blue-600">
+                        <User className="w-3 h-3" />
+                        <span className="font-medium">Driver: {transfer.driverName}</span>
+                        {transfer.driverPhone && (
+                          <>
+                            <Phone className="w-3 h-3 ml-2" />
+                            <span>{transfer.driverPhone}</span>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-col items-end gap-2">
+                    <span className="text-xl font-black text-[#ff7e29]">
+                      ${((transfer.estimatedPrice || 0) / 100).toFixed(0)}
+                    </span>
+                    <div className="flex gap-2">
+                      {transfer.status === 'pending' && (
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button size="sm" className="rounded-xl bg-[#ff7e29]" onClick={() => setSelectedTransfer(transfer)}>
+                              Assign Driver
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Assign Driver</DialogTitle>
+                              <DialogDescription>
+                                Select a driver to assign to this transfer
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="space-y-4 py-4">
+                              <div className="p-4 bg-gray-50 rounded-xl">
+                                <p className="font-bold text-sm">{transfer.pickup} → {transfer.dropoff}</p>
+                                <p className="text-xs text-gray-500">{transfer.date} at {transfer.time}</p>
+                              </div>
+                              <Select value={selectedDriver} onValueChange={setSelectedDriver}>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select a driver" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {drivers?.map(driver => (
+                                    <SelectItem key={driver.id} value={driver.id}>
+                                      {driver.name} - {driver.vehiclePlate} ({driver.city})
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <Button 
+                                className="w-full bg-[#ff7e29]" 
+                                onClick={handleAssignDriver}
+                                disabled={!selectedDriver || assignMutation.isPending}
+                              >
+                                {assignMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                                Assign Driver
+                              </Button>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                      )}
+                      {transfer.status === 'assigned' && (
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="rounded-xl"
+                          onClick={() => statusMutation.mutate({ transferId: transfer.id, status: 'in_transit' })}
+                        >
+                          Mark In Transit
+                        </Button>
+                      )}
+                      {transfer.status === 'in_transit' && (
+                        <Button 
+                          size="sm" 
+                          className="rounded-xl bg-green-600"
+                          onClick={() => statusMutation.mutate({ transferId: transfer.id, status: 'completed' })}
+                        >
+                          Complete
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
-              <p className="text-sm text-gray-400 font-bold uppercase tracking-wider">{stat.label}</p>
-              <h3 className="text-3xl font-black mt-1 text-gray-900">{stat.value}</h3>
-            </CardContent>
-          </Card>
-        ))}
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-20">
+            <Car className="w-16 h-16 mx-auto text-gray-300 mb-4" />
+            <p className="text-gray-500 font-medium">No transfer bookings yet</p>
+            <p className="text-xs text-gray-400 mt-1">New bookings will appear here</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: boolean }) {
+  const bookingData = [
+    { name: 'Transfers', value: analytics?.bookings.transfers || 0 },
+    { name: 'Safaris', value: analytics?.bookings.safaris || 0 },
+    { name: 'Experiences', value: analytics?.bookings.experiences || 0 },
+  ];
+
+  const revenueData = [
+    { name: 'Transfers', value: (analytics?.revenue.transfers || 0) / 100 },
+    { name: 'Safaris', value: (analytics?.revenue.safaris || 0) / 100 },
+    { name: 'Experiences', value: (analytics?.revenue.experiences || 0) / 100 },
+  ];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <Card className="p-6 border-none shadow-sm bg-[#ff7e29]/10 rounded-3xl">
+          <p className="text-[10px] text-[#ff7e29] font-black uppercase tracking-widest">Total Bookings</p>
+          <p className="text-4xl font-black text-[#ff7e29]">{analytics?.bookings.total || 0}</p>
+        </Card>
+        <Card className="p-6 border-none shadow-sm bg-green-50 rounded-3xl">
+          <p className="text-[10px] text-green-600 font-black uppercase tracking-widest">Total Revenue</p>
+          <p className="text-4xl font-black text-green-600">${((analytics?.revenue.total || 0) / 100).toLocaleString()}</p>
+        </Card>
+        <Card className="p-6 border-none shadow-sm bg-blue-50 rounded-3xl">
+          <p className="text-[10px] text-blue-600 font-black uppercase tracking-widest">Active Drivers</p>
+          <p className="text-4xl font-black text-blue-600">{analytics?.drivers || 0}</p>
+        </Card>
+        <Card className="p-6 border-none shadow-sm bg-purple-50 rounded-3xl">
+          <p className="text-[10px] text-purple-600 font-black uppercase tracking-widest">Pending Transfers</p>
+          <p className="text-4xl font-black text-purple-600">{analytics?.pendingTransfers || 0}</p>
+        </Card>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-8">
-        <Card className="lg:col-span-2 border-none shadow-sm rounded-[2rem] bg-white relative">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-xl font-black">Revenue Distribution</CardTitle>
-              <p className="text-xs text-gray-400 font-medium">Earnings across platform verticals</p>
-            </div>
-            <Button variant="ghost" size="icon"><Activity className="w-5 h-5 text-gray-400" /></Button>
+      <div className="grid lg:grid-cols-2 gap-8">
+        <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+          <CardHeader>
+            <CardTitle className="text-xl font-black">Bookings by Category</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px] flex items-center justify-center relative">
+            <div className="h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={revenueData}
-                    innerRadius={80}
-                    outerRadius={120}
-                    paddingAngle={8}
-                    dataKey="value"
-                  >
-                    {revenueData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} strokeWidth={0} />
-                    ))}
-                  </Pie>
+                <BarChart data={bookingData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
                   <RechartsTooltip />
-                </PieChart>
+                  <Bar dataKey="value" fill="#ff7e29" radius={[8, 8, 0, 0]} />
+                </BarChart>
               </ResponsiveContainer>
-              <div className="absolute flex flex-col items-center pointer-events-none">
-                <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Total</p>
-                <p className="text-3xl font-black text-gray-900">$45.2k</p>
-              </div>
-            </div>
-            <div className="flex justify-center gap-12 mt-4">
-              {revenueData.map((item, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                  <span className="text-xs font-black text-gray-600 uppercase tracking-widest">{item.name} ({item.value}%)</span>
-                </div>
-              ))}
             </div>
           </CardContent>
         </Card>
 
         <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-          <CardHeader><CardTitle className="text-xl font-black">System Status</CardTitle></CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center justify-between p-4 bg-green-50 rounded-2xl border border-green-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-green-200 rounded-xl flex items-center justify-center text-green-700"><Monitor className="w-5 h-5" /></div>
-                <div><p className="font-bold text-green-900 text-sm">Main Server</p><p className="text-[10px] text-green-700">99.9% Uptime</p></div>
-              </div>
-              <Badge className="bg-green-600">Stable</Badge>
-            </div>
-            <div className="flex items-center justify-between p-4 bg-blue-50 rounded-2xl border border-blue-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-200 rounded-xl flex items-center justify-center text-blue-700"><Database className="w-5 h-5" /></div>
-                <div><p className="font-bold text-blue-900 text-sm">API Gateway</p><p className="text-[10px] text-blue-700">14 Active Nodes</p></div>
-              </div>
-              <Badge className="bg-blue-600">Active</Badge>
-            </div>
-            <div className="pt-4 border-t border-gray-100">
-              <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest mb-4">Pending Tasks</p>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-gray-600">Driver Verifications</span>
-                  <span className="font-black text-[#ff7e29]">12 Pending</span>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-gray-600">Support Tickets</span>
-                  <span className="font-black text-red-500">4 Unresolved</span>
-                </div>
-              </div>
+          <CardHeader>
+            <CardTitle className="text-xl font-black">Revenue by Category</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={revenueData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <RechartsTooltip formatter={(value) => `$${value}`} />
+                  <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
       </div>
-
-      <Card className="border-none shadow-sm rounded-[2rem] bg-white mt-8">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-xl font-black">Driver Status</CardTitle>
-            <p className="text-xs text-gray-400 font-medium">Real-time driver availability</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-xs font-bold text-gray-600">12 Online</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-gray-300" />
-              <span className="text-xs font-bold text-gray-600">8 Offline</span>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              { name: "Mike Ochieng", vehicle: "KCJ 123A", status: "online", city: "Nairobi", lastSeen: "Now", trips: 3 },
-              { name: "David Wanjiru", vehicle: "KDL 456B", status: "online", city: "Nairobi", lastSeen: "Now", trips: 2 },
-              { name: "Sarah Kamau", vehicle: "KBZ 321D", status: "online", city: "Mombasa", lastSeen: "Now", trips: 1 },
-              { name: "Peter Mwangi", vehicle: "KCN 555E", status: "online", city: "Nairobi", lastSeen: "Now", trips: 4 },
-              { name: "Grace Njeri", vehicle: "KDX 777F", status: "offline", city: "Kisumu", lastSeen: "2h ago", trips: 0 },
-              { name: "James Oduor", vehicle: "KCM 888G", status: "offline", city: "Nakuru", lastSeen: "30m ago", trips: 0 }
-            ].map((driver, i) => (
-              <div key={i} className={`p-4 rounded-2xl border ${driver.status === 'online' ? 'bg-green-50/50 border-green-100' : 'bg-gray-50 border-gray-100'}`}>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${driver.status === 'online' ? 'bg-green-200 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
-                      {driver.name.split(' ').map(n => n[0]).join('')}
-                    </div>
-                    <div>
-                      <p className="font-bold text-gray-900 text-sm">{driver.name}</p>
-                      <p className="text-xs text-gray-500">{driver.vehicle}</p>
-                    </div>
-                  </div>
-                  <div className={`w-3 h-3 rounded-full ${driver.status === 'online' ? 'bg-green-500 animate-pulse' : 'bg-gray-300'}`} />
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-gray-500">{driver.city}</span>
-                  <span className={`font-bold ${driver.status === 'online' ? 'text-green-600' : 'text-gray-400'}`}>
-                    {driver.status === 'online' ? `${driver.trips} trips today` : `Last seen ${driver.lastSeen}`}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
     </div>
   )
 }
@@ -372,7 +777,7 @@ function LiveMonitoringTab() {
     <Card className="border-none shadow-sm rounded-[2rem] bg-white">
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-xl font-black">Live Stream Monitoring</CardTitle>
-        <Badge variant="destructive" className="animate-pulse">12 ACTIVE</Badge>
+        <Badge variant="destructive" className="animate-pulse">2 ACTIVE</Badge>
       </CardHeader>
       <CardContent className="space-y-4">
         {streams.map(s => (
@@ -408,14 +813,6 @@ function UserManagementTab() {
     toast({ title: "Profile Manager", description: `Opening profile for ${name}...` })
   }
 
-  const handleSearch = () => {
-    toast({ title: "Searching", description: `Searching for "${searchQuery}"...` })
-  }
-
-  const handleFilters = () => {
-    toast({ title: "Filter Options", description: "Opening advanced filter panel..." })
-  }
-
   return (
     <Card className="border-none shadow-sm rounded-[2rem] bg-white">
       <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -427,8 +824,8 @@ function UserManagementTab() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
-          <Button size="sm" variant="outline" className="rounded-xl" onClick={handleFilters}><Filter className="w-4 h-4 mr-2" /> Filters</Button>
-          <Button size="sm" className="rounded-xl" onClick={handleSearch}><Search className="w-4 h-4" /></Button>
+          <Button size="sm" variant="outline" className="rounded-xl"><Filter className="w-4 h-4 mr-2" /> Filters</Button>
+          <Button size="sm" className="rounded-xl"><Search className="w-4 h-4" /></Button>
         </div>
       </CardHeader>
       <CardContent>
@@ -462,56 +859,8 @@ function UserManagementTab() {
   )
 }
 
-function TransfersTab() {
-  const { toast } = useToast()
-  const transfers = [
-    { id: "T-902", route: "JKIA Airport → Westlands", driver: "Mike K.", status: "In Transit", time: "Arriving in 12m" },
-    { id: "T-903", route: "Karen → Airport", driver: "Assigned: David", status: "Scheduled", time: "Pickup: 16:30" },
-    { id: "T-904", route: "Nairobi Terminus → Hilton", driver: "None", status: "Unassigned", time: "Pickup: 18:00" },
-  ]
-
-  const handleScheduleTransfer = () => {
-    toast({ title: "Schedule Transfer", description: "Opening transfer scheduling form..." })
-  }
-
-  const handleAutoAssign = () => {
-    toast({ title: "Auto-Assign Running", description: "Matching available drivers to unassigned transfers..." })
-  }
-
-  const handleTrack = (id: string) => {
-    toast({ title: "Tracking Transfer", description: `Opening live tracking for ${id}...` })
-  }
-
-  return (
-    <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-xl font-black">Fleet Operations</CardTitle>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="rounded-xl" onClick={handleScheduleTransfer}>Schedule Transfer</Button>
-          <Button size="sm" className="rounded-xl bg-[#ff7e29] font-bold" onClick={handleAutoAssign}>Auto-Assign Engines</Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {transfers.map(t => (
-          <div key={t.id} className="p-4 border rounded-2xl flex items-center justify-between hover:shadow-md transition-shadow">
-            <div>
-              <p className="font-bold text-sm flex items-center gap-2">{t.route} <Badge variant="outline" className="text-[10px]">{t.id}</Badge></p>
-              <p className="text-xs text-gray-500 mt-1">{t.time} • Driver: {t.driver}</p>
-            </div>
-            <div className="flex items-center gap-4">
-              <Badge variant={t.status === 'Unassigned' ? 'destructive' : 'default'}>{t.status}</Badge>
-              <Button size="sm" variant="ghost" onClick={() => handleTrack(t.id)}>Track</Button>
-            </div>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  )
-}
-
 function SafariCMSTab() {
   const { toast } = useToast()
-  const [, setLocation] = useLocation()
   
   const handleNewPackage = () => {
     toast({ title: "New Safari Package", description: "Opening package creation form..." })
@@ -644,20 +993,12 @@ function DisputeResolutionTab() {
     toast({ title: "Ticket Opened", description: `Opening support ticket for ${id}...` })
   }
 
-  const handleViewLogs = (id: string) => {
-    toast({ title: "Loading Logs", description: `Fetching activity logs for ${id}...` })
-  }
-
   const handleRefundClient = (id: string) => {
     toast({ title: "Refund Initiated", description: `Processing refund for dispute ${id}...` })
   }
 
   const handlePayPartner = (id: string) => {
     toast({ title: "Payment Processing", description: `Releasing payment to partner for ${id}...` })
-  }
-
-  const handleEscalate = (id: string) => {
-    toast({ title: "Escalated to Legal", description: `Dispute ${id} has been escalated to legal team.`, variant: "destructive" })
   }
 
   return (
@@ -685,16 +1026,12 @@ function DisputeResolutionTab() {
                 <p className="font-black text-lg">{d.amount}</p>
               </div>
               <div className="p-3 bg-gray-50 rounded-2xl flex flex-col justify-center">
-                <div className="flex gap-2">
-                  <Button size="sm" className="flex-1 h-8 text-[10px] rounded-lg" onClick={() => handleOpenTicket(d.id)}>Open Ticket</Button>
-                  <Button size="sm" variant="outline" className="flex-1 h-8 text-[10px] rounded-lg" onClick={() => handleViewLogs(d.id)}>View Logs</Button>
-                </div>
+                <Button size="sm" className="h-8 text-[10px] rounded-lg" onClick={() => handleOpenTicket(d.id)}>Open Ticket</Button>
               </div>
             </div>
             <div className="flex gap-2 pt-2">
               <Button size="sm" className="bg-green-600 hover:bg-green-700 flex-1 h-10 text-white font-bold rounded-xl" onClick={() => handleRefundClient(d.id)}>Refund Client</Button>
               <Button size="sm" className="bg-red-600 hover:bg-red-700 flex-1 h-10 text-white font-bold rounded-xl" onClick={() => handlePayPartner(d.id)}>Pay Partner</Button>
-              <Button size="sm" variant="outline" className="flex-1 h-10 font-bold border-gray-200 rounded-xl" onClick={() => handleEscalate(d.id)}>Legal Escalate</Button>
             </div>
           </div>
         ))}
@@ -703,7 +1040,7 @@ function DisputeResolutionTab() {
   )
 }
 
-function PaymentsTab() {
+function PaymentsTab({ analytics }: { analytics?: Analytics }) {
   const { toast } = useToast()
 
   const handleExportLedger = () => {
@@ -713,9 +1050,18 @@ function PaymentsTab() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="p-6 border-none shadow-sm bg-blue-50/50 rounded-3xl"><p className="text-[10px] text-blue-600 font-black uppercase tracking-widest">Pending Payouts</p><p className="text-3xl font-black">$12,450</p></Card>
-        <Card className="p-6 border-none shadow-sm bg-green-50/50 rounded-3xl"><p className="text-[10px] text-green-600 font-black uppercase tracking-widest">Total Commissions</p><p className="text-3xl font-black text-green-600">$8,230</p></Card>
-        <Card className="p-6 border-none shadow-sm bg-red-50/50 rounded-3xl"><p className="text-[10px] text-red-600 font-black uppercase tracking-widest">Refunds Processed</p><p className="text-3xl font-black text-red-500">$1,120</p></Card>
+        <Card className="p-6 border-none shadow-sm bg-blue-50/50 rounded-3xl">
+          <p className="text-[10px] text-blue-600 font-black uppercase tracking-widest">Pending Payouts</p>
+          <p className="text-3xl font-black">$12,450</p>
+        </Card>
+        <Card className="p-6 border-none shadow-sm bg-green-50/50 rounded-3xl">
+          <p className="text-[10px] text-green-600 font-black uppercase tracking-widest">Total Revenue</p>
+          <p className="text-3xl font-black text-green-600">${((analytics?.revenue.total || 0) / 100).toLocaleString()}</p>
+        </Card>
+        <Card className="p-6 border-none shadow-sm bg-red-50/50 rounded-3xl">
+          <p className="text-[10px] text-red-600 font-black uppercase tracking-widest">Refunds Processed</p>
+          <p className="text-3xl font-black text-red-500">$1,120</p>
+        </Card>
       </div>
       <Card className="border-none shadow-sm rounded-[2rem] bg-white">
         <CardHeader className="flex flex-row items-center justify-between">
@@ -724,15 +1070,25 @@ function PaymentsTab() {
         </CardHeader>
         <CardContent>
           <div className="divide-y">
-            {[1,2,3,4].map(i => (
+            {analytics?.recentTransfers?.slice(0, 4).map((booking, i) => (
               <div key={i} className="py-4 flex justify-between items-center text-sm group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center"><CreditCard className="w-5 h-5 text-green-600" /></div>
-                  <div><p className="font-bold">Booking #BK-45{i}</p><p className="text-[10px] text-gray-400">Dec 16, 2025 • M-Pesa • TID: {800+i}</p></div>
+                  <div>
+                    <p className="font-bold">{booking.pickup} → {booking.dropoff}</p>
+                    <p className="text-[10px] text-gray-400">{booking.date} • {booking.paymentMethod || 'Pending'}</p>
+                  </div>
                 </div>
-                <div className="text-right"><p className="font-black text-green-600">+$120.00</p><Badge variant="outline" className="text-[10px] font-bold">Settled</Badge></div>
+                <div className="text-right">
+                  <p className="font-black text-green-600">+${((booking.estimatedPrice || 0) / 100).toFixed(0)}</p>
+                  <Badge variant="outline" className="text-[10px] font-bold">{booking.paymentStatus || 'Pending'}</Badge>
+                </div>
               </div>
-            ))}
+            )) || (
+              <div className="py-8 text-center text-gray-500">
+                No transactions yet
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
