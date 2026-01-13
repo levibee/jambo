@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/hooks/use-auth"
 import { 
   Plane, 
   Building2, 
@@ -28,7 +30,8 @@ import {
   ArrowRight,
   Navigation,
   Briefcase,
-  Sparkles
+  Sparkles,
+  Loader2
 } from "lucide-react"
 import { Link } from "wouter"
 import heroBackground from "@assets/luxury_fleet_of_black_transport_vehicles_in_studio_1768311916936.png"
@@ -59,6 +62,8 @@ const getDistanceSurcharge = (distance: number): { multiplier: number; label: st
 }
 
 export default function TransfersPage() {
+  const { toast } = useToast()
+  const { user } = useAuth()
   const [transferType, setTransferType] = useState("airport")
   const [pickup, setPickup] = useState("")
   const [dropoff, setDropoff] = useState("")
@@ -69,9 +74,66 @@ export default function TransfersPage() {
   const [estimatedPrice, setEstimatedPrice] = useState(0)
   const [distance, setDistance] = useState(0)
   const [distanceSurcharge, setDistanceSurcharge] = useState({ multiplier: 1.0, label: "Standard" })
+  const [isBooking, setIsBooking] = useState(false)
 
   const baseFare = 500
   const pricePerKm = 80
+
+  const handleBooking = async () => {
+    if (!pickup || !dropoff || !date || !time) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields",
+        variant: "destructive"
+      })
+      return
+    }
+
+    setIsBooking(true)
+    try {
+      const response = await fetch("/api/transfers/book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: user?.id || null,
+          transferType,
+          pickup,
+          dropoff,
+          date,
+          time,
+          passengers,
+          vehicleType: selectedVehicle,
+          distance,
+          estimatedPrice,
+          status: "pending"
+        })
+      })
+
+      const result = await response.json()
+      if (result.success) {
+        toast({
+          title: "Booking Confirmed!",
+          description: `Your transfer from ${pickup} to ${dropoff} has been booked. Booking ID: ${result.booking.id.slice(0, 8)}`
+        })
+        setPickup("")
+        setDropoff("")
+        setDate("")
+        setTime("")
+        setPassengers(1)
+        setEstimatedPrice(0)
+      } else {
+        throw new Error(result.error)
+      }
+    } catch (error: any) {
+      toast({
+        title: "Booking Failed",
+        description: error.message || "Please try again",
+        variant: "destructive"
+      })
+    } finally {
+      setIsBooking(false)
+    }
+  }
 
   useEffect(() => {
     const route = popularRoutes.find(r => 
@@ -326,8 +388,20 @@ export default function TransfersPage() {
                     )}
                   </div>
 
-                  <Button className="w-full h-14 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-lg">
-                    Book Now <ArrowRight className="w-5 h-5 ml-2" />
+                  <Button 
+                    onClick={handleBooking}
+                    disabled={isBooking || !pickup || !dropoff}
+                    className="w-full h-14 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-lg disabled:opacity-50"
+                  >
+                    {isBooking ? (
+                      <>
+                        <Loader2 className="w-5 h-5 mr-2 animate-spin" /> Booking...
+                      </>
+                    ) : (
+                      <>
+                        Book Now <ArrowRight className="w-5 h-5 ml-2" />
+                      </>
+                    )}
                   </Button>
 
                   <div className="flex items-center justify-center gap-6 pt-4">

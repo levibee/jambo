@@ -1,34 +1,99 @@
 "use client"
 
-import { useState } from "react"
 import { motion } from "framer-motion"
 import { Link, useLocation } from "wouter"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { User, Video, Shield, Car, Chrome } from "lucide-react"
+import { useAuth } from "@/hooks/use-auth"
+import { User, Video, Shield, Car, LogIn, Loader2 } from "lucide-react"
+import { useEffect } from "react"
 
 export default function LoginPage() {
   const [, setLocation] = useLocation()
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
+  const { user, isLoading, isAuthenticated } = useAuth()
 
-  const handleLogin = (type: string) => {
-    if (type === "admin") setLocation("/admin-dashboard")
-    else if (type === "driver") setLocation("/driver-dashboard")
-    else if (type === "host") setLocation("/host-dashboard")
-    else setLocation("/client-dashboard")
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      setLocation("/client-dashboard")
+    }
+  }, [isAuthenticated, user, setLocation])
+
+  const handleLogin = () => {
+    window.location.href = "/api/login"
   }
 
-  const handleGoogleLogin = () => {
-    // In a real app, this would redirect to Google OAuth
-    handleLogin("client")
+  const dashboards = [
+    { role: "client", label: "Client Portal", icon: User, path: "/client-dashboard", color: "bg-blue-500" },
+    { role: "host", label: "Host Dashboard", icon: Video, path: "/host-dashboard", color: "bg-purple-500" },
+    { role: "driver", label: "Driver Dashboard", icon: Car, path: "/driver-dashboard", color: "bg-green-500" },
+    { role: "admin", label: "Admin Panel", icon: Shield, path: "/admin-dashboard", color: "bg-orange-500" },
+  ]
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+      </div>
+    )
+  }
+
+  if (isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="w-full max-w-md"
+        >
+          <div className="text-center mb-8">
+            <Link href="/">
+              <h1 className="text-4xl font-black cursor-pointer">
+                <span className="text-orange-500">JAMBO</span>
+                <span className="text-gray-900">XPRESS</span>
+              </h1>
+            </Link>
+            <p className="text-gray-500 mt-2">Welcome back, {user?.firstName || 'Traveler'}!</p>
+          </div>
+
+          <Card className="shadow-2xl border-none rounded-3xl">
+            <CardHeader className="text-center pb-4">
+              <CardTitle className="text-xl font-black">Choose Your Dashboard</CardTitle>
+              <CardDescription>Select where you'd like to go</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 pb-6">
+              {dashboards.map((dash) => (
+                <Link key={dash.role} href={dash.path}>
+                  <Button 
+                    variant="outline" 
+                    className="w-full h-14 justify-start gap-4 rounded-xl border-gray-200 hover:border-orange-300 hover:bg-orange-50 transition-all"
+                  >
+                    <div className={`w-10 h-10 rounded-xl ${dash.color} flex items-center justify-center`}>
+                      <dash.icon className="w-5 h-5 text-white" />
+                    </div>
+                    <span className="font-bold text-gray-700">{dash.label}</span>
+                  </Button>
+                </Link>
+              ))}
+
+              <div className="pt-4 border-t mt-4">
+                <Button 
+                  variant="ghost" 
+                  onClick={() => window.location.href = "/api/logout"}
+                  className="w-full text-gray-500 hover:text-red-500"
+                >
+                  Sign Out
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+    )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-muted/20 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-6">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -37,65 +102,54 @@ export default function LoginPage() {
       >
         <div className="text-center mb-8">
           <Link href="/">
-            <h1 className="text-4xl font-bold text-primary mb-2 cursor-pointer">JAMBO<span className="text-foreground">XPRESS</span></h1>
+            <h1 className="text-4xl font-black cursor-pointer">
+              <span className="text-orange-500">JAMBO</span>
+              <span className="text-gray-900">XPRESS</span>
+            </h1>
           </Link>
-          <p className="text-muted-foreground">Sign in to your account</p>
+          <p className="text-gray-500 mt-2">Sign in to access your account</p>
         </div>
 
-        <Card className="shadow-2xl border-none">
-          <CardHeader>
-            <CardTitle>Welcome Back</CardTitle>
-            <CardDescription>Choose your account type to continue</CardDescription>
+        <Card className="shadow-2xl border-none rounded-3xl">
+          <CardHeader className="text-center pb-4">
+            <CardTitle className="text-xl font-black">Welcome to Jambo Xpress</CardTitle>
+            <CardDescription>Your gateway to Kenyan adventures</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="client">
-              <TabsList className="grid w-full grid-cols-4 mb-6 h-12 p-1 bg-muted/50">
-                <TabsTrigger value="client" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  <User className="w-4 h-4" />
-                </TabsTrigger>
-                <TabsTrigger value="host" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  <Video className="w-4 h-4" />
-                </TabsTrigger>
-                <TabsTrigger value="driver" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  <Car className="w-4 h-4" />
-                </TabsTrigger>
-                <TabsTrigger value="admin" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  <Shield className="w-4 h-4" />
-                </TabsTrigger>
-              </TabsList>
-
-              {["client", "host", "driver", "admin"].map((role) => (
-                <TabsContent key={role} value={role} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Email</Label>
-                    <Input type="email" placeholder="you@example.com" className="h-11" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Password</Label>
-                    <Input type="password" placeholder="••••••••" className="h-11" />
-                  </div>
-                  <Button onClick={() => handleLogin(role)} className="w-full h-11 font-bold">
-                    Sign In as {role.charAt(0).toUpperCase() + role.slice(1)}
-                  </Button>
-                </TabsContent>
-              ))}
-            </Tabs>
-
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
-              </div>
-            </div>
-
-            <Button variant="outline" onClick={handleGoogleLogin} className="w-full h-11 font-semibold flex items-center justify-center gap-2">
-              <Chrome className="w-5 h-5 text-primary" />
-              Sign in with Google
+          <CardContent className="space-y-4 pb-6">
+            <Button 
+              onClick={handleLogin}
+              className="w-full h-14 rounded-xl bg-orange-500 hover:bg-orange-600 font-bold text-lg"
+            >
+              <LogIn className="w-5 h-5 mr-3" />
+              Sign In with Replit
             </Button>
+
+            <p className="text-center text-xs text-gray-400 pt-2">
+              By signing in, you agree to our Terms of Service and Privacy Policy
+            </p>
+
+            <div className="grid grid-cols-4 gap-3 pt-4">
+              {dashboards.map((dash) => (
+                <div 
+                  key={dash.role}
+                  className={`aspect-square rounded-xl ${dash.color}/10 flex items-center justify-center`}
+                  title={dash.label}
+                >
+                  <dash.icon className={`w-6 h-6 ${dash.color.replace('bg-', 'text-')}`} />
+                </div>
+              ))}
+            </div>
+            <p className="text-center text-[10px] text-gray-400 uppercase tracking-widest">
+              Access all dashboards with one account
+            </p>
           </CardContent>
         </Card>
+
+        <p className="text-center text-sm text-gray-400 mt-6">
+          <Link href="/" className="hover:text-orange-500 transition-colors">
+            Back to Home
+          </Link>
+        </p>
       </motion.div>
     </div>
   )
