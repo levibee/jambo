@@ -11,7 +11,6 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { 
   Clock, 
   MapPin, 
-  Users, 
   Check, 
   X, 
   ChevronRight, 
@@ -36,7 +35,6 @@ const safariData = {
     price: 1250,
     duration: "5 Days / 4 Nights",
     parks: "Maasai Mara National Reserve",
-    groupSize: "Max 6 People",
     comfort: "Mid-Range / Luxury",
     overview: "Witness nature's greatest spectacle as millions of wildebeest and zebras cross the Mara River. Our expert guides ensure you're at the center of the action while staying in premium wilderness camps.",
     gallery: [
@@ -60,7 +58,6 @@ const safariData = {
     price: 150,
     duration: "1 Day",
     parks: "Nairobi National Park",
-    groupSize: "Max 6 People",
     comfort: "Standard",
     overview: "Experience wildlife against the backdrop of a modern city. Nairobi National Park is the only park in the world within a capital city, home to lions, rhinos, and giraffes.",
     gallery: [
@@ -116,16 +113,11 @@ export default function SafariDetails() {
                 <Badge variant="outline" className="text-blue-600 border-blue-100">Wildlife & Nature</Badge>
               </div>
               <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-6">{safari.title}</h1>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 p-6 bg-white rounded-3xl border border-orange-50 shadow-sm">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-6 p-6 bg-white rounded-3xl border border-orange-50 shadow-sm">
                 <div className="flex flex-col items-center text-center">
                   <Clock className="w-6 h-6 text-[#ff7e29] mb-2" />
                   <p className="text-xs text-gray-400 font-bold uppercase">Duration</p>
                   <p className="text-sm font-bold">{safari.duration}</p>
-                </div>
-                <div className="flex flex-col items-center text-center">
-                  <Users className="w-6 h-6 text-[#ff7e29] mb-2" />
-                  <p className="text-xs text-gray-400 font-bold uppercase">Group Size</p>
-                  <p className="text-sm font-bold">{safari.groupSize}</p>
                 </div>
                 <div className="flex flex-col items-center text-center">
                   <Star className="w-6 h-6 text-[#ff7e29] mb-2" />

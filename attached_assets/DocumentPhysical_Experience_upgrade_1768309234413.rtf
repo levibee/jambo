@@ -1,0 +1,246 @@
+{\rtf1\ansi\ansicpg1252\deff0\nouicompat\deflang1033{\fonttbl{\f0\fnil\fcharset0 Calibri;}{\f1\fnil\fcharset1 Segoe UI Symbol;}}
+{\*\generator Riched20 10.0.22621}\viewkind4\uc1 
+\pard\sa200\sl276\slmult1\f0\fs22\lang9 # \f1\u-10179?\u-8576?\f0  Jambo Physical Experiences Module Upgrade\par
+# Non-Destructive, Fully Integrated\par
+# Admin Panel + Driver Dashboard + Host Module + Client Flow + Analytics\par
+\par
+from fastapi import FastAPI, WebSocket\par
+from fastapi.middleware.cors import CORSMiddleware\par
+from datetime import datetime\par
+import asyncio\par
+\par
+app = FastAPI()\par
+app.add_middleware(\par
+    CORSMiddleware,\par
+    allow_origins=["*"],\par
+    allow_methods=["*"],\par
+    allow_headers=["*"]\par
+)\par
+\par
+# -------------------------------\par
+# Global Data Stores\par
+experiences = []          # All physical experience bookings\par
+drivers = []              # Driver roster\par
+hosts = []                # Hosts who post experiences\par
+live_experiences = []     # Active trips for WebSocket updates\par
+experience_analytics = \{\} # KPI data\par
+notifications = []        # Admin, client, host notifications\par
+\par
+# -------------------------------\par
+# WebSockets: Live Operations\par
+@app.websocket("/ws/experience/\{experience_id\}")\par
+async def websocket_experience(websocket: WebSocket, experience_id: int):\par
+    await websocket.accept()\par
+    live_experiences.append(\{"experience_id": experience_id, "ws": websocket\})\par
+    try:\par
+        while True:\par
+            await asyncio.sleep(1)\par
+    except:\par
+        live_experiences.remove(\{"experience_id": experience_id, "ws": websocket\})\par
+    finally:\par
+        live_experiences.remove(\{"experience_id": experience_id, "ws": websocket\})\par
+\par
+@app.websocket("/ws/admin_experiences")\par
+async def websocket_admin_experiences(websocket: WebSocket):\par
+    await websocket.accept()\par
+    try:\par
+        while True:\par
+            await asyncio.sleep(1)\par
+    except:\par
+        pass\par
+\par
+async def broadcast_to_admin(payload: dict):\par
+    pass  # Send to all connected admin clients\par
+\par
+async def broadcast_to_experience(exp_id: int, payload: dict):\par
+    for e in live_experiences:\par
+        if e["experience_id"] == exp_id:\par
+            try:\par
+                await e["ws"].send_json(payload)\par
+            except:\par
+                live_experiences.remove(e)\par
+\par
+# -------------------------------\par
+# Data Models\par
+from pydantic import BaseModel\par
+\par
+class PhysicalExperienceBooking(BaseModel):\par
+    id: int\par
+    client_name: str\par
+    client_email: str\par
+    experience_name: str\par
+    host_id: int\par
+    driver_id: int = None\par
+    vehicle_type: str\par
+    pickup_location: str\par
+    dropoff_location: str\par
+    scheduled_time: datetime\par
+    fare_usd: float\par
+    full_payment_usd: float = 0.0\par
+    payment_status: str  # "fare_paid", "full_paid", "pending"\par
+    status: str = "pending"  # "pending", "assigned", "in_progress", "completed", "canceled"\par
+\par
+class Host(BaseModel):\par
+    id: int\par
+    name: str\par
+    verified: bool = False\par
+    passport_photo_url: str = ""\par
+    profile_picture_url: str = ""\par
+    id_doc_url: str = ""\par
+\par
+class Driver(BaseModel):\par
+    id: int\par
+    name: str\par
+    trips_completed: int = 0\par
+    earnings_usd: float = 0.0\par
+    available: bool = True\par
+\par
+# -------------------------------\par
+# Admin Functions (Mirrored to Driver/Client Updates)\par
+def assign_driver(exp: PhysicalExperienceBooking, driver: Driver):\par
+    exp.driver_id = driver.id\par
+    exp.status = "assigned"\par
+    asyncio.create_task(broadcast_to_admin(\{\par
+        "module": "experience",\par
+        "action": "assigned",\par
+        "experience_id": exp.id,\par
+        "driver": driver.name\par
+    \}))\par
+    send_client_notification(exp, "Experience assigned with driver")\par
+    return exp\par
+\par
+def cancel_experience(exp: PhysicalExperienceBooking, reason: str):\par
+    exp.status = "canceled"\par
+    asyncio.create_task(broadcast_to_admin(\{\par
+        "module": "experience",\par
+        "action": "canceled",\par
+        "experience_id": exp.id,\par
+        "reason": reason\par
+    \}))\par
+    send_client_notification(exp, "Experience canceled: " + reason)\par
+    notify_host_booking_change(exp.host_id, "canceled")\par
+    return exp\par
+\par
+def complete_experience(exp: PhysicalExperienceBooking, driver: Driver):\par
+    exp.status = "completed"\par
+    driver.trips_completed += 1\par
+    driver.earnings_usd += exp.fare_usd\par
+    update_experience_analytics(exp)\par
+    asyncio.create_task(broadcast_to_admin(\{\par
+        "module": "experience",\par
+        "action": "completed",\par
+        "experience_id": exp.id\par
+    \}))\par
+    send_client_notification(exp, "Experience completed. Leave a review!")\par
+    return exp\par
+\par
+# -------------------------------\par
+# Client Notifications\par
+def send_client_notification(exp: PhysicalExperienceBooking, message: str):\par
+    # Send SMS/email to client\par
+    pass\par
+\par
+# -------------------------------\par
+# Host Notifications\par
+def notify_host_booking_change(host_id: int, action: str):\par
+    # Notify host if experience is booked or canceled\par
+    pass\par
+\par
+# -------------------------------\par
+# Analytics\par
+def update_experience_analytics(exp: PhysicalExperienceBooking):\par
+    total_bookings = sum([1 for e in experiences if e.status=="completed"])\par
+    revenue_fare = sum([e.fare_usd for e in experiences if e.payment_status in ["fare_paid","full_paid"]])\par
+    revenue_full = sum([e.full_payment_usd for e in experiences if e.full_payment_usd>0])\par
+    driver_stats = \{d.name: \{"trips": d.trips_completed, "earnings": d.earnings_usd\} for d in drivers\}\par
+    experience_analytics["summary"] = \{\par
+        "total_bookings": total_bookings,\par
+        "revenue_fare_usd": revenue_fare,\par
+        "revenue_full_usd": revenue_full,\par
+        "driver_stats": driver_stats\par
+    \}\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"experience_analytics","data":experience_analytics\}))\par
+\par
+# -------------------------------\par
+# React Frontend Components (Admin, Driver, Host, Client)\par
+import React from "react"\par
+from your_ui_library import Table, Grid, Card, Button\par
+\par
+# Admin Experience Grid\par
+export function AdminExperienceGrid(\{ experiences, onAction \})\{\par
+    return (\par
+        <Table>\par
+            \{experiences.map(e => (\par
+                <tr key=\{e.id\}>\par
+                    <td>\{e.client_name\}</td>\par
+                    <td>\{e.experience_name\}</td>\par
+                    <td>\{e.scheduled_time.toLocaleString()\}</td>\par
+                    <td>\{e.driver_id ? e.driver_id : "Unassigned"\}</td>\par
+                    <td>\{e.vehicle_type\}</td>\par
+                    <td>$\{e.fare_usd\}</td>\par
+                    <td>$\{e.full_payment_usd\}</td>\par
+                    <td>\{e.status\}</td>\par
+                    <td>\par
+                        <Button onClick=\{()=>onAction("assign_driver", e)\}>Assign Driver</Button>\par
+                        <Button onClick=\{()=>onAction("complete", e)\}>Mark Complete</Button>\par
+                        <Button onClick=\{()=>onAction("cancel", e)\}>Cancel</Button>\par
+                    </td>\par
+                </tr>\par
+            ))\}\par
+        </Table>\par
+    )\par
+\}\par
+\par
+# Driver Dashboard\par
+export function DriverExperienceGrid(\{ experiences, onAction \})\{\par
+    return (\par
+        <Table>\par
+            \{experiences.map(e => (\par
+                <tr key=\{e.id\}>\par
+                    <td>\{e.client_name\}</td>\par
+                    <td>\{e.experience_name\}</td>\par
+                    <td>\{e.scheduled_time.toLocaleString()\}</td>\par
+                    <td>\{e.status\}</td>\par
+                    <td>\par
+                        <Button onClick=\{()=>onAction("complete", e)\}>Complete Trip</Button>\par
+                        <Button onClick=\{()=>onAction("submit_expense", e)\}>Submit Expenses</Button>\par
+                    </td>\par
+                </tr>\par
+            ))\}\par
+        </Table>\par
+    )\par
+\}\par
+\par
+# Host Dashboard\par
+export function HostExperienceList(\{ experiences \})\{\par
+    return (\par
+        <Table>\par
+            \{experiences.map(e => (\par
+                <tr key=\{e.id\}>\par
+                    <td>\{e.experience_name\}</td>\par
+                    <td>\{e.scheduled_time.toLocaleString()\}</td>\par
+                    <td>\{e.status\}</td>\par
+                    <td>\{e.client_name\}</td>\par
+                </tr>\par
+            ))\}\par
+        </Table>\par
+    )\par
+\}\par
+\par
+# Analytics Dashboard\par
+export function ExperienceAnalytics(\{ data \})\{\par
+    return (\par
+        <Grid columns=\{4\}>\par
+            <Card title="Total Bookings">\{data.summary.total_bookings\}</Card>\par
+            <Card title="Revenue (Fare Paid)">$\{data.summary.revenue_fare_usd\}</Card>\par
+            <Card title="Revenue (Full Paid)">$\{data.summary.revenue_full_usd\}</Card>\par
+            <Card title="Driver Stats">\par
+                \{Object.entries(data.summary.driver_stats).map(([name, stats]) => (\par
+                    <div key=\{name\}>\{name\}: \{stats.trips\} trips, $\{stats.earnings\}</div>\par
+                ))\}\par
+            </Card>\par
+        </Grid>\par
+    )\par
+\}\par
+}
+ 

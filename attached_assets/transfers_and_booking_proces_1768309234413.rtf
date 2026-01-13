@@ -1,0 +1,288 @@
+{\rtf1\fbidis\ansi\ansicpg1252\deff0\nouicompat\deflang1033{\fonttbl{\f0\fnil\fcharset0 Calibri;}{\f1\fnil\fcharset1 Segoe UI Emoji;}{\f2\fnil\fcharset1 Segoe UI Symbol;}{\f3\fnil Calibri;}}
+{\*\generator Riched20 10.0.22621}\viewkind4\uc1 
+\pard\sa200\sl276\slmult1\f0\fs22\lang9 Below is a complete integrated plan, with folder structure, React frontend, and FastAPI backend skeleton. You can copy-paste this into Replit and start running immediately.\par
+\par
+\f1 1\u-497?\f2\u8419?\f0  Folder Structure\par
+jambo-project/\par
+\f2\u9500?\u9472?\f3  \f0 backend/\par
+\f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 main.py                     # FastAPI main app\par
+\f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 models.py                   # Pydantic models\par
+\f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 routes/\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 virtual_experiences.py\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 transfers.py\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 clients.py\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 drivers.py\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 hosts.py\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 analytics.py\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9492?\u9472?\f3  \f0 referrals.py\par
+\f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 ws/\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 trips_ws.py\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9492?\u9472?\f3  \f0 virtual_ws.py\par
+\f2\u9474?\f3    \f2\u9492?\u9472?\f3  \f0 utils.py\par
+\f2\u9500?\u9472?\f3  \f0 frontend/\par
+\f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 src/\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 App.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 index.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 index.css\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 api/\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9474?\f3    \f2\u9492?\u9472?\f3  \f0 api.js\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 ws/\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 trips.js\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9474?\f3    \f2\u9492?\u9472?\f3  \f0 virtual.js\par
+\f2\u9474?\f3    \f2\u9474?\f3    \f2\u9492?\u9472?\f3  \f0 components/\par
+\f2\u9474?\f3    \f2\u9474?\f3        \f2\u9500?\u9472?\f3  \f0 Admin/\par
+\f2\u9474?\f3    \f2\u9474?\f3        \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 FleetDashboard.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3        \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 DriverList.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3        \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 TripAnalytics.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3        \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 ReferralPanel.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3        \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 SubscriptionPanel.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3        \f2\u9474?\f3    \f2\u9492?\u9472?\f3  \f0 AdsPanel.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3        \f2\u9500?\u9472?\f3  \f0 Driver/\par
+\f2\u9474?\f3    \f2\u9474?\f3        \f2\u9474?\f3    \f2\u9500?\u9472?\f3  \f0 DriverTripList.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3        \f2\u9474?\f3    \f2\u9492?\u9472?\f3  \f0 DriverEarnings.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3        \f2\u9492?\u9472?\f3  \f0 Client/\par
+\f2\u9474?\f3    \f2\u9474?\f3            \f2\u9500?\u9472?\f3  \f0 TripBookingForm.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3            \f2\u9500?\u9472?\f3  \f0 ClientTrips.jsx\par
+\f2\u9474?\f3    \f2\u9474?\f3            \f2\u9492?\u9472?\f3  \f0 AdDisplay.jsx\par
+\f2\u9500?\u9472?\f3  \f0 package.json\par
+\f2\u9500?\u9472?\f3  \f0 tailwind.config.js\par
+\f2\u9492?\u9472?\f3  \f0 README.md\par
+\par
+\f1 2\u-497?\f2\u8419?\f0  Backend Skeleton (FastAPI)\par
+\par
+backend/main.py\par
+\par
+from fastapi import FastAPI\par
+from fastapi.middleware.cors import CORSMiddleware\par
+from routes import virtual_experiences, transfers, clients, drivers, hosts, analytics, referrals\par
+\par
+app = FastAPI()\par
+\par
+app.add_middleware(\par
+    CORSMiddleware,\par
+    allow_origins=["*"],\par
+    allow_methods=["*"],\par
+    allow_headers=["*"]\par
+)\par
+\par
+# Include routers\par
+app.include_router(virtual_experiences.router, prefix="/api/virtual")\par
+app.include_router(transfers.router, prefix="/api/transfers")\par
+app.include_router(clients.router, prefix="/api/clients")\par
+app.include_router(drivers.router, prefix="/api/drivers")\par
+app.include_router(hosts.router, prefix="/api/hosts")\par
+app.include_router(analytics.router, prefix="/api/analytics")\par
+app.include_router(referrals.router, prefix="/api/referrals")\par
+\par
+\par
+backend/models.py\par
+\par
+from pydantic import BaseModel\par
+from datetime import datetime\par
+\par
+class Client(BaseModel):\par
+    id: int\par
+    name: str\par
+    email: str\par
+    subscription_active: bool = False\par
+    referral_code: str = ""\par
+\par
+class Driver(BaseModel):\par
+    id: int\par
+    name: str\par
+    verified: bool = False\par
+    earnings: float = 0\par
+    referral_code: str = ""\par
+\par
+class Host(BaseModel):\par
+    id: int\par
+    name: str\par
+    verified: bool = False\par
+    passport_photo_url: str = ""\par
+    profile_picture_url: str = ""\par
+    id_doc_url: str = ""\par
+    referral_code: str = ""\par
+\par
+class Vehicle(BaseModel):\par
+    id: int\par
+    type: str\par
+    license_plate: str\par
+    capacity: int\par
+    status: str\par
+\par
+class TransferTrip(BaseModel):\par
+    id: int\par
+    client_id: int\par
+    driver_id: int\par
+    vehicle_id: int\par
+    pick_up: str\par
+    drop_off: str\par
+    fare: float\par
+    paid_upfront: bool = False\par
+    status: str = "pending"\par
+\par
+class VirtualExperience(BaseModel):\par
+    id: int\par
+    title: str\par
+    host_id: int\par
+    description: str\par
+    price_usd: float\par
+    scheduled_time: datetime\par
+    access_type: str\par
+    viewers: int = 0\par
+    status: str = "pending"\par
+    free_mode: bool = False\par
+\par
+class SubscriptionPlan(BaseModel):\par
+    id: int\par
+    name: str\par
+    price_usd: float\par
+    duration_days: int\par
+    active_clients: list[int] = []\par
+\par
+class FreeModeAd(BaseModel):\par
+    id: int\par
+    creative_url: str\par
+    placement: str\par
+    session_ids: list[int] = []\par
+\par
+\par
+\f2\u9889?\f3  \f0 Each routes/*.py file will include CRUD endpoints for each model + WebSocket connections where needed (trips & live virtual sessions).\par
+\par
+\f1 3\u-497?\f2\u8419?\f0  Frontend Skeleton (React + Tailwind)\par
+\par
+frontend/src/App.jsx\par
+\par
+import React from "react";\par
+import \{ BrowserRouter as Router, Routes, Route, NavLink \} from "react-router-dom";\par
+\par
+// Admin\par
+import FleetDashboard from "./components/Admin/FleetDashboard";\par
+import DriverList from "./components/Admin/DriverList";\par
+import TripAnalytics from "./components/Admin/TripAnalytics";\par
+import ReferralPanel from "./components/Admin/ReferralPanel";\par
+import SubscriptionPanel from "./components/Admin/SubscriptionPanel";\par
+import AdsPanel from "./components/Admin/AdsPanel";\par
+\par
+// Driver\par
+import DriverTripList from "./components/Driver/DriverTripList";\par
+import DriverEarnings from "./components/Driver/DriverEarnings";\par
+\par
+// Client\par
+import TripBookingForm from "./components/Client/TripBookingForm";\par
+import ClientTrips from "./components/Client/ClientTrips";\par
+import AdDisplay from "./components/Client/AdDisplay";\par
+\par
+export default function App() \{\par
+  const adminId = 1;\par
+  const driverId = 101;\par
+  const clientId = 201;\par
+\par
+  return (\par
+    <Router>\par
+      <div className="min-h-screen bg-gray-100">\par
+        <nav className="bg-blue-600 text-white p-4 flex space-x-4">\par
+          <NavLink to="/admin" className=\{(\{isActive\})=>isActive?"underline font-bold":"hover:underline"\}>Admin</NavLink>\par
+          <NavLink to="/driver" className=\{(\{isActive\})=>isActive?"underline font-bold":"hover:underline"\}>Driver</NavLink>\par
+          <NavLink to="/client" className=\{(\{isActive\})=>isActive?"underline font-bold":"hover:underline"\}>Client</NavLink>\par
+        </nav>\par
+\par
+        <div className="p-4">\par
+          <Routes>\par
+            <Route path="/admin" element=\{\par
+              <div className="space-y-4">\par
+                <h1 className="text-3xl font-bold mb-4">Admin Dashboard</h1>\par
+                <FleetDashboard />\par
+                <DriverList />\par
+                <TripAnalytics />\par
+                <ReferralPanel />\par
+                <SubscriptionPanel />\par
+                <AdsPanel />\par
+              </div>\par
+            \}/>\par
+\par
+            <Route path="/driver" element=\{\par
+              <div className="space-y-4">\par
+                <h1 className="text-3xl font-bold mb-4">Driver Dashboard</h1>\par
+                <DriverTripList driverId=\{driverId\} />\par
+                <DriverEarnings driverId=\{driverId\} />\par
+              </div>\par
+            \}/>\par
+\par
+            <Route path="/client" element=\{\par
+              <div className="space-y-4">\par
+                <h1 className="text-3xl font-bold mb-4">Client Dashboard</h1>\par
+                <TripBookingForm clientId=\{clientId\} />\par
+                <ClientTrips clientId=\{clientId\} />\par
+                <AdDisplay clientId=\{clientId\} />\par
+              </div>\par
+            \}/>\par
+\par
+            <Route path="*" element=\{\par
+              <div className="p-4 text-center text-gray-600">\par
+                <h2 className="text-xl font-bold">Welcome to Jambo Experience & Transfers</h2>\par
+                <p>Select Admin, Driver, or Client from the menu.</p>\par
+              </div>\par
+            \}/>\par
+          </Routes>\par
+        </div>\par
+      </div>\par
+    </Router>\par
+  );\par
+\}\par
+\par
+\f1 4\u-497?\f2\u8419?\f0  Features Integrated in This Skeleton\par
+\par
+\f2\u9989?\f3  \f0 Admin Panel\par
+\par
+Fleet management (vehicles, status, capacity)\par
+\par
+Driver management (earnings, verification, referral code)\par
+\par
+Trips analytics (charts + KPIs)\par
+\par
+Referral codes for all users\par
+\par
+Subscription management for virtual experiences\par
+\par
+Free-mode ad management\par
+\par
+\f2\u9989?\f3  \f0 Driver Dashboard\par
+\par
+Assigned trips (client name only, no contact)\par
+\par
+Earnings overview\par
+\par
+Live updates via WebSocket\par
+\par
+\f2\u9989?\f3  \f0 Client Dashboard\par
+\par
+Book transfers (fare + pay upfront option)\par
+\par
+View trips\par
+\par
+Free-mode ads for non-subscribers\par
+\par
+\f2\u9989?\f3  \f0 Virtual Experiences\par
+\par
+Subscriptions + one-time payments\par
+\par
+Live session monitoring\par
+\par
+Admin can manage sessions & ads\par
+\par
+Analytics dashboard with KPIs and charts\par
+\par
+\f2\u9989?\f3  \f0 WebSockets\par
+\par
+Driver trips updates\par
+\par
+Live virtual experiences updates\par
+\par
+\f2\u9989?\f3  \f0 Referrals\par
+\par
+Generator for host, driver, and client\par
+\par
+Tracked across system\par
+}
+ 

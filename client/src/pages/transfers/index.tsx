@@ -48,6 +48,15 @@ const popularRoutes = [
   { from: "Nairobi", to: "Mombasa", distance: 480, basePrice: 35000 }
 ]
 
+const getDistanceSurcharge = (distance: number): { multiplier: number; label: string } => {
+  if (distance <= 15) return { multiplier: 1.0, label: "Standard" };
+  if (distance <= 30) return { multiplier: 1.0, label: "Standard" };
+  if (distance <= 50) return { multiplier: 1.1, label: "+10% (Medium Distance)" };
+  if (distance <= 100) return { multiplier: 1.2, label: "+20% (Long Distance)" };
+  if (distance <= 200) return { multiplier: 1.3, label: "+30% (Interstate)" };
+  return { multiplier: 1.5, label: "+50% (Extended Journey)" };
+}
+
 export default function TransfersPage() {
   const [transferType, setTransferType] = useState("airport")
   const [pickup, setPickup] = useState("")
@@ -58,6 +67,7 @@ export default function TransfersPage() {
   const [selectedVehicle, setSelectedVehicle] = useState("sedan")
   const [estimatedPrice, setEstimatedPrice] = useState(0)
   const [distance, setDistance] = useState(0)
+  const [distanceSurcharge, setDistanceSurcharge] = useState({ multiplier: 1.0, label: "Standard" })
 
   const baseFare = 500
   const pricePerKm = 80
@@ -71,14 +81,18 @@ export default function TransfersPage() {
     if (route) {
       setDistance(route.distance)
       const vehicle = vehicleTypes.find(v => v.id === selectedVehicle)
-      const multiplier = vehicle?.priceMultiplier || 1
-      setEstimatedPrice(Math.round((baseFare + (route.distance * pricePerKm)) * multiplier))
+      const vehicleMultiplier = vehicle?.priceMultiplier || 1
+      const distSurcharge = getDistanceSurcharge(route.distance)
+      setDistanceSurcharge(distSurcharge)
+      setEstimatedPrice(Math.round((baseFare + (route.distance * pricePerKm)) * vehicleMultiplier * distSurcharge.multiplier))
     } else if (pickup && dropoff) {
       const estimatedDist = Math.floor(Math.random() * 30) + 10
       setDistance(estimatedDist)
       const vehicle = vehicleTypes.find(v => v.id === selectedVehicle)
-      const multiplier = vehicle?.priceMultiplier || 1
-      setEstimatedPrice(Math.round((baseFare + (estimatedDist * pricePerKm)) * multiplier))
+      const vehicleMultiplier = vehicle?.priceMultiplier || 1
+      const distSurcharge = getDistanceSurcharge(estimatedDist)
+      setDistanceSurcharge(distSurcharge)
+      setEstimatedPrice(Math.round((baseFare + (estimatedDist * pricePerKm)) * vehicleMultiplier * distSurcharge.multiplier))
     }
   }, [pickup, dropoff, selectedVehicle])
 
@@ -298,6 +312,12 @@ export default function TransfersPage() {
                         {((vehicleTypes.find(v => v.id === selectedVehicle)?.priceMultiplier || 1) - 1) * 100}%
                       </span>
                     </div>
+                    {distance > 30 && (
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-500 font-bold">Distance Surcharge</span>
+                        <span className="font-black text-orange-600">{distanceSurcharge.label}</span>
+                      </div>
+                    )}
                   </div>
 
                   <Button className="w-full h-14 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-lg">

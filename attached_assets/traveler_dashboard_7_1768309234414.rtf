@@ -1,0 +1,277 @@
+{\rtf1\fbidis\ansi\ansicpg1252\deff0\nouicompat\deflang1033{\fonttbl{\f0\fnil\fcharset0 Calibri;}{\f1\fnil\fcharset1 Segoe UI Symbol;}{\f2\fnil Calibri;}{\f3\fnil\fcharset1 Segoe UI Symbol;}{\f4\fnil\fcharset1 Segoe UI Emoji;}}
+{\*\generator Riched20 10.0.22621}\viewkind4\uc1 
+\pard\sa200\sl276\slmult1\f0\fs22\lang9 # \f1\u-10179?\u-8576?\f2  \f0 Jambo Express 3.4 Upgrade\par
+# Non-Destructive Upgrade: Live Ops + Analytics + Loyalty + Privacy + Virtual Payments + Host \f3\u8596?\f2  \f0 Driver Chat\par
+\par
+# -------------------------------\par
+# \f4 1\u-497?\f3\u8419?\f0  Install Dependencies\par
+!pip install fastapi uvicorn websockets pandas matplotlib\par
+!npm install socket.io-client react-grid-layout react-toastify react-icons recharts xlsx\par
+\par
+# -------------------------------\par
+# \f4 2\u-497?\f3\u8419?\f0  Backend Setup\par
+from fastapi import FastAPI, WebSocket\par
+from fastapi.middleware.cors import CORSMiddleware\par
+from datetime import datetime, timedelta\par
+import asyncio\par
+from pydantic import BaseModel\par
+\par
+app = FastAPI()\par
+app.add_middleware(\par
+    CORSMiddleware,\par
+    allow_origins=["*"],\par
+    allow_methods=["*"],\par
+    allow_headers=["*"],\par
+)\par
+\par
+# -------------------------------\par
+# Global Data\par
+clients = []\par
+audit_log = []\par
+analytics_data = \{"transfers": [], "physical_experience": [], "safari": [], "virtual_experience": []\}\par
+loyalty_data = \{\}  # key=user_id, value=\{'points':0,'tier':'Standard','history':[]\}\par
+chat_messages = []  # host \f3\u8596?\f2  \f0 driver messages\par
+\par
+# -------------------------------\par
+# WebSocket: Live Updates + Chat\par
+@app.websocket("/ws/live")\par
+async def websocket_endpoint(websocket: WebSocket):\par
+    await websocket.accept()\par
+    clients.append(websocket)\par
+    try:\par
+        while True:\par
+            await asyncio.sleep(1)\par
+    except:\par
+        clients.remove(websocket)\par
+    finally:\par
+        clients.remove(websocket)\par
+\par
+async def broadcast_update(payload: dict):\par
+    for client in clients:\par
+        try:\par
+            await client.send_json(payload)\par
+        except:\par
+            clients.remove(client)\par
+\par
+# -------------------------------\par
+# Audit Helper\par
+def log_action(admin_user: str, module: str, action_type: str, target_id: int):\par
+    entry = \{\par
+        "timestamp": datetime.utcnow().isoformat(),\par
+        "admin_user": admin_user,\par
+        "module": module,\par
+        "action": action_type,\par
+        "target_id": target_id\par
+    \}\par
+    audit_log.append(entry)\par
+    asyncio.create_task(broadcast_update(\{"module":"audit","entry":entry\}))\par
+\par
+# -------------------------------\par
+# Analytics Helper\par
+def log_analytics(module: str, record: dict):\par
+    analytics_data[module].append(record)\par
+    asyncio.create_task(broadcast_update(\{"module":"analytics","record":record\}))\par
+\par
+# -------------------------------\par
+# Loyalty Helper\par
+def add_loyalty_points(user_id: int, points: int, reason: str):\par
+    if user_id not in loyalty_data:\par
+        loyalty_data[user_id] = \{'points': 0, 'tier': 'Standard', 'history': []\}\par
+    loyalty_data[user_id]['points'] += points\par
+    loyalty_data[user_id]['history'].append(\{\par
+        'timestamp': datetime.utcnow().isoformat(),\par
+        'points': points,\par
+        'reason': reason\par
+    \})\par
+    asyncio.create_task(broadcast_update(\{"module":"loyalty","user_id":user_id\}))\par
+\par
+# -------------------------------\par
+# Booking Schema\par
+class Booking(BaseModel):\par
+    id: int\par
+    user_id: int\par
+    module: str  # transfer, physical_experience, safari, virtual_experience\par
+    status: str\par
+    driver_id: int = None\par
+    driver_name: str = None  # Name only for client\par
+    host_id: int = None\par
+    privacy_policy_agreed: bool\par
+    start_time: datetime\par
+    end_time: datetime\par
+    can_reschedule: bool = True\par
+    experiences: list = []\par
+    # Virtual experience payment\par
+    virtual_payment_type: str = None  # 'subscription' or 'one-time'\par
+    virtual_paid: bool = False\par
+    price: float = 0.0  # Only for one-time virtual payment\par
+\par
+# -------------------------------\par
+# Booking Rules\par
+def enforce_reschedule_rule(booking: Booking):\par
+    booking.can_reschedule = (booking.start_time - datetime.utcnow()) > timedelta(hours=24)\par
+    return booking\par
+\par
+def update_experience(booking: Booking, new_experiences: list):\par
+    booking.experiences = new_experiences\par
+    log_action("admin", booking.module, "experience_changed", booking.id)\par
+    return booking\par
+\par
+# -------------------------------\par
+# Virtual Experience Payment\par
+def pay_virtual_experience(booking: Booking, amount: float = 0.0, user_subscribed: bool = False):\par
+    if booking.module != "virtual_experience":\par
+        raise Exception("Only virtual experiences have subscription or one-time payment options.")\par
+    if user_subscribed:\par
+        booking.virtual_payment_type = "subscription"\par
+        booking.virtual_paid = True\par
+        booking.price = 0\par
+    else:\par
+        booking.virtual_payment_type = "one-time"\par
+        booking.virtual_paid = True\par
+        booking.price = amount\par
+    log_action("system", "virtual_experience", f"paid_\{booking.virtual_payment_type\}", booking.id)\par
+    return booking\par
+\par
+# -------------------------------\par
+# Host \f3\u8596?\f2  \f0 Driver Chat\par
+async def send_chat_message(booking_id: int, sender_type: str, sender_id: int, message: str):\par
+    entry = \{\par
+        "booking_id": booking_id,\par
+        "sender_type": sender_type,  # 'host' or 'driver'\par
+        "sender_id": sender_id,\par
+        "message": message,\par
+        "timestamp": datetime.utcnow().isoformat()\par
+    \}\par
+    chat_messages.append(entry)\par
+    log_action(sender_type, "chat", "message_sent", booking_id)\par
+    # Broadcast only to connected clients on the same booking\par
+    for client in clients:\par
+        if getattr(client, "booking_id", None) == booking_id:\par
+            try:\par
+                await client.send_json(\{"module":"chat","entry":entry\})\par
+            except:\par
+                clients.remove(client)\par
+\par
+# -------------------------------\par
+# React Components\par
+# - Privacy Policy\par
+# - Booking Card\par
+# - Loyalty Card\par
+# - Analytics Dashboard\par
+# - Admin Dashboard\par
+# - Host \f3\u8596?\f2  \f0 Driver Chat\par
+\par
+import React, \{ useState, useEffect \} from "react"\par
+from your_ui_library import Button, Checkbox, Modal\par
+\par
+# Privacy Policy Agreement\par
+export function PrivacyPolicyAgreement(\{ serviceType, onAgree \}) \{\par
+    const [agreed, setAgreed] = useState(false)\par
+    const privacyText = \{\par
+        "transfer": "By booking a transfer, you agree we collect info to manage your trip.",\par
+        "physical_experience": "By booking a physical experience, you agree we collect participant info.",\par
+        "safari": "By booking a safari, you agree we collect passport info.",\par
+        "virtual_experience": "By booking virtual experience, you agree we collect user info for access."\par
+    \}\par
+    return (\par
+        <Modal open=\{true\} title="Privacy Policy">\par
+            <div style=\{\{ maxHeight: "300px", overflowY: "scroll" \}\}>\par
+                <p>\{privacyText[serviceType]\}</p>\par
+            </div>\par
+            <Checkbox checked=\{agreed\} onChange=\{e => setAgreed(e.target.checked)\}>I agree</Checkbox>\par
+            <Button disabled=\{!agreed\} onClick=\{onAgree\}>Confirm Booking</Button>\par
+        </Modal>\par
+    )\par
+\}\par
+\par
+# Client Booking Card\par
+export function BookingCard(\{ booking \}) \{\par
+    return (\par
+        <div className="booking-card">\par
+            <h3>\{booking.module.toUpperCase()\}</h3>\par
+            <p>Date: \{booking.start_time\}</p>\par
+            <p>Status: \{booking.status\}</p>\par
+            \{booking.driver_name && <p>Driver: \{booking.driver_name\}</p>\}\par
+            <p>Privacy Policy: \{booking.privacy_policy_agreed ? "\f3\u9989?\f2  \f0 Agreed" : "\f3\u10060?\f2  \f0 Not Agreed"\}</p>\par
+            \{booking.can_reschedule && <Button onClick=\{()=>rescheduleBooking(booking.id)\}>Reschedule</Button>\}\par
+            <Button onClick=\{()=>changeExperience(booking.id)\}>Change Experience</Button>\par
+            \{booking.module === "virtual_experience" && !booking.virtual_paid &&\par
+                <Button onClick=\{()=>pay_virtual_experience(booking, booking.price, false)\}>Pay One-Time</Button>\par
+            \}\par
+        </div>\par
+    )\par
+\}\par
+\par
+# Host \f3\u8596?\f2  \f0 Driver Chat Component\par
+export function BookingChat(\{ bookingId, userType, userId, websocket \}) \{\par
+    const [messages, setMessages] = useState([])\par
+    const [newMessage, setNewMessage] = useState("")\par
+\par
+    useEffect(() => \{\par
+        websocket.onmessage = (event) => \{\par
+            const data = JSON.parse(event.data)\par
+            if (data.module === "chat" && data.entry.booking_id === bookingId)\par
+                setMessages(prev => [...prev, data.entry])\par
+        \}\par
+    \}, [websocket, bookingId])\par
+\par
+    const sendMessage = () => \{\par
+        if (!newMessage) return\par
+        websocket.send(JSON.stringify(\{\par
+            action: "send_chat",\par
+            booking_id: bookingId,\par
+            sender_type: userType,\par
+            sender_id: userId,\par
+            message: newMessage\par
+        \}))\par
+        setNewMessage("")\par
+    \}\par
+\par
+    return (\par
+        <div className="chat-container">\par
+            <div className="messages">\par
+                \{messages.map((m,i) => (\par
+                    <div key=\{i\} className=\{m.sender_type === userType ? "my-message" : "their-message"\}>\par
+                        <span>\{m.sender_type\}: </span>\{m.message\}\par
+                        <small>\{new Date(m.timestamp).toLocaleTimeString()\}</small>\par
+                    </div>\par
+                ))\}\par
+            </div>\par
+            <input type="text" value=\{newMessage\} onChange=\{e=>setNewMessage(e.target.value)\} placeholder="Type a message..."/>\par
+            <Button onClick=\{sendMessage\}>Send</Button>\par
+        </div>\par
+    )\par
+\}\par
+\par
+# Admin Dashboard\par
+export function AdminDashboard(\{ transfers, experiences, safaris, virtualExperiences, adminUser \}) \{\par
+    const analyticsData = \{\par
+        "transfers": transfers.map(t=>(\{timestamp:t.start_time,value:1,revenue:t.price,category:t.module\})),\par
+        "physical_experience": experiences.map(e=>(\{timestamp:e.start_time,value:e.participants,revenue:e.price,category:e.module\})),\par
+        "safari": safaris.map(s=>(\{timestamp:s.start_time,value:s.participants,revenue:s.price,category:s.module\})),\par
+        "virtual_experience": virtualExperiences.map(v=>(\{timestamp:v.start_time,value:1,revenue:v.price,category:v.module\}))\par
+    \}\par
+    return (\par
+        <div>\par
+            <OpsMetrics liveStats=\{\{\par
+                activeTransfers: transfers.length,\par
+                activeExperiences: experiences.length,\par
+                activeSafaris: safaris.length,\par
+                activeVirtual: virtualExperiences.length,\par
+                pendingExpenses: experiences.filter(e=>e.expenseStatus==="pending").length,\par
+                tripsToday: transfers.length\par
+            \}\}/>\par
+            <LiveGrid moduleName="transfer" existingData=\{transfers\} onRowClick=\{()=>\{\}\}/>\par
+            <LiveGrid moduleName="physical_experience" existingData=\{experiences\} onRowClick=\{()=>\{\}\}/>\par
+            <LiveGrid moduleName="safari" existingData=\{safaris\} onRowClick=\{()=>\{\}\}/>\par
+            <LiveGrid moduleName="virtual_experience" existingData=\{virtualExperiences\} onRowClick=\{()=>\{\}\}/>\par
+            <LoyaltyManagement users=\{loyalty_data\}/>\par
+            <AnalyticsDashboard analyticsData=\{analyticsData\}/>\par
+            <AuditHistory entries=\{audit_log\}/>\par
+        </div>\par
+    )\par
+\}\par
+\par
+For safaris it can ask the user to book with 30% or more and pay the remaining balance prior to travel \par
+}
+ 

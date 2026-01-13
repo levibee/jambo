@@ -81,12 +81,28 @@ Preferred communication style: Simple, everyday language.
 - Added Transfers and About links to main navigation
 - Added Safaris link to mobile menu
 - Reorganized navigation for better user flow
+- Login page connects to all dashboards (Admin, Driver, Host, Client)
 
 ### Safari Page Enhancements
 - Added Group/Private toggle for safari filtering
 - Added WhatsApp inquiry button in header
 - Added floating WhatsApp CTA button
 - Custom request form already present
+- Removed group size option from safari package details (per user request)
+
+### Virtual Safari Page Overhaul
+- Complete visual redesign with immersive dark theme
+- Live stats display (viewers, countries, reactions, shares)
+- Animated viewer counts with real-time updates
+- Enhanced video player with fullscreen, volume controls
+- Live chat sidebar with host badges
+- Paywall system with subscription and one-time payment options
+- Preview restart functionality after paywall
+
+### Dynamic Distance-Based Pricing (Transfers)
+- Added getDistanceSurcharge function for radius-based pricing
+- Pricing tiers: Standard (0-30km), +10% (31-50km), +20% (51-100km), +30% (101-200km), +50% (200km+)
+- Distance surcharge displayed in fare estimate when applicable
 
 ### Fleet Management Module (Admin)
 - Complete vehicle management with grid/table views

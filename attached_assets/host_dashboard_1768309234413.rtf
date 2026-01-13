@@ -1,0 +1,173 @@
+{\rtf1\fbidis\ansi\ansicpg1252\deff0\nouicompat\deflang1033{\fonttbl{\f0\fnil\fcharset0 Calibri;}{\f1\fnil\fcharset1 Segoe UI Symbol;}{\f2\fnil Calibri;}{\f3\fnil\fcharset1 Segoe UI Emoji;}{\f4\fnil\fcharset1 Segoe UI Symbol;}}
+{\*\generator Riched20 10.0.22621}\viewkind4\uc1 
+\pard\sa200\sl276\slmult1\f0\fs22\lang9 # \f1\u-10179?\u-8576?\f2  \f0 Jambo Express Host + Admin Dashboard Upgrade\par
+# Non-Destructive Upgrade: Live Experiences, KPIs, Analytics, Quick Actions, Virtual Tours, Host Documents\par
+\par
+# -------------------------------\par
+# \f3 1\u-497?\f4\u8419?\f0  Backend Setup\par
+from fastapi import FastAPI, WebSocket, UploadFile, File\par
+from fastapi.middleware.cors import CORSMiddleware\par
+from datetime import datetime\par
+import asyncio\par
+\par
+app = FastAPI()\par
+app.add_middleware(\par
+    CORSMiddleware,\par
+    allow_origins=["*"],\par
+    allow_methods=["*"],\par
+    allow_headers=["*"]\par
+)\par
+\par
+# -------------------------------\par
+# Global Data\par
+hosts = []                  # connected host websockets\par
+live_experiences = []       # active physical/virtual experiences\par
+host_analytics = \{\}         # host_id -> analytics\par
+host_chat_logs = []         # host \f4\u8596?\f2  \f0 driver messages\par
+notifications = []          # host/admin notifications\par
+host_documents = \{\}         # host_id -> uploaded docs\par
+\par
+# -------------------------------\par
+# WebSockets: Live Updates\par
+@app.websocket("/ws/host/\{host_id\}")\par
+async def websocket_host(websocket: WebSocket, host_id: int):\par
+    await websocket.accept()\par
+    hosts.append(\{"host_id": host_id, "ws": websocket\})\par
+    try:\par
+        while True:\par
+            await asyncio.sleep(1)\par
+    except:\par
+        hosts.remove(\{"host_id": host_id, "ws": websocket\})\par
+    finally:\par
+        hosts.remove(\{"host_id": host_id, "ws": websocket\})\par
+\par
+@app.websocket("/ws/admin_host")\par
+async def websocket_admin_host(websocket: WebSocket):\par
+    await websocket.accept()\par
+    try:\par
+        while True:\par
+            await asyncio.sleep(1)\par
+    except:\par
+        pass\par
+\par
+async def broadcast_to_host(host_id: int, payload: dict):\par
+    for h in hosts:\par
+        if h["host_id"] == host_id:\par
+            try:\par
+                await h["ws"].send_json(payload)\par
+            except:\par
+                hosts.remove(h)\par
+\par
+async def broadcast_to_admin(payload: dict):\par
+    # Send payload to all connected admins\par
+    pass\par
+\par
+# -------------------------------\par
+# Host Experience Schema\par
+from pydantic import BaseModel\par
+class HostExperience(BaseModel):\par
+    id: int\par
+    host_id: int\par
+    experience_name: str\par
+    service_type: str  # physical / virtual\par
+    start_time: datetime\par
+    end_time: datetime\par
+    status: str       # pending / running / completed\par
+    participants_count: int = 0\par
+    revenue: float = 0.0\par
+    virtual_session_active: bool = False\par
+\par
+# -------------------------------\par
+# Host Quick Actions\par
+def start_experience(exp: HostExperience):\par
+    exp.status = "running"\par
+    asyncio.create_task(broadcast_to_host(exp.host_id, \{"action":"experience_started","experience_id":exp.id\}))\par
+    asyncio.create_task(broadcast_to_admin(\{"action":"experience_started","experience_id":exp.id\}))\par
+    return exp\par
+\par
+def end_experience(exp: HostExperience):\par
+    exp.status = "completed"\par
+    asyncio.create_task(broadcast_to_host(exp.host_id, \{"action":"experience_completed","experience_id":exp.id\}))\par
+    asyncio.create_task(broadcast_to_admin(\{"action":"experience_completed","experience_id":exp.id\}))\par
+    update_host_analytics(exp.host_id, exp)\par
+    return exp\par
+\par
+# -------------------------------\par
+# Host Documents Upload (Compulsory)\par
+@app.post("/host/\{host_id\}/upload_docs")\par
+async def upload_host_docs(host_id: int, passport: UploadFile = File(...), profile_photo: UploadFile = File(...), id_card: UploadFile = File(...)):\par
+    host_documents[host_id] = \{\par
+        "passport": passport.filename,\par
+        "profile_photo": profile_photo.filename,\par
+        "id_card": id_card.filename,\par
+        "uploaded_at": datetime.utcnow(),\par
+        "status": "pending"\par
+    \}\par
+    # Notify admin for verification\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"host_docs","host_id":host_id,"status":"uploaded"\}))\par
+    return \{"status":"success","message":"Documents uploaded successfully"\}\par
+\par
+def approve_host_docs(host_id: int):\par
+    if host_id in host_documents:\par
+        host_documents[host_id]["status"] = "approved"\par
+        asyncio.create_task(broadcast_to_host(host_id, \{"module":"docs","status":"approved"\}))\par
+        asyncio.create_task(broadcast_to_admin(\{"module":"host_docs","host_id":host_id,"status":"approved"\}))\par
+        return host_documents[host_id]\par
+    return None\par
+\par
+# -------------------------------\par
+# Host \f4\u8596?\f2  \f0 Driver Chat\par
+async def send_host_chat(host_id: int, experience_id: int, sender_type: str, sender_id: int, message: str):\par
+    entry = \{\par
+        "experience_id": experience_id,\par
+        "host_id": host_id,\par
+        "sender_type": sender_type, # host / driver\par
+        "sender_id": sender_id,\par
+        "message": message,\par
+        "timestamp": datetime.utcnow().isoformat()\par
+    \}\par
+    host_chat_logs.append(entry)\par
+    await broadcast_to_host(host_id, \{"module":"chat","entry":entry\})\par
+    await broadcast_to_admin(\{"module":"chat","entry":entry\})\par
+\par
+# -------------------------------\par
+# Host Analytics\par
+def update_host_analytics(host_id: int, exp: HostExperience):\par
+    if host_id not in host_analytics:\par
+        host_analytics[host_id] = \{"experiences_completed":0,"revenue":0.0,"virtual_revenue":0.0,"participants_total":0\}\par
+    analytics = host_analytics[host_id]\par
+    if exp.status=="completed":\par
+        analytics["experiences_completed"] += 1\par
+        analytics["revenue"] += exp.revenue\par
+        analytics["participants_total"] += exp.participants_count\par
+        if exp.service_type=="virtual":\par
+            analytics["virtual_revenue"] += exp.revenue\par
+    asyncio.create_task(broadcast_to_host(host_id, \{"module":"analytics","data":analytics\}))\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"analytics","host_id":host_id,"data":analytics\}))\par
+\par
+# -------------------------------\par
+# Notifications\par
+def send_notification(host_id: int, title: str, message: str):\par
+    notifications.append(\{"host_id": host_id,"title":title,"message":message,"timestamp":datetime.utcnow().isoformat()\})\par
+    asyncio.create_task(broadcast_to_host(host_id, \{"module":"notification","title":title,"message":message\}))\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"notification","host_id":host_id,"title":title,"message":message\}))\par
+\par
+# -------------------------------\par
+# Admin Quick Actions (Mirrors Host)\par
+def approve_experience(exp: HostExperience):\par
+    exp.status = "approved"\par
+    asyncio.create_task(broadcast_to_host(exp.host_id, \{"module":"experience","action":"approved","experience_id":exp.id\}))\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"experience","action":"approved","experience_id":exp.id\}))\par
+    return exp\par
+\par
+def reject_experience(exp: HostExperience):\par
+    exp.status = "rejected"\par
+    asyncio.create_task(broadcast_to_host(exp.host_id, \{"module":"experience","action":"rejected","experience_id":exp.id\}))\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"experience","action":"rejected","experience_id":exp.id\}))\par
+    return exp\par
+\par
+def flag_issue(exp: HostExperience, note: str):\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"flag_issue","experience_id":exp.id,"note":note\}))\par
+    return exp\par
+}
+ 

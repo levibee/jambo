@@ -1,0 +1,262 @@
+{\rtf1\fbidis\ansi\ansicpg1252\deff0\nouicompat\deflang1033{\fonttbl{\f0\fnil\fcharset0 Calibri;}{\f1\fnil\fcharset1 Segoe UI Symbol;}{\f2\fnil Calibri;}{\f3\fnil\fcharset1 Segoe UI Symbol;}}
+{\*\generator Riched20 10.0.22621}\viewkind4\uc1 
+\pard\sa200\sl276\slmult1\f0\fs22\lang9 # \f1\u-10179?\u-8576?\f2  \f0 Jambo Express Driver + Admin Dashboard Upgrade\par
+# Non-Destructive Upgrade: Live Driver Monitoring, KPIs, Analytics, Quick Actions, Chat, Virtual Tours, Driver Documents\par
+\par
+# -------------------------------\par
+# \f1\u-497?\u8419?\f0  Install Dependencies\par
+!pip install fastapi uvicorn websockets pandas matplotlib\par
+!npm install socket.io-client react-grid-layout react-toastify react-icons recharts xlsx\par
+\par
+# -------------------------------\par
+# \f1\u-497?\u8419?\f0  Backend Setup\par
+from fastapi import FastAPI, WebSocket, UploadFile, File\par
+from fastapi.middleware.cors import CORSMiddleware\par
+from datetime import datetime\par
+import asyncio\par
+\par
+app = FastAPI()\par
+app.add_middleware(\par
+    CORSMiddleware,\par
+    allow_origins=["*"],\par
+    allow_methods=["*"],\par
+    allow_headers=["*"]\par
+)\par
+\par
+# -------------------------------\par
+# Global Data\par
+drivers = []               # connected driver websockets\par
+live_bookings = []         # active transfers/experiences/safaris\par
+driver_analytics = \{\}      # driver_id -> analytics\par
+chat_logs = []             # host \f3\u8596?\f2  \f0 driver messages\par
+notifications = []         # driver/admin notifications\par
+driver_documents = \{\}      # driver_id -> uploaded docs\par
+\par
+# -------------------------------\par
+# WebSocket: Live Updates\par
+@app.websocket("/ws/driver/\{driver_id\}")\par
+async def websocket_driver(websocket: WebSocket, driver_id: int):\par
+    await websocket.accept()\par
+    drivers.append(\{"driver_id": driver_id, "ws": websocket\})\par
+    try:\par
+        while True:\par
+            await asyncio.sleep(1)\par
+    except:\par
+        drivers.remove(\{"driver_id": driver_id, "ws": websocket\})\par
+    finally:\par
+        drivers.remove(\{"driver_id": driver_id, "ws": websocket\})\par
+\par
+@app.websocket("/ws/admin")\par
+async def websocket_admin(websocket: WebSocket):\par
+    await websocket.accept()\par
+    try:\par
+        while True:\par
+            await asyncio.sleep(1)\par
+    except:\par
+        pass\par
+\par
+async def broadcast_to_driver(driver_id: int, payload: dict):\par
+    for d in drivers:\par
+        if d["driver_id"] == driver_id:\par
+            try:\par
+                await d["ws"].send_json(payload)\par
+            except:\par
+                drivers.remove(d)\par
+\par
+async def broadcast_to_admin(payload: dict):\par
+    # In practice, broadcast to all connected admins\par
+    pass\par
+\par
+# -------------------------------\par
+# Driver Booking Schema\par
+from pydantic import BaseModel\par
+class DriverBooking(BaseModel):\par
+    id: int\par
+    driver_id: int\par
+    driver_name: str\par
+    service_type: str  # transfer / physical_experience / safari / virtual_experience\par
+    client_name: str\par
+    host_name: str = None\par
+    start_time: datetime\par
+    end_time: datetime\par
+    status: str  # pending / in_progress / completed\par
+    expense_status: str = "not_submitted"\par
+    virtual_session_active: bool = False\par
+    earnings: float = 0.0\par
+\par
+# -------------------------------\par
+# \f1\u-497?\u8419?\f0  Driver Quick Actions\par
+def mark_trip_started(booking: DriverBooking):\par
+    booking.status = "in_progress"\par
+    asyncio.create_task(broadcast_to_driver(booking.driver_id, \{"action":"trip_started","booking_id":booking.id\}))\par
+    return booking\par
+\par
+def mark_trip_completed(booking: DriverBooking):\par
+    booking.status = "completed"\par
+    asyncio.create_task(broadcast_to_driver(booking.driver_id, \{"action":"trip_completed","booking_id":booking.id\}))\par
+    update_driver_analytics(booking.driver_id, booking)\par
+    return booking\par
+\par
+def submit_expense_form(booking: DriverBooking, amount: float, details: str):\par
+    booking.expense_status = "submitted"\par
+    booking.earnings += amount\par
+    asyncio.create_task(broadcast_to_driver(booking.driver_id, \{"action":"expense_submitted","booking_id":booking.id\}))\par
+    return booking\par
+\par
+def start_virtual_session(booking: DriverBooking):\par
+    booking.virtual_session_active = True\par
+    asyncio.create_task(broadcast_to_driver(booking.driver_id, \{"action":"virtual_started","booking_id":booking.id\}))\par
+    return booking\par
+\par
+# -------------------------------\par
+# \f1\u-497?\u8419?\f0  Driver Documents Upload\par
+@app.post("/driver/\{driver_id\}/upload_docs")\par
+async def upload_driver_docs(driver_id: int, license: UploadFile = File(...), id_card: UploadFile = File(...)):\par
+    driver_documents[driver_id] = \{\par
+        "license": license.filename,\par
+        "id_card": id_card.filename,\par
+        "uploaded_at": datetime.utcnow()\par
+    \}\par
+    # Notify admin for approval\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"driver_docs","driver_id":driver_id,"status":"uploaded"\}))\par
+    return \{"status":"success","message":"Documents uploaded successfully"\}\par
+\par
+def approve_driver_docs(driver_id: int):\par
+    if driver_id in driver_documents:\par
+        driver_documents[driver_id]["status"] = "approved"\par
+        asyncio.create_task(broadcast_to_driver(driver_id, \{"module":"docs","status":"approved"\}))\par
+        asyncio.create_task(broadcast_to_admin(\{"module":"driver_docs","driver_id":driver_id,"status":"approved"\}))\par
+        return driver_documents[driver_id]\par
+    return None\par
+\par
+# -------------------------------\par
+# \f1\u-497?\u8419?\f0  Host \f3\u8596?\f2  \f0 Driver Chat\par
+async def send_driver_chat(driver_id: int, booking_id: int, sender_type: str, sender_id: int, message: str):\par
+    entry = \{\par
+        "booking_id": booking_id,\par
+        "driver_id": driver_id,\par
+        "sender_type": sender_type,  # host / driver\par
+        "sender_id": sender_id,\par
+        "message": message,\par
+        "timestamp": datetime.utcnow().isoformat()\par
+    \}\par
+    chat_logs.append(entry)\par
+    await broadcast_to_driver(driver_id, \{"module":"chat","entry":entry\})\par
+    await broadcast_to_admin(\{"module":"chat","entry":entry\})\par
+\par
+# -------------------------------\par
+# \f1\u-497?\u8419?\f0  Driver Analytics\par
+def update_driver_analytics(driver_id: int, booking: DriverBooking):\par
+    if driver_id not in driver_analytics:\par
+        driver_analytics[driver_id] = \{"trips_completed":0,"earnings":0.0,"experience_income":0.0,"virtual_earnings":0.0\}\par
+    analytics = driver_analytics[driver_id]\par
+    if booking.status=="completed":\par
+        analytics["trips_completed"] += 1\par
+        analytics["earnings"] += booking.earnings\par
+        if booking.service_type=="virtual_experience":\par
+            analytics["virtual_earnings"] += booking.earnings\par
+        if booking.service_type=="physical_experience":\par
+            analytics["experience_income"] += booking.earnings\par
+    asyncio.create_task(broadcast_to_driver(driver_id, \{"module":"analytics","data":analytics\}))\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"analytics","driver_id":driver_id,"data":analytics\}))\par
+\par
+# -------------------------------\par
+# \f1\u-497?\u8419?\f0  Notifications\par
+def send_notification(driver_id: int, title: str, message: str):\par
+    notifications.append(\{"driver_id": driver_id,"title":title,"message":message,"timestamp":datetime.utcnow().isoformat()\})\par
+    asyncio.create_task(broadcast_to_driver(driver_id, \{"module":"notification","title":title,"message":message\}))\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"notification","driver_id":driver_id,"title":title,"message":message\}))\par
+\par
+# -------------------------------\par
+# \f1\u-497?\u8419?\f0  Admin Quick Actions\par
+def approve_expense(booking: DriverBooking):\par
+    booking.expense_status = "approved"\par
+    asyncio.create_task(broadcast_to_driver(booking.driver_id, \{"module":"expense","action":"approved","booking_id":booking.id\}))\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"expense","action":"approved","booking_id":booking.id\}))\par
+    return booking\par
+\par
+def reject_expense(booking: DriverBooking):\par
+    booking.expense_status = "rejected"\par
+    asyncio.create_task(broadcast_to_driver(booking.driver_id, \{"module":"expense","action":"rejected","booking_id":booking.id\}))\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"expense","action":"rejected","booking_id":booking.id\}))\par
+    return booking\par
+\par
+def assign_driver(booking: DriverBooking, driver_id: int):\par
+    booking.driver_id = driver_id\par
+    asyncio.create_task(broadcast_to_driver(driver_id, \{"module":"assigned","booking_id":booking.id\}))\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"assigned","booking_id":booking.id,"driver_id":driver_id\}))\par
+    return booking\par
+\par
+def flag_issue(booking: DriverBooking, note: str):\par
+    asyncio.create_task(broadcast_to_admin(\{"module":"flag_issue","booking_id":booking.id,"note":note\}))\par
+    return booking\par
+\par
+# -------------------------------\par
+# \f1\u-497?\u8419?\f0  Frontend React Components (Driver + Admin Mirror)\par
+import React, \{ useState, useEffect \} from "react"\par
+from your_ui_library import Grid, Card, Table, Button, Modal, Input, Toast, Chart\par
+\par
+# Driver KPI Cards (also mirrored in Admin)\par
+export function DriverKPIs(\{ analytics \})\{\par
+    return (\par
+        <Grid columns=\{4\}>\par
+            <Card title="Trips Completed">\{analytics.trips_completed\}</Card>\par
+            <Card title="Total Earnings">KES \{analytics.earnings\}</Card>\par
+            <Card title="Experience Income">KES \{analytics.experience_income\}</Card>\par
+            <Card title="Virtual Earnings">KES \{analytics.virtual_earnings\}</Card>\par
+        </Grid>\par
+    )\par
+\}\par
+\par
+# Live Booking Grid (Driver + Admin)\par
+export function LiveBookingGrid(\{ bookings, onQuickAction, onChat \})\{\par
+    return (\par
+        <Table>\par
+            \{bookings.map(b => (\par
+                <tr key=\{b.id\}>\par
+                    <td>\{b.driver_name\}</td>\par
+                    <td>\{b.service_type\}</td>\par
+                    <td>\{b.client_name\}</td>\par
+                    <td>\{b.host_name\}</td>\par
+                    <td>\{b.status\}</td>\par
+                    <td>\{b.expense_status\}</td>\par
+                    <td>KES \{b.earnings\}</td>\par
+                    <td>\par
+                        <Button onClick=\{()=>onQuickAction("start",b)\}>Start</Button>\par
+                        <Button onClick=\{()=>onQuickAction("complete",b)\}>Complete</Button>\par
+                        \{b.service_type!="transfer" && <Button onClick=\{()=>onQuickAction("expense",b)\}>Submit Expense</Button>\}\par
+                        <Button onClick=\{()=>onChat(b)\}>Chat</Button>\par
+                    </td>\par
+                </tr>\par
+            ))\}\par
+        </Table>\par
+    )\par
+\}\par
+\par
+# Driver Documents Upload Component\par
+export function DriverDocumentsUpload(\{ driverId, onUpload \})\{\par
+    const [licenseFile,setLicenseFile] = useState(null)\par
+    const [idCardFile,setIdCardFile] = useState(null)\par
+\par
+    const uploadDocs = async ()=>\{\par
+        if(!licenseFile || !idCardFile) return\par
+        const formData = new FormData()\par
+        formData.append("license", licenseFile)\par
+        formData.append("id_card", idCardFile)\par
+        const res = await fetch(`/driver/$\{driverId\}/upload_docs`, \{method:"POST", body: formData\})\par
+        const data = await res.json()\par
+        onUpload(data)\par
+    \}\par
+\par
+    return (\par
+        <Card title="Upload Documents">\par
+            <Input type="file" onChange=\{e=>setLicenseFile(e.target.files[0])\}/>\par
+            <Input type="file" onChange=\{e=>setIdCardFile(e.target.files[0])\}/>\par
+            <Button onClick=\{uploadDocs\}>Upload</Button>\par
+        </Card>\par
+    )\par
+\}\par
+\par
+all expense reporting should be categorized on the drivers portal ie clent expense,parking expense,traffic offence  and such for future audit \par
+}
+ 
