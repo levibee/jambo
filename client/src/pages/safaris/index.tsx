@@ -20,7 +20,13 @@ import {
   Calendar,
   Camera,
   Heart,
-  Check
+  Check,
+  MessageCircle,
+  Download,
+  Phone,
+  User,
+  UsersRound,
+  ShieldCheck
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -40,7 +46,8 @@ const safaris = [
     badge: "Popular",
     badgeColor: "bg-blue-500",
     type: "Mid-Range",
-    country: "Kenya"
+    country: "Kenya",
+    tourType: "group" as const
   },
   {
     id: 4,
@@ -54,7 +61,8 @@ const safaris = [
     badge: "Daily",
     badgeColor: "bg-green-500",
     type: "Budget",
-    country: "Kenya"
+    country: "Kenya",
+    tourType: "group" as const
   },
   {
     id: 2,
@@ -68,7 +76,8 @@ const safaris = [
     badge: "Best Seller",
     badgeColor: "bg-orange-500",
     type: "Budget",
-    country: "Kenya"
+    country: "Kenya",
+    tourType: "private" as const
   },
   {
     id: 3,
@@ -82,7 +91,8 @@ const safaris = [
     badge: "Luxury",
     badgeColor: "bg-purple-600",
     type: "Luxury",
-    country: "Multi-Country"
+    country: "Multi-Country",
+    tourType: "private" as const
   }
 ];
 
@@ -97,6 +107,12 @@ const countries = [
 export default function SafarisPage() {
   const [priceRange, setPriceRange] = useState([500]);
   const [selectedCountry, setSelectedCountry] = useState("All");
+  const [safariType, setSafariType] = useState<"all" | "group" | "private">("all");
+
+  const handleWhatsApp = () => {
+    const message = encodeURIComponent("Hello! I'm interested in booking a safari with Jambo Xpress. Can you help me plan my trip?");
+    window.open(`https://wa.me/254700000000?text=${message}`, '_blank');
+  };
 
   return (
     <div className="min-h-screen bg-[#fffaf5]">
@@ -155,6 +171,39 @@ export default function SafarisPage() {
               </Button>
             </div>
           </motion.div>
+        </div>
+      </section>
+
+      {/* Safari Type Toggle */}
+      <section className="py-8 px-6 bg-white border-b border-gray-100">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-2 bg-gray-100 p-1.5 rounded-2xl">
+            <button 
+              onClick={() => setSafariType("all")}
+              className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all ${safariType === "all" ? "bg-white text-gray-900 shadow-md" : "text-gray-500 hover:text-gray-700"}`}
+            >
+              All Safaris
+            </button>
+            <button 
+              onClick={() => setSafariType("group")}
+              className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all ${safariType === "group" ? "bg-white text-gray-900 shadow-md" : "text-gray-500 hover:text-gray-700"}`}
+            >
+              <UsersRound className="w-4 h-4" /> Group
+            </button>
+            <button 
+              onClick={() => setSafariType("private")}
+              className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all ${safariType === "private" ? "bg-white text-gray-900 shadow-md" : "text-gray-500 hover:text-gray-700"}`}
+            >
+              <User className="w-4 h-4" /> Private
+            </button>
+          </div>
+          
+          <Button 
+            onClick={handleWhatsApp}
+            className="bg-green-500 hover:bg-green-600 text-white font-bold rounded-xl h-12 px-6 shadow-lg shadow-green-200"
+          >
+            <MessageCircle className="w-5 h-5 mr-2" /> WhatsApp Inquiry
+          </Button>
         </div>
       </section>
 
@@ -249,6 +298,7 @@ export default function SafarisPage() {
           <AnimatePresence>
             {safaris
               .filter(s => selectedCountry === "All" || s.country === selectedCountry || s.country === "Multi-Country")
+              .filter(s => safariType === "all" || s.tourType === safariType)
               .map((safari) => (
                 <Link key={safari.id} href={`/safaris/${safari.slug}`}>
                   <motion.div 
@@ -401,8 +451,18 @@ export default function SafarisPage() {
           </div>
         </div>
       </section>
+
+      {/* WhatsApp Floating CTA */}
+      <div className="fixed bottom-8 right-8 z-50">
+        <motion.button
+          onClick={handleWhatsApp}
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.95 }}
+          className="w-16 h-16 rounded-full bg-green-500 text-white shadow-2xl shadow-green-500/40 flex items-center justify-center hover:bg-green-600 transition-colors"
+        >
+          <MessageCircle className="w-8 h-8" />
+        </motion.button>
+      </div>
     </div>
   );
 }
-
-import { ShieldCheck } from "lucide-react";

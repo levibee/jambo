@@ -57,6 +57,11 @@ export function Navbar() {
                 Home
               </span>
             </Link>
+            <Link href="/transfers">
+              <span className="px-5 py-2 rounded-full text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-background/80 transition-all duration-300 cursor-pointer">
+                Transfers
+              </span>
+            </Link>
             <Link href="/adventures">
               <span className="px-5 py-2 rounded-full text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-background/80 transition-all duration-300 cursor-pointer">
                 Experiences
@@ -67,9 +72,9 @@ export function Navbar() {
                 Safaris
               </span>
             </Link>
-            <Link href="/contact">
+            <Link href="/about">
               <span className="px-5 py-2 rounded-full text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-background/80 transition-all duration-300 cursor-pointer">
-                Contact
+                About
               </span>
             </Link>
           </div>
@@ -109,11 +114,17 @@ export function Navbar() {
                     <Link href="/">
                       <span className="text-3xl font-heading font-bold text-foreground/60 hover:text-primary transition-colors py-2 cursor-pointer">Home</span>
                     </Link>
+                    <Link href="/transfers">
+                      <span className="text-3xl font-heading font-bold text-foreground/60 hover:text-primary transition-colors py-2 cursor-pointer">Transfers</span>
+                    </Link>
                     <Link href="/adventures">
                       <span className="text-3xl font-heading font-bold text-foreground/60 hover:text-primary transition-colors py-2 cursor-pointer">Experiences</span>
                     </Link>
-                    <Link href="/contact">
-                      <span className="text-3xl font-heading font-bold text-foreground/60 hover:text-primary transition-colors py-2 cursor-pointer">Contact</span>
+                    <Link href="/safaris">
+                      <span className="text-3xl font-heading font-bold text-foreground/60 hover:text-primary transition-colors py-2 cursor-pointer">Safaris</span>
+                    </Link>
+                    <Link href="/about">
+                      <span className="text-3xl font-heading font-bold text-foreground/60 hover:text-primary transition-colors py-2 cursor-pointer">About</span>
                     </Link>
                   </nav>
 

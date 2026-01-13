@@ -14,12 +14,15 @@ import Login from "@/pages/auth/login";
 import ExperienceBooking from "@/pages/booking/experience";
 import SafarisPage from "@/pages/safaris/index";
 import SafariDetails from "@/pages/safaris/details";
+import TransfersPage from "@/pages/transfers/index";
+import AboutPage from "@/pages/about/index";
 import SafariCMS from "@/pages/admin/safari-cms";
 import FleetAdmin from "@/pages/admin/fleet";
 import CommissionsAdmin from "@/pages/admin/commissions";
 import ExperiencesCMS from "@/pages/admin/experiences-cms";
 import TransfersCMS from "@/pages/admin/transfers-cms";
 import SMSManagement from "@/pages/admin/sms-management";
+import DriverVerification from "@/pages/admin/driver-verification";
 import AdminDashboard from "@/pages/dashboard/admin/index";
 import DriverDashboard from "@/pages/dashboard/driver/index";
 import HostDashboard from "@/pages/dashboard/host/index";
@@ -33,6 +36,8 @@ function Router() {
       <Route path="/virtual-tours" component={VirtualTours} />
       <Route path="/safaris" component={SafarisPage} />
       <Route path="/safaris/:slug" component={SafariDetails} />
+      <Route path="/transfers" component={TransfersPage} />
+      <Route path="/about" component={AboutPage} />
       <Route path="/booking/experience/:id" component={ExperienceBooking} />
       <Route path="/booking-success" component={BookingSuccess} />
       <Route path="/contact" component={Contact} />
@@ -44,6 +49,7 @@ function Router() {
       <Route path="/admin/experiences-cms" component={ExperiencesCMS} />
       <Route path="/admin/transfers-cms" component={TransfersCMS} />
       <Route path="/admin/sms-management" component={SMSManagement} />
+      <Route path="/admin/driver-verification" component={DriverVerification} />
       <Route path="/driver-dashboard" component={DriverDashboard} />
       <Route path="/host-dashboard" component={HostDashboard} />
       <Route path="/client-dashboard" component={ClientDashboard} />

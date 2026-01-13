@@ -74,3 +74,83 @@ Preferred communication style: Simple, everyday language.
 ### Fonts
 - **Outfit**: Heading font (loaded via Google Fonts)
 - **DM Sans**: Body font (loaded via Google Fonts)
+
+## Recent Changes (January 2026)
+
+### Navigation Updates
+- Added Transfers and About links to main navigation
+- Added Safaris link to mobile menu
+- Reorganized navigation for better user flow
+
+### Safari Page Enhancements
+- Added Group/Private toggle for safari filtering
+- Added WhatsApp inquiry button in header
+- Added floating WhatsApp CTA button
+- Custom request form already present
+
+### Fleet Management Module (Admin)
+- Complete vehicle management with grid/table views
+- Vehicle cards showing earnings, status, driver, city, insurance status
+- Add vehicle dialog with document upload
+- Maintenance log tracking
+- Fare configuration settings
+- Vehicle surcharges by type
+
+### Driver Verification Center (Admin)
+- New dedicated page at `/admin/driver-verification`
+- Stats overview (pending, in review, approved, rejected)
+- Document review workflow with status tracking
+- Approve/reject functionality with rejection notes
+- Document types: National ID, Driver License, PSV Badge, Good Conduct, Vehicle Docs, Profile Photo
+
+### Driver Dashboard Enhancements
+- Live availability toggle (Online/Offline)
+- Accepting rides toggle
+- Documents section with status tracking
+- Document expiry warnings
+- Upcoming bookings display
+- Enhanced earnings display with pending payouts
+- WhatsApp alerts configuration
+
+### Host Dashboard Enhancements
+- Experience Payout Tracker showing:
+  - Experience name, bookings, revenue
+  - Commission calculation (20%)
+  - Net payout amounts
+  - Payment status
+- Payout History with export capability
+- Content management section
+- Referral program integration
+
+### Client Dashboard Enhancements
+- Sidebar navigation with tabs
+- Booking History with receipt download buttons
+- Saved Trips/Wishlist section
+- Virtual Pass access
+- Settings section
+- Loyalty points display
+
+### Pages Structure
+```
+/                           - Home
+/transfers                  - Airport Transfers
+/safaris                    - Safari Listings
+/safaris/:slug              - Safari Details
+/adventures                 - Experiences
+/about                      - About Page
+/contact                    - Contact
+/login                      - Login
+
+/admin-dashboard            - Admin Overview
+/admin/safari-cms           - Safari CMS
+/admin/fleet                - Fleet Management
+/admin/driver-verification  - Driver Verification
+/admin/commissions          - Commissions
+/admin/experiences-cms      - Experiences CMS
+/admin/transfers-cms        - Transfers CMS
+/admin/sms-management       - SMS Management
+
+/driver-dashboard           - Driver Dashboard
+/host-dashboard             - Host Dashboard
+/client-dashboard           - Client Dashboard
+```

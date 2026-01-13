@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import {
   DollarSign,
@@ -24,163 +23,381 @@ import {
   CheckCircle2,
   Plus,
   BarChart3,
-  Share2
+  Share2,
+  Download,
+  ChevronRight,
+  Video,
+  Star,
+  MessageSquare,
+  Wallet,
+  ArrowUpRight,
+  CreditCard
 } from "lucide-react"
 
 export default function HostDashboard() {
   const [activeTab, setActiveTab] = useState("overview")
 
-  const earnings = { total: 1478, monthly: 450, change: "+18%" }
+  const earnings = { 
+    total: 147800, 
+    monthly: 45000, 
+    pending: 12500,
+    lastPayout: 32500,
+    change: "+18%" 
+  }
   
   const activities = [
-    { title: "Live Safari Drive", type: "live", viewers: 234, earnings: 45, status: "Active" },
-    { title: "Mount Kenya Sunrise", type: "video", views: 1520, earnings: 122, status: "Published" },
+    { title: "Live Safari Drive", type: "live", viewers: 234, earnings: 4500, status: "Active", date: "Today" },
+    { title: "Mount Kenya Sunrise", type: "video", views: 1520, earnings: 12200, status: "Published", date: "2 days ago" },
+    { title: "Diani Beach Walk", type: "video", views: 890, earnings: 7800, status: "Published", date: "5 days ago" },
+  ]
+
+  const payoutHistory = [
+    { id: "PO-001", date: "Jan 5, 2026", amount: 32500, method: "M-Pesa", status: "Completed" },
+    { id: "PO-002", date: "Dec 20, 2025", amount: 28000, method: "M-Pesa", status: "Completed" },
+    { id: "PO-003", date: "Dec 5, 2025", amount: 35200, method: "Bank", status: "Completed" },
+    { id: "PO-004", date: "Nov 20, 2025", amount: 22800, method: "M-Pesa", status: "Completed" },
+  ]
+
+  const experiencePayouts = [
+    { experience: "Maasai Village Tour", bookings: 12, revenue: 24000, commission: 4800, netPayout: 19200, status: "Paid" },
+    { experience: "Nairobi Food Tour", bookings: 8, revenue: 16000, commission: 3200, netPayout: 12800, status: "Paid" },
+    { experience: "Safari Cooking Class", bookings: 5, revenue: 12500, commission: 2500, netPayout: 10000, status: "Pending" },
   ]
 
   return (
     <div className="min-h-screen bg-[#fffaf5]">
       <Navbar />
       <div className="pt-32 pb-16 px-6">
-        <div className="max-w-7xl mx-auto space-y-8">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
-              <h1 className="text-3xl font-bold text-[#ff7e29]">Host Command Center</h1>
-              <p className="text-gray-500">Manage your virtual empire</p>
-            </motion.div>
-            <div className="flex gap-3">
-              <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl shadow-lg shadow-[#ff7e29]/20">
-                <Radio className="w-4 h-4 mr-2" /> Start Live Stream
-              </Button>
-              <Button variant="outline" className="border-[#ff7e29] text-[#ff7e29] rounded-xl">
-                <Upload className="w-4 h-4 mr-2" /> Upload Video
-              </Button>
-            </div>
-          </div>
+        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
+          <aside className="w-full lg:w-64 space-y-2">
+            {[
+              { id: "overview", label: "Overview", icon: TrendingUp },
+              { id: "content", label: "My Content", icon: Video },
+              { id: "experiences", label: "Experiences", icon: Star },
+              { id: "payouts", label: "Payouts", icon: Wallet },
+              { id: "referrals", label: "Referrals", icon: Share2 },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                  activeTab === tab.id ? "bg-[#ff7e29] text-white shadow-lg" : "text-gray-700 hover:bg-white hover:shadow-sm"
+                }`}
+              >
+                <tab.icon className="w-5 h-5" />
+                <span className="font-medium">{tab.label}</span>
+              </button>
+            ))}
+          </aside>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <Card className="border-none shadow-sm">
-              <CardContent className="p-6">
-                <div className="flex justify-between items-start mb-2">
-                  <p className="text-sm text-gray-500 font-medium">Total Earnings</p>
-                  <Badge className="bg-green-100 text-green-700">{earnings.change}</Badge>
-                </div>
-                <p className="text-3xl font-black text-[#ff7e29]">${earnings.total}</p>
-              </CardContent>
-            </Card>
-            <Card className="border-none shadow-sm">
-              <CardContent className="p-6">
-                <p className="text-sm text-gray-500 mb-1">Total Followers</p>
-                <p className="text-3xl font-bold">1,245</p>
-              </CardContent>
-            </Card>
-            <Card className="border-none shadow-sm">
-              <CardContent className="p-6">
-                <p className="text-sm text-gray-500 mb-1">Average Rating</p>
-                <p className="text-3xl font-bold text-yellow-500">4.9 ★</p>
-              </CardContent>
-            </Card>
-            <Card className="border-none shadow-sm">
-              <CardContent className="p-6">
-                <p className="text-sm text-gray-500 mb-1">Watch Time</p>
-                <p className="text-3xl font-bold">842 hrs</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="flex flex-col lg:flex-row gap-8">
-            <main className="flex-1 space-y-8">
-              <Card className="border-none shadow-sm">
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle className="text-lg">Recent Content</CardTitle>
-                  <Button variant="ghost" className="text-[#ff7e29]">View All</Button>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <div className="divide-y divide-gray-100">
-                    {activities.map((item, i) => (
-                      <div key={i} className="p-6 flex items-center justify-between hover:bg-gray-50 transition-colors">
-                        <div className="flex items-center gap-4">
-                          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${item.type === 'live' ? 'bg-red-50 text-red-500' : 'bg-blue-50 text-blue-500'}`}>
-                            {item.type === 'live' ? <Radio className="w-7 h-7" /> : <Play className="w-7 h-7" />}
-                          </div>
-                          <div>
-                            <h4 className="font-bold">{item.title}</h4>
-                            <p className="text-xs text-gray-500">
-                              {item.type === 'live' ? `${item.viewers} viewers` : `${item.views} views`} • Last 24h
-                            </p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-black text-[#ff7e29] mb-1">${item.earnings}</p>
-                          <Badge variant="outline" className="text-[10px]">{item.status}</Badge>
-                        </div>
-                      </div>
-                    ))}
+          <main className="flex-1 space-y-8">
+            {activeTab === "overview" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div>
+                    <h1 className="text-3xl font-bold text-[#ff7e29]">Host Command Center</h1>
+                    <p className="text-gray-500">Manage your virtual empire</p>
                   </div>
-                </CardContent>
-              </Card>
+                  <div className="flex gap-3">
+                    <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl shadow-lg shadow-[#ff7e29]/20 font-bold">
+                      <Radio className="w-4 h-4 mr-2" /> Start Live Stream
+                    </Button>
+                    <Button variant="outline" className="border-[#ff7e29] text-[#ff7e29] rounded-xl font-bold">
+                      <Upload className="w-4 h-4 mr-2" /> Upload Video
+                    </Button>
+                  </div>
+                </div>
 
-              <div className="grid sm:grid-cols-2 gap-8">
-                <Card className="border-none shadow-sm">
-                  <CardHeader><CardTitle className="text-md">Schedule Stream</CardTitle></CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-2">
-                        <Label className="text-xs">Date</Label>
-                        <Input type="date" className="h-9 text-xs" />
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <Card className="border-none shadow-sm rounded-2xl bg-gradient-to-br from-[#ff7e29] to-[#ff9548] text-white">
+                    <CardContent className="p-6">
+                      <div className="flex justify-between items-start mb-2">
+                        <p className="text-sm opacity-80 font-medium">Total Earnings</p>
+                        <Badge className="bg-white/20 text-white">{earnings.change}</Badge>
                       </div>
-                      <div className="space-y-2">
-                        <Label className="text-xs">Time</Label>
-                        <Input type="time" className="h-9 text-xs" />
-                      </div>
+                      <p className="text-3xl font-black">KES {earnings.total.toLocaleString()}</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-none shadow-sm rounded-2xl">
+                    <CardContent className="p-6">
+                      <p className="text-sm text-gray-500 mb-1">Monthly Earnings</p>
+                      <p className="text-3xl font-black text-gray-900">KES {earnings.monthly.toLocaleString()}</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-none shadow-sm rounded-2xl">
+                    <CardContent className="p-6">
+                      <p className="text-sm text-gray-500 mb-1">Pending Payout</p>
+                      <p className="text-3xl font-black text-green-600">KES {earnings.pending.toLocaleString()}</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-none shadow-sm rounded-2xl">
+                    <CardContent className="p-6">
+                      <p className="text-sm text-gray-500 mb-1">Total Followers</p>
+                      <p className="text-3xl font-bold">1,245</p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <Card className="border-none shadow-sm rounded-2xl">
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle className="text-lg font-bold">Recent Content</CardTitle>
+                    <Button variant="ghost" className="text-[#ff7e29] font-bold">View All</Button>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="divide-y divide-gray-100">
+                      {activities.map((item, i) => (
+                        <div key={i} className="p-6 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                          <div className="flex items-center gap-4">
+                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${item.type === 'live' ? 'bg-red-50 text-red-500' : 'bg-blue-50 text-blue-500'}`}>
+                              {item.type === 'live' ? <Radio className="w-7 h-7" /> : <Play className="w-7 h-7" />}
+                            </div>
+                            <div>
+                              <h4 className="font-bold text-gray-900">{item.title}</h4>
+                              <p className="text-xs text-gray-500">
+                                {item.type === 'live' ? `${item.viewers} viewers` : `${item.views} views`} • {item.date}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-black text-[#ff7e29] text-lg mb-1">KES {item.earnings.toLocaleString()}</p>
+                            <Badge className={`${item.status === 'Active' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'} border-none font-bold text-[10px]`}>
+                              {item.status}
+                            </Badge>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <Button className="w-full bg-[#ff7e29] h-10 font-bold">Schedule New Event</Button>
                   </CardContent>
                 </Card>
-                <Card className="border-none shadow-sm">
-                  <CardHeader><CardTitle className="text-md">Growth Analytics</CardTitle></CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl">
-                      <div>
-                        <p className="text-xs text-gray-500">New Followers</p>
-                        <p className="text-lg font-bold">+124</p>
+
+                <div className="grid md:grid-cols-2 gap-8">
+                  <Card className="border-none shadow-sm rounded-2xl bg-[#ff7e29] text-white overflow-hidden relative">
+                    <CardContent className="p-8 relative z-10">
+                      <BarChart3 className="w-12 h-12 mb-4 opacity-50" />
+                      <h3 className="text-xl font-bold mb-2">Referral Program</h3>
+                      <p className="text-sm opacity-90 mb-6">Earn 20% commission for every client that books a Jambo Xpress transfer through your link.</p>
+                      <Button className="w-full bg-white text-[#ff7e29] font-bold hover:bg-white/90 rounded-xl">Get Referral Link</Button>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-none shadow-sm rounded-2xl">
+                    <CardHeader><CardTitle className="text-lg font-bold">Schedule Stream</CardTitle></CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Date</Label>
+                          <Input type="date" className="h-12 rounded-xl" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Time</Label>
+                          <Input type="time" className="h-12 rounded-xl" />
+                        </div>
                       </div>
-                      <TrendingUp className="w-8 h-8 text-green-500" />
+                      <Button className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 h-12 font-bold rounded-xl">Schedule New Event</Button>
+                    </CardContent>
+                  </Card>
+                </div>
+              </motion.div>
+            )}
+
+            {activeTab === "payouts" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div>
+                    <h1 className="text-3xl font-bold">Payouts</h1>
+                    <p className="text-gray-500">Track your earnings and withdrawals</p>
+                  </div>
+                  <Button className="bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl">
+                    <Wallet className="w-4 h-4 mr-2" /> Request Payout
+                  </Button>
+                </div>
+
+                <div className="grid md:grid-cols-3 gap-6">
+                  <Card className="border-none shadow-sm rounded-2xl bg-gradient-to-br from-green-500 to-green-600 text-white">
+                    <CardContent className="p-6">
+                      <p className="text-sm opacity-80 mb-2">Available for Payout</p>
+                      <p className="text-3xl font-black">KES {earnings.pending.toLocaleString()}</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-none shadow-sm rounded-2xl">
+                    <CardContent className="p-6">
+                      <p className="text-sm text-gray-500 mb-2">Last Payout</p>
+                      <p className="text-3xl font-black text-gray-900">KES {earnings.lastPayout.toLocaleString()}</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-none shadow-sm rounded-2xl">
+                    <CardContent className="p-6">
+                      <p className="text-sm text-gray-500 mb-2">Total All-Time</p>
+                      <p className="text-3xl font-black text-gray-900">KES {earnings.total.toLocaleString()}</p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <Card className="border-none shadow-sm rounded-2xl">
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle className="text-lg font-bold">Payout History</CardTitle>
+                    <Button variant="outline" className="rounded-xl font-bold">
+                      <Download className="w-4 h-4 mr-2" /> Export
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b border-gray-100">
+                            <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">ID</th>
+                            <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Date</th>
+                            <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Amount</th>
+                            <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Method</th>
+                            <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-50">
+                          {payoutHistory.map((payout, i) => (
+                            <tr key={i} className="hover:bg-gray-50 transition-colors">
+                              <td className="px-6 py-4 font-bold text-gray-500">{payout.id}</td>
+                              <td className="px-6 py-4 font-bold text-gray-700">{payout.date}</td>
+                              <td className="px-6 py-4 font-black text-gray-900">KES {payout.amount.toLocaleString()}</td>
+                              <td className="px-6 py-4 font-bold text-gray-700">{payout.method}</td>
+                              <td className="px-6 py-4">
+                                <Badge className="bg-green-50 text-green-600 border-none font-bold">{payout.status}</Badge>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                    <Button variant="outline" className="w-full h-10 border-dashed">View Detailed Analytics</Button>
                   </CardContent>
                 </Card>
-              </div>
-            </main>
+              </motion.div>
+            )}
 
-            <aside className="w-full lg:w-80 space-y-8">
-              <Card className="border-none shadow-sm bg-[#ff7e29] text-white overflow-hidden relative">
-                <CardContent className="p-8 relative z-10">
-                  <BarChart3 className="w-12 h-12 mb-4 opacity-50" />
-                  <h3 className="text-xl font-bold mb-2">Referral Program</h3>
-                  <p className="text-sm opacity-90 mb-6">Earn 20% commission for every client that books a Jambo Xpress transfer through your link.</p>
-                  <Button className="w-full bg-white text-[#ff7e29] font-bold hover:bg-white/90">Get Referral Link</Button>
-                </CardContent>
-              </Card>
+            {activeTab === "experiences" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div>
+                    <h1 className="text-3xl font-bold">Experience Payouts</h1>
+                    <p className="text-gray-500">Track earnings from your hosted experiences</p>
+                  </div>
+                </div>
 
-              <Card className="border-none shadow-sm">
-                <CardHeader><CardTitle className="text-lg">Recent Payouts</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  {[
-                    { date: "Dec 10, 2025", amount: 450, status: "Sent" },
-                    { date: "Nov 10, 2025", amount: 380, status: "Sent" },
-                  ].map((payout, i) => (
-                    <div key={i} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
-                      <div className="text-xs">
-                        <p className="font-bold">${payout.amount}</p>
-                        <p className="text-gray-500">{payout.date}</p>
-                      </div>
-                      <Badge variant="outline" className="text-[10px] text-green-600 bg-green-50">{payout.status}</Badge>
+                <Card className="border-none shadow-sm rounded-2xl">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-bold">Experience Payout Tracker</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b border-gray-100 bg-gray-50/50">
+                            <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Experience</th>
+                            <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Bookings</th>
+                            <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Revenue</th>
+                            <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Commission (20%)</th>
+                            <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Your Payout</th>
+                            <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-50">
+                          {experiencePayouts.map((exp, i) => (
+                            <tr key={i} className="hover:bg-gray-50 transition-colors">
+                              <td className="px-6 py-4 font-bold text-gray-900">{exp.experience}</td>
+                              <td className="px-6 py-4 font-bold text-gray-700">{exp.bookings}</td>
+                              <td className="px-6 py-4 font-bold text-gray-700">KES {exp.revenue.toLocaleString()}</td>
+                              <td className="px-6 py-4 font-bold text-red-500">-KES {exp.commission.toLocaleString()}</td>
+                              <td className="px-6 py-4 font-black text-green-600">KES {exp.netPayout.toLocaleString()}</td>
+                              <td className="px-6 py-4">
+                                <Badge className={`${exp.status === 'Paid' ? 'bg-green-50 text-green-600' : 'bg-orange-50 text-orange-600'} border-none font-bold`}>
+                                  {exp.status}
+                                </Badge>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-2 border-green-200 bg-green-50/30 rounded-2xl">
+                  <CardContent className="p-6 flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-6 h-6 text-green-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-lg text-green-800 mb-1">Payout Schedule</h3>
+                      <p className="text-sm text-green-700">Experience payouts are processed every 15th and 30th of the month. Minimum payout threshold is KES 5,000.</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
+            {activeTab === "content" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div>
+                    <h1 className="text-3xl font-bold">My Content</h1>
+                    <p className="text-gray-500">Manage your videos and live streams</p>
+                  </div>
+                  <div className="flex gap-3">
+                    <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold">
+                      <Upload className="w-4 h-4 mr-2" /> Upload Video
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {activities.map((item, i) => (
+                    <Card key={i} className="border-none shadow-sm rounded-2xl overflow-hidden">
+                      <div className="aspect-video bg-gray-100 flex items-center justify-center">
+                        {item.type === 'live' ? <Radio className="w-12 h-12 text-red-400" /> : <Play className="w-12 h-12 text-gray-400" />}
+                      </div>
+                      <CardContent className="p-4">
+                        <h3 className="font-bold text-gray-900 mb-1">{item.title}</h3>
+                        <p className="text-xs text-gray-500 mb-3">
+                          {item.type === 'live' ? `${item.viewers} viewers` : `${item.views} views`}
+                        </p>
+                        <div className="flex items-center justify-between">
+                          <p className="font-black text-[#ff7e29]">KES {item.earnings.toLocaleString()}</p>
+                          <Badge className={`${item.status === 'Active' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'} border-none font-bold text-[10px]`}>
+                            {item.status}
+                          </Badge>
+                        </div>
+                      </CardContent>
+                    </Card>
                   ))}
-                </CardContent>
-              </Card>
-            </aside>
-          </div>
+                </div>
+              </motion.div>
+            )}
+
+            {activeTab === "referrals" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                <div>
+                  <h1 className="text-3xl font-bold">Referral Program</h1>
+                  <p className="text-gray-500">Earn money by referring clients</p>
+                </div>
+                <Card className="border-none shadow-sm rounded-2xl">
+                  <CardContent className="p-8 text-center">
+                    <Share2 className="w-16 h-16 mx-auto mb-4 text-[#ff7e29]" />
+                    <h3 className="text-2xl font-bold mb-2">Share Your Link</h3>
+                    <p className="text-gray-500 mb-6">Earn 20% commission on every booking made through your referral link.</p>
+                    <div className="bg-gray-100 rounded-xl p-4 inline-block mb-6">
+                      <p className="text-sm font-bold text-gray-600">jamboxpress.com/ref/HOST2025</p>
+                    </div>
+                    <div className="flex gap-3 justify-center">
+                      <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
+                        Copy Link
+                      </Button>
+                      <Button variant="outline" className="font-bold rounded-xl border-[#ff7e29] text-[#ff7e29]">
+                        Share via WhatsApp
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+          </main>
         </div>
       </div>
     </div>

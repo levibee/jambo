@@ -1,0 +1,404 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { motion, AnimatePresence } from "framer-motion"
+import { Navbar } from "@/components/layout/Navbar"
+import { Footer } from "@/components/layout/Footer"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Badge } from "@/components/ui/badge"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { 
+  Plane, 
+  Building2, 
+  MapPin, 
+  Clock, 
+  Users, 
+  Car, 
+  ChevronRight, 
+  Calculator,
+  Shield,
+  Star,
+  CheckCircle2,
+  Calendar,
+  CreditCard,
+  Smartphone,
+  ArrowRight,
+  Navigation,
+  Briefcase,
+  Sparkles
+} from "lucide-react"
+import { Link } from "wouter"
+
+const vehicleTypes = [
+  { id: "sedan", name: "Sedan", capacity: 3, image: "", priceMultiplier: 1.0, description: "Comfortable for 1-3 passengers" },
+  { id: "suv", name: "SUV", capacity: 5, image: "", priceMultiplier: 1.3, description: "Spacious for families" },
+  { id: "van", name: "Van", capacity: 7, image: "", priceMultiplier: 1.6, description: "Perfect for groups" },
+  { id: "safari-cruiser", name: "Safari Cruiser", capacity: 6, image: "", priceMultiplier: 2.0, description: "4x4 for adventure" }
+]
+
+const popularRoutes = [
+  { from: "JKIA Airport", to: "Nairobi CBD", distance: 18, basePrice: 2500 },
+  { from: "JKIA Airport", to: "Westlands", distance: 22, basePrice: 3000 },
+  { from: "JKIA Airport", to: "Karen", distance: 25, basePrice: 3200 },
+  { from: "Wilson Airport", to: "Nairobi CBD", distance: 8, basePrice: 1500 },
+  { from: "Nairobi", to: "Nakuru", distance: 160, basePrice: 12000 },
+  { from: "Nairobi", to: "Mombasa", distance: 480, basePrice: 35000 }
+]
+
+export default function TransfersPage() {
+  const [transferType, setTransferType] = useState("airport")
+  const [pickup, setPickup] = useState("")
+  const [dropoff, setDropoff] = useState("")
+  const [date, setDate] = useState("")
+  const [time, setTime] = useState("")
+  const [passengers, setPassengers] = useState(1)
+  const [selectedVehicle, setSelectedVehicle] = useState("sedan")
+  const [estimatedPrice, setEstimatedPrice] = useState(0)
+  const [distance, setDistance] = useState(0)
+
+  const baseFare = 500
+  const pricePerKm = 80
+
+  useEffect(() => {
+    const route = popularRoutes.find(r => 
+      (r.from.toLowerCase().includes(pickup.toLowerCase()) || pickup.toLowerCase().includes(r.from.toLowerCase())) &&
+      (r.to.toLowerCase().includes(dropoff.toLowerCase()) || dropoff.toLowerCase().includes(r.to.toLowerCase()))
+    )
+    
+    if (route) {
+      setDistance(route.distance)
+      const vehicle = vehicleTypes.find(v => v.id === selectedVehicle)
+      const multiplier = vehicle?.priceMultiplier || 1
+      setEstimatedPrice(Math.round((baseFare + (route.distance * pricePerKm)) * multiplier))
+    } else if (pickup && dropoff) {
+      const estimatedDist = Math.floor(Math.random() * 30) + 10
+      setDistance(estimatedDist)
+      const vehicle = vehicleTypes.find(v => v.id === selectedVehicle)
+      const multiplier = vehicle?.priceMultiplier || 1
+      setEstimatedPrice(Math.round((baseFare + (estimatedDist * pricePerKm)) * multiplier))
+    }
+  }, [pickup, dropoff, selectedVehicle])
+
+  return (
+    <div className="min-h-screen bg-white">
+      <Navbar />
+      
+      <section className="relative pt-32 pb-20 px-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 overflow-hidden">
+        <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
+        <div className="absolute top-20 right-20 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl" />
+        <div className="absolute bottom-10 left-10 w-64 h-64 bg-orange-600/10 rounded-full blur-2xl" />
+        
+        <div className="max-w-7xl mx-auto relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="text-center mb-12"
+          >
+            <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/30 font-bold mb-6 px-4 py-2">
+              <Sparkles className="w-4 h-4 mr-2" /> Premium Transfer Service
+            </Badge>
+            <h1 className="text-5xl md:text-7xl mb-6">
+              <span className="font-heading font-black text-white">JAMBO</span>
+              <span className="font-heading font-thin italic text-orange-500 ml-4">TRANSFERS</span>
+            </h1>
+            <p className="text-xl text-gray-300 max-w-2xl mx-auto font-medium">
+              Reliable airport pickups, city transfers, and intercity travel across Kenya with professional drivers
+            </p>
+          </motion.div>
+
+          <div className="grid lg:grid-cols-3 gap-8">
+            <motion.div
+              initial={{ opacity: 0, x: -30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="lg:col-span-2"
+            >
+              <Card className="border-none shadow-2xl rounded-[2rem] bg-white/95 backdrop-blur-xl overflow-hidden">
+                <CardHeader className="p-8 pb-4 border-b border-gray-100">
+                  <Tabs defaultValue="airport" onValueChange={setTransferType}>
+                    <TabsList className="bg-gray-100 p-1 rounded-2xl w-full grid grid-cols-4">
+                      <TabsTrigger value="airport" className="rounded-xl font-bold text-xs uppercase tracking-widest data-[state=active]:bg-orange-500 data-[state=active]:text-white">
+                        <Plane className="w-4 h-4 mr-2" /> Airport
+                      </TabsTrigger>
+                      <TabsTrigger value="city" className="rounded-xl font-bold text-xs uppercase tracking-widest data-[state=active]:bg-orange-500 data-[state=active]:text-white">
+                        <Building2 className="w-4 h-4 mr-2" /> City
+                      </TabsTrigger>
+                      <TabsTrigger value="intercity" className="rounded-xl font-bold text-xs uppercase tracking-widest data-[state=active]:bg-orange-500 data-[state=active]:text-white">
+                        <Navigation className="w-4 h-4 mr-2" /> Intercity
+                      </TabsTrigger>
+                      <TabsTrigger value="corporate" className="rounded-xl font-bold text-xs uppercase tracking-widest data-[state=active]:bg-orange-500 data-[state=active]:text-white">
+                        <Briefcase className="w-4 h-4 mr-2" /> Corporate
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                </CardHeader>
+                <CardContent className="p-8 space-y-6">
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black text-gray-400 uppercase tracking-widest">Pickup Location</Label>
+                      <div className="relative">
+                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-green-500" />
+                        <Input 
+                          placeholder="e.g., JKIA Airport" 
+                          className="pl-12 h-14 rounded-xl border-gray-200 font-bold"
+                          value={pickup}
+                          onChange={(e) => setPickup(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black text-gray-400 uppercase tracking-widest">Drop-off Location</Label>
+                      <div className="relative">
+                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-red-500" />
+                        <Input 
+                          placeholder="e.g., Westlands, Nairobi" 
+                          className="pl-12 h-14 rounded-xl border-gray-200 font-bold"
+                          value={dropoff}
+                          onChange={(e) => setDropoff(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid md:grid-cols-3 gap-6">
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black text-gray-400 uppercase tracking-widest">Date</Label>
+                      <div className="relative">
+                        <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <Input 
+                          type="date" 
+                          className="pl-12 h-14 rounded-xl border-gray-200 font-bold"
+                          value={date}
+                          onChange={(e) => setDate(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black text-gray-400 uppercase tracking-widest">Time</Label>
+                      <div className="relative">
+                        <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <Input 
+                          type="time" 
+                          className="pl-12 h-14 rounded-xl border-gray-200 font-bold"
+                          value={time}
+                          onChange={(e) => setTime(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black text-gray-400 uppercase tracking-widest">Passengers</Label>
+                      <div className="relative">
+                        <Users className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <Input 
+                          type="number" 
+                          min="1" 
+                          max="10"
+                          className="pl-12 h-14 rounded-xl border-gray-200 font-bold"
+                          value={passengers}
+                          onChange={(e) => setPassengers(parseInt(e.target.value))}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <Label className="text-xs font-black text-gray-400 uppercase tracking-widest">Select Vehicle</Label>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      {vehicleTypes.map((vehicle) => (
+                        <motion.div
+                          key={vehicle.id}
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => setSelectedVehicle(vehicle.id)}
+                          className={`cursor-pointer p-4 rounded-2xl border-2 transition-all ${
+                            selectedVehicle === vehicle.id
+                              ? "border-orange-500 bg-orange-50"
+                              : "border-gray-100 bg-gray-50 hover:border-gray-200"
+                          }`}
+                        >
+                          <div className="h-16 bg-gray-200 rounded-xl mb-3 flex items-center justify-center">
+                            <Car className={`w-8 h-8 ${selectedVehicle === vehicle.id ? 'text-orange-500' : 'text-gray-400'}`} />
+                          </div>
+                          <h4 className="font-black text-gray-900 text-sm">{vehicle.name}</h4>
+                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+                            Up to {vehicle.capacity} guests
+                          </p>
+                        </motion.div>
+                      ))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, x: 30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6, delay: 0.4 }}
+            >
+              <Card className="border-none shadow-2xl rounded-[2rem] bg-white/95 backdrop-blur-xl overflow-hidden sticky top-28">
+                <CardHeader className="p-6 pb-4 bg-gradient-to-r from-orange-500 to-orange-600">
+                  <div className="flex items-center gap-3">
+                    <Calculator className="w-6 h-6 text-white" />
+                    <CardTitle className="text-white font-black">Fare Estimate</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-6 space-y-6">
+                  <AnimatePresence mode="wait">
+                    {estimatedPrice > 0 ? (
+                      <motion.div
+                        key="price"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        className="text-center py-6"
+                      >
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Estimated Fare</p>
+                        <p className="text-5xl font-black text-gray-900">
+                          KES {estimatedPrice.toLocaleString()}
+                        </p>
+                        <p className="text-sm text-gray-500 font-bold mt-2">
+                          {distance} km • {vehicleTypes.find(v => v.id === selectedVehicle)?.name}
+                        </p>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="empty"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="text-center py-6"
+                      >
+                        <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4">
+                          <Calculator className="w-8 h-8 text-gray-300" />
+                        </div>
+                        <p className="text-sm text-gray-400 font-bold">
+                          Enter pickup & drop-off to see fare
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <div className="space-y-3 pt-4 border-t border-gray-100">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500 font-bold">Base Fare</span>
+                      <span className="font-black text-gray-900">KES {baseFare}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500 font-bold">Rate per KM</span>
+                      <span className="font-black text-gray-900">KES {pricePerKm}/km</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500 font-bold">Vehicle Surcharge</span>
+                      <span className="font-black text-gray-900">
+                        {((vehicleTypes.find(v => v.id === selectedVehicle)?.priceMultiplier || 1) - 1) * 100}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <Button className="w-full h-14 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-lg">
+                    Book Now <ArrowRight className="w-5 h-5 ml-2" />
+                  </Button>
+
+                  <div className="flex items-center justify-center gap-6 pt-4">
+                    <div className="flex items-center gap-2 text-gray-400">
+                      <CreditCard className="w-4 h-4" />
+                      <span className="text-xs font-bold">Card</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-green-600">
+                      <Smartphone className="w-4 h-4" />
+                      <span className="text-xs font-bold">M-Pesa</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      <section className="py-20 px-6 bg-white">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-4xl font-black text-gray-900 mb-4">Popular Routes</h2>
+            <p className="text-gray-500 font-medium max-w-xl mx-auto">
+              Quick booking for frequently traveled routes across Kenya
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {popularRoutes.map((route, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+              >
+                <Card className="border-none shadow-sm rounded-3xl bg-white hover:shadow-lg transition-all cursor-pointer group overflow-hidden">
+                  <CardContent className="p-6">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center">
+                        <Navigation className="w-6 h-6 text-orange-500" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="font-black text-gray-900">{route.from}</span>
+                          <ArrowRight className="w-4 h-4 text-gray-300" />
+                          <span className="font-black text-gray-900">{route.to}</span>
+                        </div>
+                        <p className="text-xs text-gray-400 font-bold">{route.distance} km</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-4 border-t border-gray-50">
+                      <p className="text-2xl font-black text-orange-600">
+                        KES {route.basePrice.toLocaleString()}
+                      </p>
+                      <Button variant="ghost" className="rounded-xl font-black text-xs uppercase tracking-widest group-hover:text-orange-600">
+                        Book <ChevronRight className="w-4 h-4 ml-1" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="py-20 px-6 bg-gray-50">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid md:grid-cols-4 gap-8">
+            {[
+              { icon: Shield, title: "Verified Drivers", description: "Background-checked & licensed professionals" },
+              { icon: Clock, title: "24/7 Service", description: "Available round the clock for your convenience" },
+              { icon: Star, title: "Top Rated", description: "4.9★ average rating from satisfied customers" },
+              { icon: CheckCircle2, title: "Instant Booking", description: "Confirm your ride in under 60 seconds" }
+            ].map((feature, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="text-center"
+              >
+                <div className="w-16 h-16 rounded-2xl bg-orange-100 flex items-center justify-center mx-auto mb-4">
+                  <feature.icon className="w-8 h-8 text-orange-600" />
+                </div>
+                <h3 className="font-black text-gray-900 mb-2">{feature.title}</h3>
+                <p className="text-sm text-gray-500 font-medium">{feature.description}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  )
+}

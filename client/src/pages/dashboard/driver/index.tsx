@@ -8,8 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Textarea } from "@/components/ui/textarea"
+import { Switch } from "@/components/ui/switch"
 import {
   Car,
   DollarSign,
@@ -27,24 +26,51 @@ import {
   Radio,
   PlayCircle,
   MapPin,
-  Plus
+  Plus,
+  Shield,
+  CreditCard,
+  BadgeCheck,
+  Camera,
+  AlertTriangle,
+  Calendar,
+  ChevronRight,
+  Power,
+  Zap
 } from "lucide-react"
 
 export default function DriverDashboard() {
   const [activeTab, setActiveTab] = useState("overview")
   const [whatsappNumber, setWhatsappNumber] = useState("+254712345678")
   const [isEditingWhatsApp, setIsEditingWhatsApp] = useState(false)
+  const [isOnline, setIsOnline] = useState(true)
+  const [acceptingRides, setAcceptingRides] = useState(true)
 
   const earningsData = {
     monthEarnings: 87500,
     tripsThisMonth: 58,
     averageRating: 4.8,
     experienceEarnings: 12000,
+    pendingPayout: 15200
   }
 
   const recentTransfers = [
     { id: "#TRF-1001", route: "JKIA → Westlands", date: "Dec 16", fare: 2500, status: "Completed" },
     { id: "#TRF-1002", route: "Karen → Airport", date: "Dec 16", fare: 3200, status: "In Progress" },
+    { id: "#TRF-1003", route: "Mombasa Rd → CBD", date: "Dec 15", fare: 1800, status: "Completed" },
+  ]
+
+  const documents = [
+    { name: "National ID", status: "Valid", expiry: null, icon: CreditCard },
+    { name: "Driver License", status: "Valid", expiry: "Jun 2026", icon: Car },
+    { name: "PSV Badge", status: "Valid", expiry: "Aug 2026", icon: BadgeCheck },
+    { name: "Good Conduct", status: "Valid", expiry: "Dec 2026", icon: Shield },
+    { name: "Insurance", status: "Expiring Soon", expiry: "Feb 2026", icon: FileText },
+    { name: "Profile Photo", status: "Valid", expiry: null, icon: Camera }
+  ]
+
+  const upcomingBookings = [
+    { id: "BK-001", client: "Sarah M.", pickup: "JKIA Terminal 1", dropoff: "Sarova Stanley", time: "Today, 2:30 PM", fare: 3500 },
+    { id: "BK-002", client: "John K.", pickup: "Karen Shopping", dropoff: "Village Market", time: "Today, 5:00 PM", fare: 2200 }
   ]
 
   return (
@@ -52,12 +78,43 @@ export default function DriverDashboard() {
       <Navbar />
       <div className="pt-32 pb-16 px-6">
         <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
-          {/* Sidebar */}
           <aside className="w-full lg:w-64 space-y-2">
+            <Card className="border-none shadow-sm mb-6 overflow-hidden">
+              <CardContent className="p-0">
+                <div className={`p-6 ${isOnline ? 'bg-gradient-to-br from-green-500 to-green-600' : 'bg-gradient-to-br from-gray-500 to-gray-600'} text-white transition-colors`}>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-3 h-3 rounded-full ${isOnline ? 'bg-green-300 animate-pulse' : 'bg-gray-400'}`} />
+                      <span className="font-bold text-sm">{isOnline ? "Online" : "Offline"}</span>
+                    </div>
+                    <Switch 
+                      checked={isOnline} 
+                      onCheckedChange={setIsOnline}
+                      className="data-[state=checked]:bg-white/20"
+                    />
+                  </div>
+                  <div className="flex items-center gap-3 mt-4 pt-4 border-t border-white/20">
+                    <Zap className="w-5 h-5" />
+                    <div className="flex-1">
+                      <p className="text-xs opacity-80">Accepting Rides</p>
+                      <p className="font-bold text-sm">{acceptingRides ? "Yes" : "No"}</p>
+                    </div>
+                    <Switch 
+                      checked={acceptingRides} 
+                      onCheckedChange={setAcceptingRides}
+                      disabled={!isOnline}
+                      className="data-[state=checked]:bg-white/20"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             {[
               { id: "overview", label: "Overview", icon: TrendingUp },
               { id: "transfers", label: "My Transfers", icon: Car },
               { id: "experiences", label: "My Experiences", icon: Video },
+              { id: "documents", label: "Documents", icon: FileText },
               { id: "earnings", label: "Earnings", icon: DollarSign },
               { id: "referrals", label: "Referrals", icon: Share2 },
             ].map((tab) => (
@@ -74,7 +131,6 @@ export default function DriverDashboard() {
             ))}
           </aside>
 
-          {/* Main Content */}
           <main className="flex-1 space-y-8">
             {activeTab === "overview" && (
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
@@ -87,36 +143,127 @@ export default function DriverDashboard() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <Card className="border-none shadow-sm">
+                  <Card className="border-none shadow-sm rounded-2xl">
                     <CardContent className="p-6">
-                      <p className="text-sm text-gray-500 mb-1">Monthly Earnings</p>
-                      <p className="text-2xl font-bold text-[#ff7e29]">KES {earningsData.monthEarnings.toLocaleString()}</p>
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center">
+                          <DollarSign className="w-5 h-5 text-[#ff7e29]" />
+                        </div>
+                        <p className="text-sm text-gray-500">Monthly Earnings</p>
+                      </div>
+                      <p className="text-2xl font-black text-[#ff7e29]">KES {earningsData.monthEarnings.toLocaleString()}</p>
                     </CardContent>
                   </Card>
-                  <Card className="border-none shadow-sm">
+                  <Card className="border-none shadow-sm rounded-2xl">
                     <CardContent className="p-6">
-                      <p className="text-sm text-gray-500 mb-1">Average Rating</p>
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-10 h-10 rounded-xl bg-yellow-50 flex items-center justify-center">
+                          <Star className="w-5 h-5 text-yellow-500" />
+                        </div>
+                        <p className="text-sm text-gray-500">Average Rating</p>
+                      </div>
                       <div className="flex items-center gap-2">
-                        <p className="text-2xl font-bold text-yellow-500">{earningsData.averageRating}</p>
+                        <p className="text-2xl font-black text-yellow-500">{earningsData.averageRating}</p>
                         <Star className="w-5 h-5 fill-yellow-500 text-yellow-500" />
                       </div>
                     </CardContent>
                   </Card>
-                  <Card className="border-none shadow-sm">
+                  <Card className="border-none shadow-sm rounded-2xl">
                     <CardContent className="p-6">
-                      <p className="text-sm text-gray-500 mb-1">Trips Completed</p>
-                      <p className="text-2xl font-bold">{earningsData.tripsThisMonth}</p>
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+                          <Car className="w-5 h-5 text-blue-600" />
+                        </div>
+                        <p className="text-sm text-gray-500">Trips Completed</p>
+                      </div>
+                      <p className="text-2xl font-black">{earningsData.tripsThisMonth}</p>
                     </CardContent>
                   </Card>
-                  <Card className="border-none shadow-sm">
+                  <Card className="border-none shadow-sm rounded-2xl">
                     <CardContent className="p-6">
-                      <p className="text-sm text-gray-500 mb-1">Experience Income</p>
-                      <p className="text-2xl font-bold text-purple-600">KES {earningsData.experienceEarnings.toLocaleString()}</p>
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
+                          <TrendingUp className="w-5 h-5 text-green-600" />
+                        </div>
+                        <p className="text-sm text-gray-500">Pending Payout</p>
+                      </div>
+                      <p className="text-2xl font-black text-green-600">KES {earningsData.pendingPayout.toLocaleString()}</p>
                     </CardContent>
                   </Card>
                 </div>
 
-                <Card className="border-2 border-green-200 bg-green-50/30">
+                <div className="grid lg:grid-cols-3 gap-6">
+                  <Card className="lg:col-span-2 border-none shadow-sm rounded-2xl">
+                    <CardHeader className="pb-4">
+                      <div className="flex justify-between items-center">
+                        <CardTitle className="text-lg font-bold">Upcoming Bookings</CardTitle>
+                        <Button variant="ghost" size="sm" className="text-[#ff7e29] font-bold">View All</Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                      <div className="divide-y divide-gray-100">
+                        {upcomingBookings.map((booking) => (
+                          <div key={booking.id} className="p-4 hover:bg-gray-50/50 transition-colors">
+                            <div className="flex items-start justify-between mb-3">
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center font-bold text-[#ff7e29] text-sm">
+                                  {booking.client.split(' ')[0][0]}{booking.client.split(' ')[1][0]}
+                                </div>
+                                <div>
+                                  <p className="font-bold text-gray-900">{booking.client}</p>
+                                  <p className="text-xs text-gray-500">{booking.time}</p>
+                                </div>
+                              </div>
+                              <p className="font-black text-[#ff7e29]">KES {booking.fare.toLocaleString()}</p>
+                            </div>
+                            <div className="pl-13 space-y-1">
+                              <div className="flex items-center gap-2 text-sm">
+                                <div className="w-2 h-2 rounded-full bg-green-500" />
+                                <span className="text-gray-600">{booking.pickup}</span>
+                              </div>
+                              <div className="flex items-center gap-2 text-sm">
+                                <div className="w-2 h-2 rounded-full bg-red-500" />
+                                <span className="text-gray-600">{booking.dropoff}</span>
+                              </div>
+                            </div>
+                            <div className="flex gap-2 mt-4">
+                              <Button size="sm" className="flex-1 bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
+                                Accept
+                              </Button>
+                              <Button size="sm" variant="outline" className="flex-1 font-bold rounded-xl">
+                                Details
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-none shadow-sm rounded-2xl">
+                    <CardHeader className="pb-4">
+                      <CardTitle className="text-lg font-bold">Document Status</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {documents.slice(0, 4).map((doc, i) => (
+                        <div key={i} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                          <div className="flex items-center gap-3">
+                            <doc.icon className="w-4 h-4 text-gray-400" />
+                            <span className="text-sm font-medium text-gray-700">{doc.name}</span>
+                          </div>
+                          <Badge className={`${doc.status === 'Valid' ? 'bg-green-50 text-green-600' : 'bg-yellow-50 text-yellow-600'} border-none text-[10px] font-bold`}>
+                            {doc.status}
+                          </Badge>
+                        </div>
+                      ))}
+                      <Button variant="ghost" className="w-full text-[#ff7e29] font-bold" onClick={() => setActiveTab("documents")}>
+                        View All Documents <ChevronRight className="w-4 h-4 ml-1" />
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <Card className="border-2 border-green-200 bg-green-50/30 rounded-2xl">
                   <CardContent className="p-6 flex flex-col md:flex-row items-center justify-between gap-6">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
@@ -128,51 +275,222 @@ export default function DriverDashboard() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 w-full md:w-auto">
-                      <Input value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} disabled={!isEditingWhatsApp} className="bg-white" />
-                      <Button onClick={() => setIsEditingWhatsApp(!isEditingWhatsApp)} variant={isEditingWhatsApp ? "default" : "outline"} className={isEditingWhatsApp ? "" : "border-green-600 text-green-600"}>
+                      <Input value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} disabled={!isEditingWhatsApp} className="bg-white rounded-xl" />
+                      <Button onClick={() => setIsEditingWhatsApp(!isEditingWhatsApp)} variant={isEditingWhatsApp ? "default" : "outline"} className={`rounded-xl ${isEditingWhatsApp ? "bg-green-600" : "border-green-600 text-green-600"}`}>
                         {isEditingWhatsApp ? "Save" : "Update"}
                       </Button>
                     </div>
                   </CardContent>
                 </Card>
 
-                <div className="grid lg:grid-cols-2 gap-8">
-                  <Card className="border-none shadow-sm">
-                    <CardHeader><CardTitle className="text-lg">Recent Transfers</CardTitle></CardHeader>
-                    <CardContent className="p-0">
-                      <div className="divide-y divide-gray-100">
-                        {recentTransfers.map((trf) => (
-                          <div key={trf.id} className="p-4 flex items-center justify-between hover:bg-gray-50">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 bg-orange-50 rounded-lg"><Car className="w-4 h-4 text-[#ff7e29]" /></div>
-                              <div>
-                                <p className="text-sm font-bold">{trf.route}</p>
-                                <p className="text-xs text-gray-500">{trf.date}</p>
-                              </div>
+                <Card className="border-none shadow-sm bg-gradient-to-br from-[#ff7e29] to-[#ff9548] text-white rounded-2xl overflow-hidden">
+                  <CardContent className="p-8 flex flex-col justify-between h-full">
+                    <div>
+                      <h3 className="text-2xl font-bold mb-2">Grow Your Earnings</h3>
+                      <p className="opacity-90 text-sm mb-6">Start a virtual tour or record a city highlight video during your trips to earn extra income.</p>
+                    </div>
+                    <div className="flex gap-3">
+                      <Button className="flex-1 bg-white text-[#ff7e29] font-bold hover:bg-white/90 rounded-xl h-12"><Radio className="w-4 h-4 mr-2" />Go Live</Button>
+                      <Button className="flex-1 bg-black/20 text-white font-bold hover:bg-black/30 rounded-xl h-12"><Upload className="w-4 h-4 mr-2" />Upload</Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
+            {activeTab === "documents" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div>
+                    <h1 className="text-3xl font-bold">My Documents</h1>
+                    <p className="text-gray-500">Manage your verification documents</p>
+                  </div>
+                  <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
+                    <Upload className="w-4 h-4 mr-2" /> Upload Document
+                  </Button>
+                </div>
+
+                <Card className="border-none shadow-sm rounded-2xl">
+                  <CardContent className="p-6 space-y-4">
+                    {documents.map((doc, i) => (
+                      <div key={i} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-sm">
+                            <doc.icon className="w-6 h-6 text-gray-500" />
+                          </div>
+                          <div>
+                            <p className="font-bold text-gray-900">{doc.name}</p>
+                            {doc.expiry && (
+                              <p className="text-xs text-gray-500">Expires: {doc.expiry}</p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <Badge className={`${doc.status === 'Valid' ? 'bg-green-50 text-green-600' : 'bg-yellow-50 text-yellow-600'} border-none font-bold`}>
+                            {doc.status}
+                          </Badge>
+                          <Button variant="ghost" size="sm" className="text-[#ff7e29] font-bold rounded-xl">
+                            Update
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+
+                <Card className="border-2 border-yellow-200 bg-yellow-50/30 rounded-2xl">
+                  <CardContent className="p-6 flex items-start gap-4">
+                    <AlertTriangle className="w-6 h-6 text-yellow-600 shrink-0 mt-1" />
+                    <div>
+                      <h3 className="font-bold text-lg text-yellow-800">Document Expiring Soon</h3>
+                      <p className="text-sm text-yellow-700">Your Insurance document expires in February 2026. Please upload a renewed copy to avoid service interruption.</p>
+                      <Button className="mt-4 bg-yellow-600 hover:bg-yellow-700 text-white font-bold rounded-xl">
+                        <Upload className="w-4 h-4 mr-2" /> Update Insurance
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
+            {activeTab === "transfers" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                <div>
+                  <h1 className="text-3xl font-bold">My Transfers</h1>
+                  <p className="text-gray-500">View and manage your transfer bookings</p>
+                </div>
+
+                <Card className="border-none shadow-sm rounded-2xl">
+                  <CardContent className="p-0">
+                    <div className="divide-y divide-gray-100">
+                      {recentTransfers.map((trf) => (
+                        <div key={trf.id} className="p-6 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                          <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 bg-orange-50 rounded-xl flex items-center justify-center">
+                              <Car className="w-6 h-6 text-[#ff7e29]" />
                             </div>
-                            <div className="text-right">
-                              <p className="text-sm font-bold">KES {trf.fare}</p>
-                              <Badge variant="outline" className="text-[10px] uppercase">{trf.status}</Badge>
+                            <div>
+                              <p className="font-bold text-gray-900">{trf.route}</p>
+                              <p className="text-sm text-gray-500">{trf.id} • {trf.date}</p>
                             </div>
                           </div>
-                        ))}
-                      </div>
+                          <div className="text-right">
+                            <p className="font-black text-lg text-[#ff7e29]">KES {trf.fare.toLocaleString()}</p>
+                            <Badge className={`${trf.status === 'Completed' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'} border-none font-bold text-[10px]`}>
+                              {trf.status}
+                            </Badge>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
+            {activeTab === "earnings" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                <div>
+                  <h1 className="text-3xl font-bold">Earnings</h1>
+                  <p className="text-gray-500">Track your income and payouts</p>
+                </div>
+
+                <div className="grid md:grid-cols-3 gap-6">
+                  <Card className="border-none shadow-sm rounded-2xl bg-gradient-to-br from-[#ff7e29] to-[#ff9548] text-white">
+                    <CardContent className="p-6">
+                      <p className="text-sm opacity-80 mb-2">Total Earnings (This Month)</p>
+                      <p className="text-3xl font-black">KES {earningsData.monthEarnings.toLocaleString()}</p>
                     </CardContent>
                   </Card>
-
-                  <Card className="border-none shadow-sm bg-gradient-to-br from-[#ff7e29] to-[#ff9548] text-white">
-                    <CardContent className="p-8 flex flex-col justify-between h-full">
-                      <div>
-                        <h3 className="text-2xl font-bold mb-2">Grow Your Earnings</h3>
-                        <p className="opacity-90 text-sm mb-6">Start a virtual tour or record a city highlight video during your trips to earn extra income.</p>
-                      </div>
-                      <div className="flex gap-3">
-                        <Button className="flex-1 bg-white text-[#ff7e29] font-bold hover:bg-white/90"><Radio className="w-4 h-4 mr-2" />Go Live</Button>
-                        <Button className="flex-1 bg-black/20 text-white font-bold hover:bg-black/30"><Upload className="w-4 h-4 mr-2" />Upload</Button>
-                      </div>
+                  <Card className="border-none shadow-sm rounded-2xl">
+                    <CardContent className="p-6">
+                      <p className="text-sm text-gray-500 mb-2">Pending Payout</p>
+                      <p className="text-3xl font-black text-green-600">KES {earningsData.pendingPayout.toLocaleString()}</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-none shadow-sm rounded-2xl">
+                    <CardContent className="p-6">
+                      <p className="text-sm text-gray-500 mb-2">Experience Bonus</p>
+                      <p className="text-3xl font-black text-purple-600">KES {earningsData.experienceEarnings.toLocaleString()}</p>
                     </CardContent>
                   </Card>
                 </div>
+
+                <Card className="border-none shadow-sm rounded-2xl">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-bold">Payout History</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {[
+                        { date: "Dec 1, 2025", amount: 45000, method: "M-Pesa" },
+                        { date: "Nov 15, 2025", amount: 38500, method: "M-Pesa" },
+                        { date: "Nov 1, 2025", amount: 52000, method: "M-Pesa" }
+                      ].map((payout, i) => (
+                        <div key={i} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+                          <div>
+                            <p className="font-bold text-gray-900">KES {payout.amount.toLocaleString()}</p>
+                            <p className="text-sm text-gray-500">{payout.date}</p>
+                          </div>
+                          <Badge className="bg-green-50 text-green-600 border-none font-bold">
+                            {payout.method}
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
+            {activeTab === "experiences" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                <div>
+                  <h1 className="text-3xl font-bold">My Experiences</h1>
+                  <p className="text-gray-500">Manage your virtual tours and experience bookings</p>
+                </div>
+                <Card className="border-none shadow-sm rounded-2xl bg-gradient-to-br from-purple-600 to-purple-700 text-white">
+                  <CardContent className="p-8 text-center">
+                    <Video className="w-16 h-16 mx-auto mb-4 opacity-80" />
+                    <h3 className="text-2xl font-bold mb-2">Start Creating Experiences</h3>
+                    <p className="opacity-80 mb-6">Record virtual tours, city highlights, or go live to earn extra income.</p>
+                    <div className="flex gap-3 justify-center">
+                      <Button className="bg-white text-purple-600 font-bold hover:bg-white/90 rounded-xl">
+                        <Radio className="w-4 h-4 mr-2" /> Go Live
+                      </Button>
+                      <Button className="bg-white/20 text-white font-bold hover:bg-white/30 rounded-xl">
+                        <Upload className="w-4 h-4 mr-2" /> Upload Video
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
+            {activeTab === "referrals" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                <div>
+                  <h1 className="text-3xl font-bold">Referral Program</h1>
+                  <p className="text-gray-500">Earn money by referring new drivers</p>
+                </div>
+                <Card className="border-none shadow-sm rounded-2xl">
+                  <CardContent className="p-8 text-center">
+                    <Share2 className="w-16 h-16 mx-auto mb-4 text-[#ff7e29]" />
+                    <h3 className="text-2xl font-bold mb-2">Share Your Code</h3>
+                    <p className="text-gray-500 mb-6">Earn KES 2,000 for every driver who joins using your code.</p>
+                    <div className="bg-gray-100 rounded-xl p-4 inline-block mb-6">
+                      <p className="text-2xl font-black text-[#ff7e29]">DAVID2025</p>
+                    </div>
+                    <div className="flex gap-3 justify-center">
+                      <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
+                        Copy Code
+                      </Button>
+                      <Button variant="outline" className="font-bold rounded-xl border-[#ff7e29] text-[#ff7e29]">
+                        Share via WhatsApp
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
               </motion.div>
             )}
           </main>

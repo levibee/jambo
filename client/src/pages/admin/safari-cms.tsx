@@ -25,7 +25,8 @@ import {
   LayoutGrid,
   List,
   Eye,
-  DollarSign
+  DollarSign,
+  MessageSquare
 } from "lucide-react";
 
 export default function SafariCMS() {
