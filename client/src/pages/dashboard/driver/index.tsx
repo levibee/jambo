@@ -36,7 +36,8 @@ import {
   Calendar,
   ChevronRight,
   Power,
-  Zap
+  Zap,
+  LogOut
 } from "lucide-react"
 
 export default function DriverDashboard() {
@@ -153,6 +154,16 @@ export default function DriverDashboard() {
                 <span className="font-medium">{tab.label}</span>
               </button>
             ))}
+            
+            <div className="pt-4 mt-4 border-t border-gray-100">
+              <button
+                onClick={() => window.location.href = "/api/logout"}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-500 hover:bg-red-50 transition-all"
+              >
+                <LogOut className="w-5 h-5" />
+                <span className="font-medium">Sign Out</span>
+              </button>
+            </div>
           </aside>
 
           <main className="flex-1 space-y-8">
