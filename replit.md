@@ -103,6 +103,24 @@ Preferred communication style: Simple, everyday language.
 - Added getDistanceSurcharge function for radius-based pricing
 - Pricing tiers: Standard (0-30km), +10% (31-50km), +20% (51-100km), +30% (101-200km), +50% (200km+)
 - Distance surcharge displayed in fare estimate when applicable
+- Popular Routes section now shows dynamic pricing with surcharge badges and original price strikethrough
+
+### Admin Page Navigation
+- Created reusable AdminPageHeader component with back navigation
+- All admin pages (Fleet, Driver Verification, Commissions, Safari CMS, Experiences CMS, Transfers CMS, SMS Management) now have consistent back buttons
+- Back button navigates to /admin-dashboard
+
+### Admin Dashboard Driver Status
+- Added real-time driver online/offline status section in Overview tab
+- Shows 12 online and 8 offline drivers with pulse animation indicators
+- Displays driver name, vehicle, city, and last seen/trips today
+- Green-tinted cards for online drivers, gray for offline
+
+### Contact Page
+- Complete contact page with form validation
+- Office locations for Nairobi (HQ), Mombasa, and Kisumu
+- FAQ section with expandable answers
+- WhatsApp integration button
 
 ### Fleet Management Module (Admin)
 - Complete vehicle management with grid/table views
