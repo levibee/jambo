@@ -40,6 +40,8 @@ Preferred communication style: Simple, everyday language.
 -   **Dynamic Pricing**: Distance-based pricing for transfers with tiered surcharges.
 -   **Admin Tools**: Comprehensive dashboards for managing bookings, users, payouts, fleet, and content.
 -   **Virtual Experiences**: Dedicated pages with immersive UI, live stats, chat, and paywall functionality for virtual safaris.
+-   **Safari Customization Requests**: Users can submit custom safari requests which are saved to the database and trigger admin notifications.
+-   **Progressive Web App (PWA)**: Installable mobile app experience with offline caching, app icons, and service worker support via vite-plugin-pwa.
 
 ### Project Structure
 -   `client/`: React frontend
