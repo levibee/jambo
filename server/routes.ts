@@ -16,6 +16,8 @@ import {
   userSubscriptions,
   paymentTransactions,
   adminNotifications,
+  hostPayouts,
+  driverPayouts,
   insertTransferBookingSchema,
   insertSafariBookingSchema,
   insertExperienceBookingSchema,
@@ -27,10 +29,12 @@ import {
   insertSubscriptionPlanSchema,
   insertUserSubscriptionSchema,
   insertPaymentTransactionSchema,
-  insertAdminNotificationSchema
+  insertAdminNotificationSchema,
+  insertHostPayoutSchema,
+  insertDriverPayoutSchema
 } from "@shared/schema";
 import { eq, desc, sql, count } from "drizzle-orm";
-import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { setupAuth, registerAuthRoutes, isAuthenticated, isAdmin } from "./replit_integrations/auth";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -105,9 +109,35 @@ export async function registerRoutes(
       if (!userId) {
         return res.status(401).json({ success: false, error: "You must be logged in to book an experience" });
       }
+      
+      const MIN_TRANSFER_FARE = 3500;
+      const { transferFare, pickupLocation, date } = req.body;
+      
+      if (!transferFare || transferFare < MIN_TRANSFER_FARE) {
+        return res.status(400).json({ 
+          success: false, 
+          error: `Jambo transfer is mandatory. Minimum transfer fare is KES ${MIN_TRANSFER_FARE}` 
+        });
+      }
+      
+      if (!pickupLocation) {
+        return res.status(400).json({ 
+          success: false, 
+          error: "Pickup location is required for transfer booking" 
+        });
+      }
+      
+      if (!date) {
+        return res.status(400).json({ 
+          success: false, 
+          error: "Booking date is required" 
+        });
+      }
+      
       const bookingData = insertExperienceBookingSchema.parse({
         ...req.body,
-        userId
+        userId,
+        transferFare: Math.max(transferFare, MIN_TRANSFER_FARE)
       });
       const [booking] = await db.insert(experienceBookings).values(bookingData).returning();
       res.json({ success: true, booking });
@@ -1195,6 +1225,180 @@ export async function registerRoutes(
       }
       
       res.json(pkg);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/host-payouts", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const payouts = await db.select().from(hostPayouts)
+        .orderBy(desc(hostPayouts.createdAt))
+        .limit(100);
+      
+      const pendingAmount = payouts
+        .filter(p => p.status === 'pending')
+        .reduce((sum, p) => sum + p.netAmount, 0);
+      
+      const paidAmount = payouts
+        .filter(p => p.status === 'paid')
+        .reduce((sum, p) => sum + p.netAmount, 0);
+      
+      res.json({
+        payouts,
+        stats: {
+          total: payouts.length,
+          pending: payouts.filter(p => p.status === 'pending').length,
+          paid: payouts.filter(p => p.status === 'paid').length,
+          pendingAmount,
+          paidAmount
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/host-payouts/:id/process", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { transactionRef, paymentMethod } = req.body;
+      
+      const [payout] = await db.update(hostPayouts)
+        .set({ 
+          status: 'paid', 
+          paidAt: new Date(),
+          transactionRef,
+          paymentMethod: paymentMethod || 'mpesa'
+        })
+        .where(eq(hostPayouts.id, id))
+        .returning();
+      
+      res.json({ success: true, payout });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/driver-payouts", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const payouts = await db.select().from(driverPayouts)
+        .orderBy(desc(driverPayouts.createdAt))
+        .limit(100);
+      
+      const pendingAmount = payouts
+        .filter(p => p.status === 'pending')
+        .reduce((sum, p) => sum + p.netAmount, 0);
+      
+      const paidAmount = payouts
+        .filter(p => p.status === 'paid')
+        .reduce((sum, p) => sum + p.netAmount, 0);
+      
+      res.json({
+        payouts,
+        stats: {
+          total: payouts.length,
+          pending: payouts.filter(p => p.status === 'pending').length,
+          paid: payouts.filter(p => p.status === 'paid').length,
+          pendingAmount,
+          paidAmount
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/driver-payouts/:id/process", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { transactionRef, paymentMethod } = req.body;
+      
+      const [payout] = await db.update(driverPayouts)
+        .set({ 
+          status: 'paid', 
+          paidAt: new Date(),
+          transactionRef,
+          paymentMethod: paymentMethod || 'mpesa'
+        })
+        .where(eq(driverPayouts.id, id))
+        .returning();
+      
+      res.json({ success: true, payout });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/host/payouts", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const [host] = await db.select().from(hosts)
+        .where(eq(hosts.userId, userId))
+        .limit(1);
+      
+      if (!host) {
+        return res.json({ payouts: [], stats: { pending: 0, paid: 0, pendingAmount: 0, paidAmount: 0 } });
+      }
+      
+      const payouts = await db.select().from(hostPayouts)
+        .where(eq(hostPayouts.hostId, host.id))
+        .orderBy(desc(hostPayouts.createdAt));
+      
+      const pendingAmount = payouts
+        .filter(p => p.status === 'pending')
+        .reduce((sum, p) => sum + p.netAmount, 0);
+      
+      const paidAmount = payouts
+        .filter(p => p.status === 'paid')
+        .reduce((sum, p) => sum + p.netAmount, 0);
+      
+      res.json({
+        payouts,
+        stats: {
+          pending: payouts.filter(p => p.status === 'pending').length,
+          paid: payouts.filter(p => p.status === 'paid').length,
+          pendingAmount,
+          paidAmount
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/driver/payouts", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const [driver] = await db.select().from(drivers)
+        .where(eq(drivers.userId, userId))
+        .limit(1);
+      
+      if (!driver) {
+        return res.json({ payouts: [], stats: { pending: 0, paid: 0, pendingAmount: 0, paidAmount: 0 } });
+      }
+      
+      const payouts = await db.select().from(driverPayouts)
+        .where(eq(driverPayouts.driverId, driver.id))
+        .orderBy(desc(driverPayouts.createdAt));
+      
+      const pendingAmount = payouts
+        .filter(p => p.status === 'pending')
+        .reduce((sum, p) => sum + p.netAmount, 0);
+      
+      const paidAmount = payouts
+        .filter(p => p.status === 'paid')
+        .reduce((sum, p) => sum + p.netAmount, 0);
+      
+      res.json({
+        payouts,
+        stats: {
+          pending: payouts.filter(p => p.status === 'pending').length,
+          paid: payouts.filter(p => p.status === 'paid').length,
+          pendingAmount,
+          paidAmount
+        }
+      });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }

@@ -160,3 +160,29 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return;
   }
 };
+
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+
+export const isAdmin: RequestHandler = async (req, res, next) => {
+  const user = req.user as any;
+
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  let userEmail = user.claims?.email;
+  
+  if (!userEmail) {
+    const userId = user.claims?.sub;
+    if (userId) {
+      const storedUser = await authStorage.getUser(userId);
+      userEmail = storedUser?.email;
+    }
+  }
+  
+  if (!userEmail || !ADMIN_EMAILS.includes(userEmail.toLowerCase())) {
+    return res.status(403).json({ message: "Forbidden: Admin access required" });
+  }
+
+  return next();
+};

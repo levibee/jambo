@@ -90,7 +90,14 @@ export const experienceBookings = pgTable("experience_bookings", {
   date: varchar("date").notNull(),
   time: varchar("time"),
   guests: integer("guests").notNull().default(1),
+  transferFare: integer("transfer_fare").notNull().default(0),
+  experienceFare: integer("experience_fare").default(0),
   totalPrice: integer("total_price"),
+  pickupLocation: varchar("pickup_location"),
+  dropoffLocation: varchar("dropoff_location"),
+  includesExperience: boolean("includes_experience").default(false),
+  hostId: varchar("host_id"),
+  driverId: varchar("driver_id"),
   status: varchar("status").notNull().default("pending"),
   paymentMethod: varchar("payment_method"),
   paymentStatus: varchar("payment_status").default("pending"),
@@ -361,3 +368,56 @@ export const insertAdminNotificationSchema = createInsertSchema(adminNotificatio
 
 export type InsertAdminNotification = z.infer<typeof insertAdminNotificationSchema>;
 export type AdminNotification = typeof adminNotifications.$inferSelect;
+
+export const hostPayouts = pgTable("host_payouts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  hostId: varchar("host_id").notNull(),
+  bookingId: varchar("booking_id").notNull(),
+  bookingType: varchar("booking_type").notNull(),
+  grossAmount: integer("gross_amount").notNull(),
+  commissionRate: integer("commission_rate").notNull().default(20),
+  commissionAmount: integer("commission_amount").notNull(),
+  netAmount: integer("net_amount").notNull(),
+  paymentMethod: varchar("payment_method"),
+  mpesaPhone: varchar("mpesa_phone"),
+  bankDetails: text("bank_details"),
+  status: varchar("status").notNull().default("pending"),
+  paidAt: timestamp("paid_at"),
+  transactionRef: varchar("transaction_ref"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertHostPayoutSchema = createInsertSchema(hostPayouts).omit({
+  id: true,
+  createdAt: true,
+  paidAt: true,
+});
+
+export type InsertHostPayout = z.infer<typeof insertHostPayoutSchema>;
+export type HostPayout = typeof hostPayouts.$inferSelect;
+
+export const driverPayouts = pgTable("driver_payouts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  driverId: varchar("driver_id").notNull(),
+  bookingId: varchar("booking_id").notNull(),
+  bookingType: varchar("booking_type").notNull(),
+  fareAmount: integer("fare_amount").notNull(),
+  commissionRate: integer("commission_rate").notNull().default(15),
+  commissionAmount: integer("commission_amount").notNull(),
+  netAmount: integer("net_amount").notNull(),
+  paymentMethod: varchar("payment_method"),
+  mpesaPhone: varchar("mpesa_phone"),
+  status: varchar("status").notNull().default("pending"),
+  paidAt: timestamp("paid_at"),
+  transactionRef: varchar("transaction_ref"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertDriverPayoutSchema = createInsertSchema(driverPayouts).omit({
+  id: true,
+  createdAt: true,
+  paidAt: true,
+});
+
+export type InsertDriverPayout = z.infer<typeof insertDriverPayoutSchema>;
+export type DriverPayout = typeof driverPayouts.$inferSelect;
