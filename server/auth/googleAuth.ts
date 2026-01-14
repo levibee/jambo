@@ -100,7 +100,14 @@ export async function setupAuth(app: Express) {
 }
 
 export function registerAuthRoutes(app: Express) {
+  const googleClientId = process.env.GOOGLE_CLIENT_ID;
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const isGoogleConfigured = googleClientId && googleClientSecret;
+
   app.get("/api/auth/google", (req, res, next) => {
+    if (!isGoogleConfigured) {
+      return res.redirect("/login?error=google_not_configured");
+    }
     const callbackURL = `${req.protocol}://${req.get("host")}/api/auth/google/callback`;
     passport.authenticate("google", {
       scope: ["profile", "email"],
@@ -109,12 +116,22 @@ export function registerAuthRoutes(app: Express) {
   });
 
   app.get("/api/auth/google/callback", (req, res, next) => {
+    if (!isGoogleConfigured) {
+      return res.redirect("/login?error=google_not_configured");
+    }
     const callbackURL = `${req.protocol}://${req.get("host")}/api/auth/google/callback`;
     passport.authenticate("google", {
       callbackURL,
       failureRedirect: "/login?error=auth_failed",
       successRedirect: "/login",
     } as any)(req, res, next);
+  });
+
+  app.get("/api/auth/status", (req, res) => {
+    res.json({
+      googleConfigured: isGoogleConfigured,
+      authenticated: req.isAuthenticated(),
+    });
   });
 
   app.get("/api/auth/user", (req, res) => {
