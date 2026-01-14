@@ -11,13 +11,23 @@ import {
   subscriptions,
   hosts,
   profileChangeRequests,
+  safariPackages,
+  subscriptionPlans,
+  userSubscriptions,
+  paymentTransactions,
+  adminNotifications,
   insertTransferBookingSchema,
   insertSafariBookingSchema,
   insertExperienceBookingSchema,
   insertContactMessageSchema,
   insertDriverSchema,
   insertHostSchema,
-  insertProfileChangeRequestSchema
+  insertProfileChangeRequestSchema,
+  insertSafariPackageSchema,
+  insertSubscriptionPlanSchema,
+  insertUserSubscriptionSchema,
+  insertPaymentTransactionSchema,
+  insertAdminNotificationSchema
 } from "@shared/schema";
 import { eq, desc, sql, count } from "drizzle-orm";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
@@ -633,6 +643,544 @@ export async function registerRoutes(
       res.json({ success: true, request: updated });
     } catch (error: any) {
       res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/safari-packages", isAuthenticated, async (req, res) => {
+    try {
+      const packages = await db.select().from(safariPackages)
+        .orderBy(desc(safariPackages.createdAt));
+      
+      const [totalCount] = await db.select({ count: count() }).from(safariPackages);
+      const draftCount = packages.filter(p => p.status === 'draft').length;
+      const publishedCount = packages.filter(p => p.status === 'published').length;
+      const featuredCount = packages.filter(p => p.featured).length;
+      
+      res.json({
+        packages,
+        stats: {
+          total: totalCount.count,
+          draft: draftCount,
+          published: publishedCount,
+          featured: featuredCount
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/safari-packages", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const packageData = insertSafariPackageSchema.parse({
+        ...req.body,
+        createdBy: userId
+      });
+      const [pkg] = await db.insert(safariPackages).values(packageData).returning();
+      
+      await db.insert(adminNotifications).values({
+        type: 'safari_package',
+        title: 'New Safari Package Created',
+        message: `Package "${pkg.title}" has been created and is awaiting review.`,
+        referenceType: 'safari_package',
+        referenceId: pkg.id,
+        priority: 'normal'
+      });
+      
+      res.json({ success: true, package: pkg });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.put("/api/admin/safari-packages/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      const [updated] = await db.update(safariPackages)
+        .set({ ...updates, updatedAt: new Date() })
+        .where(eq(safariPackages.id, id))
+        .returning();
+      
+      res.json({ success: true, package: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/safari-packages/:id/approve", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user?.claims?.sub;
+      
+      const [updated] = await db.update(safariPackages)
+        .set({ 
+          status: 'published', 
+          featured: true,
+          approvedBy: userId,
+          approvedAt: new Date(),
+          updatedAt: new Date()
+        })
+        .where(eq(safariPackages.id, id))
+        .returning();
+      
+      await db.insert(adminNotifications).values({
+        type: 'safari_approved',
+        title: 'Safari Package Approved',
+        message: `Package "${updated.title}" has been approved and published.`,
+        referenceType: 'safari_package',
+        referenceId: id,
+        priority: 'normal'
+      });
+      
+      res.json({ success: true, package: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/safari-packages/:id/reject", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { reason } = req.body;
+      
+      const [updated] = await db.update(safariPackages)
+        .set({ status: 'rejected', updatedAt: new Date() })
+        .where(eq(safariPackages.id, id))
+        .returning();
+      
+      await db.insert(adminNotifications).values({
+        type: 'safari_rejected',
+        title: 'Safari Package Rejected',
+        message: `Package "${updated.title}" was rejected. Reason: ${reason || 'Not specified'}`,
+        referenceType: 'safari_package',
+        referenceId: id,
+        priority: 'high'
+      });
+      
+      res.json({ success: true, package: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/safari-packages/:id/flag", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { note } = req.body;
+      
+      const [pkg] = await db.select().from(safariPackages).where(eq(safariPackages.id, id)).limit(1);
+      
+      await db.insert(adminNotifications).values({
+        type: 'safari_flagged',
+        title: 'Safari Package Flagged for Review',
+        message: `Package "${pkg?.title}" has been flagged. Note: ${note}`,
+        referenceType: 'safari_package',
+        referenceId: id,
+        priority: 'high'
+      });
+      
+      res.json({ success: true, message: 'Package flagged for review' });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.delete("/api/admin/safari-packages/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await db.delete(safariPackages).where(eq(safariPackages.id, id));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/safari-analytics", isAuthenticated, async (req, res) => {
+    try {
+      const [packageCount] = await db.select({ count: count() }).from(safariPackages);
+      const [bookingCount] = await db.select({ count: count() }).from(safariBookings);
+      
+      const revenueResult = await db.select({ 
+        total: sql<number>`COALESCE(SUM(total_price), 0)` 
+      }).from(safariBookings);
+      
+      const packages = await db.select().from(safariPackages);
+      const avgRating = packages.length > 0 
+        ? packages.reduce((acc, p) => acc + Number(p.rating || 0), 0) / packages.length 
+        : 0;
+      
+      const recentBookings = await db.select().from(safariBookings)
+        .orderBy(desc(safariBookings.createdAt))
+        .limit(10);
+      
+      res.json({
+        totalPackages: packageCount.count,
+        totalBookings: bookingCount.count,
+        totalRevenue: Number(revenueResult[0]?.total || 0),
+        averageRating: avgRating.toFixed(1),
+        recentBookings
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/safari-bookings", isAuthenticated, async (req, res) => {
+    try {
+      const bookings = await db.select().from(safariBookings)
+        .orderBy(desc(safariBookings.createdAt));
+      
+      const pendingCount = bookings.filter(b => b.status === 'pending').length;
+      const confirmedCount = bookings.filter(b => b.status === 'confirmed').length;
+      const completedCount = bookings.filter(b => b.status === 'completed').length;
+      
+      res.json({
+        bookings,
+        stats: {
+          total: bookings.length,
+          pending: pendingCount,
+          confirmed: confirmedCount,
+          completed: completedCount
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/safari-bookings/:id/confirm", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const [updated] = await db.update(safariBookings)
+        .set({ status: 'confirmed' })
+        .where(eq(safariBookings.id, id))
+        .returning();
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/safari-bookings/:id/cancel", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { reason } = req.body;
+      const [updated] = await db.update(safariBookings)
+        .set({ status: 'cancelled' })
+        .where(eq(safariBookings.id, id))
+        .returning();
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/safari-bookings/:id/complete", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const [updated] = await db.update(safariBookings)
+        .set({ status: 'completed' })
+        .where(eq(safariBookings.id, id))
+        .returning();
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/notifications", isAuthenticated, async (req, res) => {
+    try {
+      const notifications = await db.select().from(adminNotifications)
+        .orderBy(desc(adminNotifications.createdAt))
+        .limit(50);
+      
+      const unreadCount = notifications.filter(n => !n.read).length;
+      
+      res.json({ notifications, unreadCount });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/notifications/:id/read", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user?.claims?.sub;
+      
+      const [updated] = await db.update(adminNotifications)
+        .set({ read: true, readBy: userId, readAt: new Date() })
+        .where(eq(adminNotifications.id, id))
+        .returning();
+      
+      res.json({ success: true, notification: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/subscription-plans", async (req, res) => {
+    try {
+      const plans = await db.select().from(subscriptionPlans)
+        .where(eq(subscriptionPlans.active, true))
+        .orderBy(subscriptionPlans.priority);
+      res.json(plans);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/subscription-plans", isAuthenticated, async (req, res) => {
+    try {
+      const plans = await db.select().from(subscriptionPlans)
+        .orderBy(subscriptionPlans.priority);
+      res.json(plans);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/subscription-plans", isAuthenticated, async (req, res) => {
+    try {
+      const planData = insertSubscriptionPlanSchema.parse(req.body);
+      const [plan] = await db.insert(subscriptionPlans).values(planData).returning();
+      res.json({ success: true, plan });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.put("/api/admin/subscription-plans/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const [updated] = await db.update(subscriptionPlans)
+        .set(updates)
+        .where(eq(subscriptionPlans.id, id))
+        .returning();
+      res.json({ success: true, plan: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.delete("/api/admin/subscription-plans/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await db.delete(subscriptionPlans).where(eq(subscriptionPlans.id, id));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/user-subscriptions", isAuthenticated, async (req, res) => {
+    try {
+      const subs = await db.select().from(userSubscriptions)
+        .orderBy(desc(userSubscriptions.createdAt));
+      
+      const activeCount = subs.filter(s => s.status === 'active').length;
+      const pendingCount = subs.filter(s => s.status === 'pending').length;
+      const cancelledCount = subs.filter(s => s.status === 'cancelled').length;
+      
+      res.json({
+        subscriptions: subs,
+        stats: {
+          total: subs.length,
+          active: activeCount,
+          pending: pendingCount,
+          cancelled: cancelledCount
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/my-subscription", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const [subscription] = await db.select().from(userSubscriptions)
+        .where(eq(userSubscriptions.userId, userId))
+        .orderBy(desc(userSubscriptions.createdAt))
+        .limit(1);
+      
+      if (subscription && subscription.planId) {
+        const [plan] = await db.select().from(subscriptionPlans)
+          .where(eq(subscriptionPlans.id, subscription.planId))
+          .limit(1);
+        return res.json({ subscription, plan });
+      }
+      
+      res.json({ subscription: null, plan: null });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/subscribe", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { planId, paymentMethod } = req.body;
+      
+      const [plan] = await db.select().from(subscriptionPlans)
+        .where(eq(subscriptionPlans.id, planId))
+        .limit(1);
+      
+      if (!plan) {
+        return res.status(404).json({ success: false, error: 'Plan not found' });
+      }
+      
+      const startDate = new Date();
+      const endDate = new Date();
+      if (plan.billingCycle === 'yearly') {
+        endDate.setFullYear(endDate.getFullYear() + 1);
+      } else {
+        endDate.setMonth(endDate.getMonth() + 1);
+      }
+      
+      const [subscription] = await db.insert(userSubscriptions).values({
+        userId,
+        planId,
+        status: 'pending',
+        paymentMethod,
+        startDate,
+        endDate
+      }).returning();
+      
+      const [transaction] = await db.insert(paymentTransactions).values({
+        userId,
+        type: 'subscription',
+        referenceId: subscription.id,
+        amount: plan.priceKes || (plan.priceUsd * 130),
+        currency: 'KES',
+        paymentMethod,
+        status: 'pending'
+      }).returning();
+      
+      res.json({ 
+        success: true, 
+        subscription,
+        transaction,
+        redirectUrl: paymentMethod === 'mpesa' 
+          ? `/api/payments/mpesa/initiate/${transaction.id}`
+          : paymentMethod === 'paypal'
+          ? `/api/payments/paypal/initiate/${transaction.id}`
+          : `/api/payments/stripe/initiate/${transaction.id}`
+      });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/payments/mpesa/initiate/:transactionId", isAuthenticated, async (req: any, res) => {
+    try {
+      const { transactionId } = req.params;
+      const { phoneNumber } = req.body;
+      
+      const [transaction] = await db.select().from(paymentTransactions)
+        .where(eq(paymentTransactions.id, transactionId))
+        .limit(1);
+      
+      if (!transaction) {
+        return res.status(404).json({ success: false, error: 'Transaction not found' });
+      }
+      
+      res.json({ 
+        success: true, 
+        message: 'M-Pesa STK push initiated. Please check your phone.',
+        checkoutRequestId: `mpesa_${Date.now()}`,
+        transactionId
+      });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/payments/confirm/:transactionId", isAuthenticated, async (req, res) => {
+    try {
+      const { transactionId } = req.params;
+      const { providerReference, mpesaReceiptNumber, stripePaymentIntentId, paypalOrderId } = req.body;
+      
+      const [transaction] = await db.update(paymentTransactions)
+        .set({ 
+          status: 'completed',
+          providerReference,
+          mpesaReceiptNumber,
+          stripePaymentIntentId,
+          paypalOrderId,
+          completedAt: new Date()
+        })
+        .where(eq(paymentTransactions.id, transactionId))
+        .returning();
+      
+      if (transaction.type === 'subscription' && transaction.referenceId) {
+        await db.update(userSubscriptions)
+          .set({ status: 'active', paymentReference: transactionId })
+          .where(eq(userSubscriptions.id, transaction.referenceId));
+      }
+      
+      res.json({ success: true, transaction });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/payments", isAuthenticated, async (req, res) => {
+    try {
+      const transactions = await db.select().from(paymentTransactions)
+        .orderBy(desc(paymentTransactions.createdAt))
+        .limit(100);
+      
+      const totalRevenue = await db.select({ 
+        total: sql<number>`COALESCE(SUM(amount), 0)` 
+      }).from(paymentTransactions)
+        .where(eq(paymentTransactions.status, 'completed'));
+      
+      const pendingCount = transactions.filter(t => t.status === 'pending').length;
+      const completedCount = transactions.filter(t => t.status === 'completed').length;
+      
+      res.json({
+        transactions,
+        stats: {
+          total: transactions.length,
+          pending: pendingCount,
+          completed: completedCount,
+          totalRevenue: Number(totalRevenue[0]?.total || 0)
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/safari-packages", async (req, res) => {
+    try {
+      const packages = await db.select().from(safariPackages)
+        .where(eq(safariPackages.status, 'published'))
+        .orderBy(desc(safariPackages.createdAt));
+      res.json(packages);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/safari-packages/:slug", async (req, res) => {
+    try {
+      const { slug } = req.params;
+      const [pkg] = await db.select().from(safariPackages)
+        .where(eq(safariPackages.slug, slug))
+        .limit(1);
+      
+      if (!pkg) {
+        return res.status(404).json({ error: 'Package not found' });
+      }
+      
+      res.json(pkg);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
     }
   });
 

@@ -218,3 +218,145 @@ export const insertProfileChangeRequestSchema = createInsertSchema(profileChange
 
 export type InsertProfileChangeRequest = z.infer<typeof insertProfileChangeRequestSchema>;
 export type ProfileChangeRequest = typeof profileChangeRequests.$inferSelect;
+
+export const safariPackages = pgTable("safari_packages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title").notNull(),
+  slug: varchar("slug").notNull(),
+  country: varchar("country").notNull().default("Kenya"),
+  multiCountry: boolean("multi_country").default(false),
+  durationDays: integer("duration_days").notNull(),
+  nights: integer("nights").notNull(),
+  experienceLevel: varchar("experience_level").notNull().default("Mid-Range"),
+  priceUsd: integer("price_usd").notNull(),
+  priceKes: integer("price_kes"),
+  description: text("description"),
+  shortDescription: varchar("short_description"),
+  itineraryUrl: varchar("itinerary_url"),
+  thumbnailUrl: varchar("thumbnail_url"),
+  galleryUrls: text("gallery_urls"),
+  highlights: text("highlights"),
+  included: text("included"),
+  excluded: text("excluded"),
+  maxParticipants: integer("max_participants").default(20),
+  minParticipants: integer("min_participants").default(1),
+  rating: decimal("rating", { precision: 2, scale: 1 }).default("4.5"),
+  totalBookings: integer("total_bookings").default(0),
+  featured: boolean("featured").default(false),
+  isPrivate: boolean("is_private").default(false),
+  isGroup: boolean("is_group").default(true),
+  status: varchar("status").notNull().default("draft"),
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  createdBy: varchar("created_by"),
+  approvedBy: varchar("approved_by"),
+  approvedAt: timestamp("approved_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertSafariPackageSchema = createInsertSchema(safariPackages).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  approvedAt: true,
+});
+
+export type InsertSafariPackage = z.infer<typeof insertSafariPackageSchema>;
+export type SafariPackage = typeof safariPackages.$inferSelect;
+
+export const subscriptionPlans = pgTable("subscription_plans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  priceUsd: integer("price_usd").notNull(),
+  priceKes: integer("price_kes"),
+  billingCycle: varchar("billing_cycle").notNull().default("monthly"),
+  features: text("features"),
+  virtualAccessLevel: varchar("virtual_access_level").default("basic"),
+  maxDevices: integer("max_devices").default(1),
+  includesRecordings: boolean("includes_recordings").default(false),
+  priority: integer("priority").default(0),
+  active: boolean("active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
+export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
+
+export const userSubscriptions = pgTable("user_subscriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  planId: varchar("plan_id").notNull(),
+  status: varchar("status").notNull().default("pending"),
+  paymentMethod: varchar("payment_method"),
+  paymentReference: varchar("payment_reference"),
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  autoRenew: boolean("auto_renew").default(true),
+  cancelledAt: timestamp("cancelled_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertUserSubscriptionSchema = createInsertSchema(userSubscriptions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertUserSubscription = z.infer<typeof insertUserSubscriptionSchema>;
+export type UserSubscription = typeof userSubscriptions.$inferSelect;
+
+export const paymentTransactions = pgTable("payment_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  type: varchar("type").notNull(),
+  referenceId: varchar("reference_id"),
+  amount: integer("amount").notNull(),
+  currency: varchar("currency").notNull().default("KES"),
+  paymentMethod: varchar("payment_method").notNull(),
+  providerReference: varchar("provider_reference"),
+  mpesaReceiptNumber: varchar("mpesa_receipt_number"),
+  stripePaymentIntentId: varchar("stripe_payment_intent_id"),
+  paypalOrderId: varchar("paypal_order_id"),
+  status: varchar("status").notNull().default("pending"),
+  metadata: text("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const insertPaymentTransactionSchema = createInsertSchema(paymentTransactions).omit({
+  id: true,
+  createdAt: true,
+  completedAt: true,
+});
+
+export type InsertPaymentTransaction = z.infer<typeof insertPaymentTransactionSchema>;
+export type PaymentTransaction = typeof paymentTransactions.$inferSelect;
+
+export const adminNotifications = pgTable("admin_notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  type: varchar("type").notNull(),
+  title: varchar("title").notNull(),
+  message: text("message").notNull(),
+  referenceType: varchar("reference_type"),
+  referenceId: varchar("reference_id"),
+  priority: varchar("priority").default("normal"),
+  read: boolean("read").default(false),
+  readBy: varchar("read_by"),
+  readAt: timestamp("read_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertAdminNotificationSchema = createInsertSchema(adminNotifications).omit({
+  id: true,
+  createdAt: true,
+  readAt: true,
+});
+
+export type InsertAdminNotification = z.infer<typeof insertAdminNotificationSchema>;
+export type AdminNotification = typeof adminNotifications.$inferSelect;
