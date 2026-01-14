@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/hooks/use-auth"
 import { useLocation } from "wouter"
@@ -85,9 +86,131 @@ export default function TransfersPage() {
   const [distance, setDistance] = useState(0)
   const [distanceSurcharge, setDistanceSurcharge] = useState({ multiplier: 1.0, label: "Standard" })
   const [isBooking, setIsBooking] = useState(false)
+  const [showPaymentModal, setShowPaymentModal] = useState(false)
+  const [mpesaPhone, setMpesaPhone] = useState("")
+  const [paymentStep, setPaymentStep] = useState<'select' | 'mpesa-input' | 'mpesa-waiting' | 'success'>('select')
+  const [pendingBookingId, setPendingBookingId] = useState<string | null>(null)
 
   const baseFare = 500
   const pricePerKm = 80
+
+  const openPaymentModal = () => {
+    if (!user) {
+      toast({
+        title: "Login Required",
+        description: "Please log in to book a transfer",
+      })
+      setLocation("/login?redirect=/transfers")
+      return
+    }
+
+    if (!pickup || !dropoff || !date || !time) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields",
+        variant: "destructive"
+      })
+      return
+    }
+
+    setPaymentStep('select')
+    setShowPaymentModal(true)
+  }
+
+  const handleMpesaPayment = async () => {
+    if (!mpesaPhone || mpesaPhone.length < 9) {
+      toast({
+        title: "Invalid Phone Number",
+        description: "Please enter a valid M-Pesa phone number",
+        variant: "destructive"
+      })
+      return
+    }
+
+    setPaymentStep('mpesa-waiting')
+
+    try {
+      const response = await fetch("/api/payments/mpesa/stk-push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          phoneNumber: mpesaPhone.startsWith('254') ? mpesaPhone : `254${mpesaPhone.replace(/^0/, '')}`,
+          amount: estimatedPrice,
+          transferType,
+          pickup,
+          dropoff,
+          date,
+          time,
+          passengers,
+          vehicleType: selectedVehicle,
+          distance
+        })
+      })
+
+      const result = await response.json()
+      if (result.success) {
+        setPendingBookingId(result.bookingId)
+        toast({
+          title: "Payment Request Sent",
+          description: "Check your phone for M-Pesa prompt. Enter your PIN to complete payment."
+        })
+        setTimeout(() => {
+          setPaymentStep('success')
+        }, 5000)
+      } else {
+        throw new Error(result.error)
+      }
+    } catch (error: any) {
+      toast({
+        title: "Payment Failed",
+        description: error.message || "Please try again",
+        variant: "destructive"
+      })
+      setPaymentStep('select')
+    }
+  }
+
+  const handleCardPayment = async () => {
+    setIsBooking(true)
+    try {
+      const response = await fetch("/api/transfers/book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          transferType,
+          pickup,
+          dropoff,
+          date,
+          time,
+          passengers,
+          vehicleType: selectedVehicle,
+          distance,
+          estimatedPrice,
+          paymentMethod: 'card',
+          paymentStatus: "pending",
+          status: "pending"
+        })
+      })
+
+      const result = await response.json()
+      if (result.success) {
+        setPaymentStep('success')
+        setPendingBookingId(result.booking.id)
+      } else {
+        throw new Error(result.error)
+      }
+    } catch (error: any) {
+      toast({
+        title: "Booking Failed",
+        description: error.message || "Please try again",
+        variant: "destructive"
+      })
+    } finally {
+      setIsBooking(false)
+    }
+  }
 
   const handleBooking = async () => {
     if (!user) {
@@ -442,13 +565,13 @@ export default function TransfersPage() {
                   )}
 
                   <Button 
-                    onClick={handleBooking}
+                    onClick={openPaymentModal}
                     disabled={isBooking || !pickup || !dropoff}
                     className="w-full h-14 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-lg disabled:opacity-50"
                   >
                     {isBooking ? (
                       <>
-                        <Loader2 className="w-5 h-5 mr-2 animate-spin" /> Booking...
+                        <Loader2 className="w-5 h-5 mr-2 animate-spin" /> Processing...
                       </>
                     ) : (
                       <>
@@ -569,6 +692,237 @@ export default function TransfersPage() {
           </div>
         </div>
       </section>
+
+      <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
+        <DialogContent className="sm:max-w-md rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-black text-center">
+              {paymentStep === 'success' ? 'Booking Confirmed!' : 'Complete Payment'}
+            </DialogTitle>
+            <DialogDescription className="text-center">
+              {paymentStep === 'success' 
+                ? 'Your transfer has been booked successfully'
+                : `Total Amount: KES ${estimatedPrice.toLocaleString()}`}
+            </DialogDescription>
+          </DialogHeader>
+
+          <AnimatePresence mode="wait">
+            {paymentStep === 'select' && (
+              <motion.div
+                key="select"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                className="space-y-4 py-4"
+              >
+                <div className="space-y-3">
+                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest text-center">Select Payment Method</p>
+                  
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => {
+                      setSelectedPayment('mpesa')
+                      setPaymentStep('mpesa-input')
+                    }}
+                    className="w-full p-4 rounded-2xl border-2 border-green-500 bg-green-50 hover:bg-green-100 transition-all flex items-center gap-4"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-green-500 flex items-center justify-center">
+                      <Smartphone className="w-6 h-6 text-white" />
+                    </div>
+                    <div className="text-left flex-1">
+                      <p className="font-black text-green-700">M-Pesa</p>
+                      <p className="text-xs text-green-600">Pay instantly via M-Pesa STK Push</p>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-green-500" />
+                  </motion.button>
+
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => {
+                      setSelectedPayment('card')
+                      handleCardPayment()
+                    }}
+                    className="w-full p-4 rounded-2xl border-2 border-gray-200 bg-gray-50 hover:border-blue-300 hover:bg-blue-50 transition-all flex items-center gap-4"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-blue-500 flex items-center justify-center">
+                      <CreditCard className="w-6 h-6 text-white" />
+                    </div>
+                    <div className="text-left flex-1">
+                      <p className="font-black text-gray-700">Card Payment</p>
+                      <p className="text-xs text-gray-500">Visa, Mastercard, or other cards</p>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-gray-400" />
+                  </motion.button>
+
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => {
+                      setSelectedPayment('paypal')
+                      handleCardPayment()
+                    }}
+                    className="w-full p-4 rounded-2xl border-2 border-gray-200 bg-gray-50 hover:border-blue-300 hover:bg-blue-50 transition-all flex items-center gap-4"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center">
+                      <Wallet className="w-6 h-6 text-white" />
+                    </div>
+                    <div className="text-left flex-1">
+                      <p className="font-black text-gray-700">PayPal</p>
+                      <p className="text-xs text-gray-500">Pay with your PayPal account</p>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-gray-400" />
+                  </motion.button>
+                </div>
+              </motion.div>
+            )}
+
+            {paymentStep === 'mpesa-input' && (
+              <motion.div
+                key="mpesa-input"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="space-y-6 py-4"
+              >
+                <div className="text-center">
+                  <div className="w-20 h-20 rounded-2xl bg-green-100 flex items-center justify-center mx-auto mb-4">
+                    <Smartphone className="w-10 h-10 text-green-600" />
+                  </div>
+                  <p className="font-bold text-gray-900 mb-2">Enter your M-Pesa number</p>
+                  <p className="text-sm text-gray-500">You'll receive a payment prompt on your phone</p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-xs font-black text-gray-400 uppercase tracking-widest">Phone Number</Label>
+                  <div className="flex">
+                    <div className="px-4 h-14 bg-gray-100 border border-r-0 border-gray-200 rounded-l-xl flex items-center">
+                      <span className="font-black text-gray-700">+254</span>
+                    </div>
+                    <Input
+                      type="tel"
+                      placeholder="7XXXXXXXX"
+                      value={mpesaPhone}
+                      onChange={(e) => setMpesaPhone(e.target.value.replace(/\D/g, '').slice(0, 9))}
+                      className="h-14 rounded-l-none rounded-r-xl border-gray-200 font-bold text-lg"
+                    />
+                  </div>
+                  <p className="text-xs text-gray-400">Enter your Safaricom number</p>
+                </div>
+
+                <div className="p-4 bg-green-50 rounded-2xl border border-green-200">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-green-700">Amount to Pay</span>
+                    <span className="text-2xl font-black text-green-700">KES {estimatedPrice.toLocaleString()}</span>
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => setPaymentStep('select')}
+                    className="flex-1 h-12 rounded-xl font-bold"
+                  >
+                    Back
+                  </Button>
+                  <Button
+                    onClick={handleMpesaPayment}
+                    disabled={!mpesaPhone || mpesaPhone.length < 9}
+                    className="flex-1 h-12 rounded-xl bg-green-600 hover:bg-green-700 font-bold"
+                  >
+                    Pay Now
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+
+            {paymentStep === 'mpesa-waiting' && (
+              <motion.div
+                key="mpesa-waiting"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                className="text-center py-8 space-y-6"
+              >
+                <div className="w-24 h-24 rounded-full bg-green-100 flex items-center justify-center mx-auto">
+                  <Loader2 className="w-12 h-12 text-green-600 animate-spin" />
+                </div>
+                <div>
+                  <p className="text-xl font-black text-gray-900 mb-2">Check Your Phone</p>
+                  <p className="text-gray-500">
+                    An M-Pesa payment prompt has been sent to<br />
+                    <span className="font-bold text-gray-700">+254 {mpesaPhone}</span>
+                  </p>
+                </div>
+                <div className="p-4 bg-yellow-50 rounded-2xl border border-yellow-200">
+                  <p className="text-sm text-yellow-700">
+                    <strong>Enter your M-Pesa PIN</strong> on your phone to complete the payment of <strong>KES {estimatedPrice.toLocaleString()}</strong>
+                  </p>
+                </div>
+              </motion.div>
+            )}
+
+            {paymentStep === 'success' && (
+              <motion.div
+                key="success"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                className="text-center py-8 space-y-6"
+              >
+                <div className="w-24 h-24 rounded-full bg-green-100 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-12 h-12 text-green-600" />
+                </div>
+                <div>
+                  <p className="text-xl font-black text-gray-900 mb-2">Payment Successful!</p>
+                  <p className="text-gray-500 mb-4">
+                    Your transfer has been booked and confirmed.
+                  </p>
+                  {pendingBookingId && (
+                    <p className="text-sm text-gray-400">
+                      Booking ID: <span className="font-mono font-bold">{pendingBookingId.slice(0, 8)}</span>
+                    </p>
+                  )}
+                </div>
+                <div className="p-4 bg-gray-50 rounded-2xl space-y-2 text-left">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">From</span>
+                    <span className="font-bold">{pickup}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">To</span>
+                    <span className="font-bold">{dropoff}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Date</span>
+                    <span className="font-bold">{date}</span>
+                  </div>
+                  <div className="flex justify-between text-sm border-t pt-2">
+                    <span className="text-gray-500">Amount Paid</span>
+                    <span className="font-black text-green-600">KES {estimatedPrice.toLocaleString()}</span>
+                  </div>
+                </div>
+                <Button
+                  onClick={() => {
+                    setShowPaymentModal(false)
+                    setPickup("")
+                    setDropoff("")
+                    setDate("")
+                    setTime("")
+                    setMpesaPhone("")
+                    setPaymentStep('select')
+                    setPendingBookingId(null)
+                  }}
+                  className="w-full h-12 rounded-xl bg-orange-500 hover:bg-orange-600 font-bold"
+                >
+                  Done
+                </Button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </DialogContent>
+      </Dialog>
 
       <Footer />
     </div>

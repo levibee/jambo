@@ -46,7 +46,9 @@ export const transferBookings = pgTable("transfer_bookings", {
   driverName: varchar("driver_name"),
   driverPhone: varchar("driver_phone"),
   paymentMethod: varchar("payment_method"),
+  mpesaPhone: varchar("mpesa_phone"),
   paymentStatus: varchar("payment_status").default("pending"),
+  paymentReference: varchar("payment_reference"),
   assignedAt: timestamp("assigned_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });

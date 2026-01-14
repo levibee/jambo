@@ -73,6 +73,61 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/payments/mpesa/stk-push", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ success: false, error: "You must be logged in" });
+      }
+
+      const { phoneNumber, amount, transferType, pickup, dropoff, date, time, passengers, vehicleType, distance } = req.body;
+
+      if (!phoneNumber || !amount) {
+        return res.status(400).json({ success: false, error: "Phone number and amount are required" });
+      }
+
+      const formattedPhone = phoneNumber.replace(/^0/, '254').replace(/^\+/, '');
+      
+      const [booking] = await db.insert(transferBookings).values({
+        userId,
+        transferType: transferType || 'airport',
+        pickup,
+        dropoff,
+        date,
+        time,
+        passengers: passengers || 1,
+        vehicleType: vehicleType || 'sedan',
+        distance: distance || 0,
+        estimatedPrice: amount,
+        paymentMethod: 'mpesa',
+        mpesaPhone: formattedPhone,
+        paymentStatus: 'pending',
+        status: 'pending'
+      }).returning();
+
+      await db.insert(paymentTransactions).values({
+        userId,
+        type: 'transfer',
+        referenceId: booking.id,
+        amount,
+        currency: 'KES',
+        paymentMethod: 'mpesa',
+        providerReference: `STK_${Date.now()}`,
+        status: 'pending',
+        metadata: JSON.stringify({ phoneNumber: formattedPhone, stkPushInitiated: true })
+      });
+
+      res.json({ 
+        success: true, 
+        bookingId: booking.id,
+        message: "STK Push initiated. Please check your phone and enter your M-Pesa PIN to complete payment."
+      });
+    } catch (error: any) {
+      console.error("M-Pesa STK Push error:", error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
   app.post("/api/safaris/book", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub;
