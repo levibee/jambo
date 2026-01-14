@@ -9,11 +9,15 @@ import {
   drivers,
   virtualSessions,
   subscriptions,
+  hosts,
+  profileChangeRequests,
   insertTransferBookingSchema,
   insertSafariBookingSchema,
   insertExperienceBookingSchema,
   insertContactMessageSchema,
-  insertDriverSchema
+  insertDriverSchema,
+  insertHostSchema,
+  insertProfileChangeRequestSchema
 } from "@shared/schema";
 import { eq, desc, sql, count } from "drizzle-orm";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
@@ -154,7 +158,20 @@ export async function registerRoutes(
     try {
       const allDrivers = await db.select().from(drivers)
         .orderBy(desc(drivers.createdAt));
-      res.json(allDrivers);
+      
+      const pendingCount = allDrivers.filter(d => d.status === 'pending').length;
+      const verifiedCount = allDrivers.filter(d => d.verified).length;
+      const onlineCount = allDrivers.filter(d => d.status === 'online').length;
+      
+      res.json({
+        drivers: allDrivers,
+        stats: {
+          total: allDrivers.length,
+          pending: pendingCount,
+          verified: verifiedCount,
+          online: onlineCount
+        }
+      });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -423,6 +440,197 @@ export async function registerRoutes(
       }
       
       res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/host/profile", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const [host] = await db.select().from(hosts)
+        .where(eq(hosts.userId, userId))
+        .limit(1);
+      
+      if (!host) {
+        return res.json({ exists: false, host: null });
+      }
+      res.json({ exists: true, host });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/host/profile", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { name, bio, location, specialization } = req.body;
+      
+      const [existing] = await db.select().from(hosts)
+        .where(eq(hosts.userId, userId))
+        .limit(1);
+      
+      if (existing) {
+        const [updated] = await db.update(hosts)
+          .set({ name, bio, location, specialization })
+          .where(eq(hosts.userId, userId))
+          .returning();
+        return res.json({ success: true, host: updated });
+      }
+      
+      const [newHost] = await db.insert(hosts)
+        .values({ userId, name, bio, location, specialization, status: 'pending' })
+        .returning();
+      res.json({ success: true, host: newHost });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/host/request-contact-change", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { fieldName, newValue } = req.body;
+      
+      const [host] = await db.select().from(hosts)
+        .where(eq(hosts.userId, userId))
+        .limit(1);
+      
+      const oldValue = host ? (host as any)[fieldName] : null;
+      
+      const [request] = await db.insert(profileChangeRequests)
+        .values({
+          userId,
+          userType: 'host',
+          fieldName,
+          oldValue: oldValue || '',
+          newValue,
+          status: 'pending'
+        })
+        .returning();
+      
+      res.json({ success: true, request, message: 'Your request has been submitted for admin approval' });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/hosts", isAuthenticated, async (req, res) => {
+    try {
+      const allHosts = await db.select().from(hosts)
+        .orderBy(desc(hosts.createdAt));
+      
+      const pendingCount = allHosts.filter(h => h.status === 'pending').length;
+      const verifiedCount = allHosts.filter(h => h.verified).length;
+      
+      res.json({
+        hosts: allHosts,
+        stats: {
+          total: allHosts.length,
+          pending: pendingCount,
+          verified: verifiedCount
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/hosts/:id/verify", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { verified, status } = req.body;
+      
+      const [updated] = await db.update(hosts)
+        .set({ verified, status: status || (verified ? 'approved' : 'pending') })
+        .where(eq(hosts.id, id))
+        .returning();
+      
+      res.json({ success: true, host: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/drivers/:id/verify", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { verified, status } = req.body;
+      
+      const [updated] = await db.update(drivers)
+        .set({ verified, status: status || (verified ? 'online' : 'offline') })
+        .where(eq(drivers.id, id))
+        .returning();
+      
+      res.json({ success: true, driver: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/profile-requests", isAuthenticated, async (req, res) => {
+    try {
+      const requests = await db.select().from(profileChangeRequests)
+        .orderBy(desc(profileChangeRequests.createdAt));
+      
+      const pendingCount = requests.filter(r => r.status === 'pending').length;
+      
+      res.json({
+        requests,
+        stats: {
+          total: requests.length,
+          pending: pendingCount
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/profile-requests/:id/approve", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      const [request] = await db.select().from(profileChangeRequests)
+        .where(eq(profileChangeRequests.id, id))
+        .limit(1);
+      
+      if (!request) {
+        return res.status(404).json({ success: false, error: 'Request not found' });
+      }
+      
+      if (request.userType === 'host') {
+        await db.update(hosts)
+          .set({ [request.fieldName]: request.newValue })
+          .where(eq(hosts.userId, request.userId));
+      } else if (request.userType === 'driver') {
+        await db.update(drivers)
+          .set({ [request.fieldName]: request.newValue })
+          .where(eq(drivers.id, request.userId));
+      }
+      
+      const [updated] = await db.update(profileChangeRequests)
+        .set({ status: 'approved', reviewedAt: new Date() })
+        .where(eq(profileChangeRequests.id, id))
+        .returning();
+      
+      res.json({ success: true, request: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/profile-requests/:id/reject", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { adminNote } = req.body;
+      
+      const [updated] = await db.update(profileChangeRequests)
+        .set({ status: 'rejected', adminNote, reviewedAt: new Date() })
+        .where(eq(profileChangeRequests.id, id))
+        .returning();
+      
+      res.json({ success: true, request: updated });
     } catch (error: any) {
       res.status(400).json({ success: false, error: error.message });
     }

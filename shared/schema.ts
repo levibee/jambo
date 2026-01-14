@@ -166,3 +166,55 @@ export const insertContactMessageSchema = createInsertSchema(contactMessages).om
 
 export type InsertContactMessage = z.infer<typeof insertContactMessageSchema>;
 export type ContactMessage = typeof contactMessages.$inferSelect;
+
+export const hosts = pgTable("hosts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  name: varchar("name").notNull(),
+  email: varchar("email"),
+  phone: varchar("phone"),
+  bio: text("bio"),
+  location: varchar("location"),
+  specialization: varchar("specialization"),
+  profilePhotoUrl: varchar("profile_photo_url"),
+  idCardUrl: varchar("id_card_url"),
+  passportUrl: varchar("passport_url"),
+  certificateUrl: varchar("certificate_url"),
+  documentStatus: varchar("document_status").notNull().default("pending"),
+  verified: boolean("verified").default(false),
+  status: varchar("status").notNull().default("pending"),
+  rating: decimal("rating", { precision: 2, scale: 1 }).default("4.5"),
+  totalExperiences: integer("total_experiences").default(0),
+  totalEarnings: integer("total_earnings").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertHostSchema = createInsertSchema(hosts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertHost = z.infer<typeof insertHostSchema>;
+export type Host = typeof hosts.$inferSelect;
+
+export const profileChangeRequests = pgTable("profile_change_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  userType: varchar("user_type").notNull(),
+  fieldName: varchar("field_name").notNull(),
+  oldValue: varchar("old_value"),
+  newValue: varchar("new_value").notNull(),
+  status: varchar("status").notNull().default("pending"),
+  adminNote: text("admin_note"),
+  createdAt: timestamp("created_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
+});
+
+export const insertProfileChangeRequestSchema = createInsertSchema(profileChangeRequests).omit({
+  id: true,
+  createdAt: true,
+  reviewedAt: true,
+});
+
+export type InsertProfileChangeRequest = z.infer<typeof insertProfileChangeRequestSchema>;
+export type ProfileChangeRequest = typeof profileChangeRequests.$inferSelect;

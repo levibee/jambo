@@ -94,6 +94,24 @@ Preferred communication style: Simple, everyday language.
 - `safari_bookings`: Safari package bookings
 - `experience_bookings`: Local experience reservations
 - `contact_messages`: Contact form submissions
+- `hosts`: Host profiles with verification status
+- `profileChangeRequests`: Pending contact info changes requiring admin approval
+
+### Host/Driver Verification System (January 2026)
+- **Host Verification Tab**: Admin can review, approve, or reject host applications
+- **Driver Verification Tab**: Admin can review driver applications with stats
+- **Profile Requests Tab**: Admin reviews contact info change requests (email/phone) before applying
+- **Host Dashboard Profile Tab**: Hosts can update basic info, request contact changes (require admin approval)
+- **API Endpoints**:
+  - `GET /api/admin/hosts` - List all hosts with verification stats
+  - `POST /api/admin/hosts/:id/verify` - Approve/reject host
+  - `POST /api/admin/drivers/:id/verify` - Approve/reject driver
+  - `GET /api/admin/profile-requests` - List pending contact change requests
+  - `POST /api/admin/profile-requests/:id/approve` - Approve and apply change
+  - `POST /api/admin/profile-requests/:id/reject` - Reject with note
+  - `GET /api/host/profile` - Get current host profile
+  - `POST /api/host/profile` - Update host basic info
+  - `POST /api/host/request-contact-change` - Submit email/phone change request
 
 ### Navigation Updates
 - Added Transfers and About links to main navigation

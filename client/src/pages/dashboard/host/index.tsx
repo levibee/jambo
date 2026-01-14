@@ -33,8 +33,18 @@ import {
   Wallet,
   ArrowUpRight,
   CreditCard,
-  LogOut
+  LogOut,
+  User,
+  FileText,
+  Shield,
+  AlertCircle,
+  Lock,
+  Mail,
+  Phone,
+  MapPin,
+  Loader2
 } from "lucide-react"
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 
 export default function HostDashboard() {
   const [activeTab, setActiveTab] = useState("overview")
@@ -99,6 +109,7 @@ export default function HostDashboard() {
               { id: "content", label: "My Content", icon: Video },
               { id: "experiences", label: "Experiences", icon: Star },
               { id: "payouts", label: "Payouts", icon: Wallet },
+              { id: "profile", label: "Profile & Documents", icon: User },
               { id: "referrals", label: "Referrals", icon: Share2 },
             ].map((tab) => (
               <button
@@ -405,6 +416,8 @@ export default function HostDashboard() {
               </motion.div>
             )}
 
+            {activeTab === "profile" && <HostProfileTab toast={toast} />}
+
             {activeTab === "referrals" && (
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
                 <div>
@@ -436,4 +449,272 @@ export default function HostDashboard() {
       </div>
     </div>
   )
+}
+
+interface HostProfile {
+  id: string;
+  userId: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  bio: string | null;
+  location: string | null;
+  specialization: string | null;
+  documentStatus: string;
+  verified: boolean;
+  status: string;
+}
+
+function HostProfileTab({ toast }: { toast: any }) {
+  const queryClient = useQueryClient()
+  const [profileData, setProfileData] = useState({
+    name: '',
+    bio: '',
+    location: '',
+    specialization: ''
+  })
+  const [contactRequest, setContactRequest] = useState({ field: '', value: '' })
+
+  const { data, isLoading } = useQuery<{ exists: boolean; host: HostProfile | null }>({
+    queryKey: ['host-profile'],
+    queryFn: async () => {
+      const res = await fetch('/api/host/profile');
+      if (!res.ok) throw new Error('Failed to fetch profile');
+      return res.json();
+    }
+  });
+
+  const profileMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/host/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error('Failed to save profile');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['host-profile'] });
+      toast({ title: "Profile Updated", description: "Your profile has been saved." });
+    }
+  });
+
+  const contactChangeMutation = useMutation({
+    mutationFn: async (data: { fieldName: string; newValue: string }) => {
+      const res = await fetch('/api/host/request-contact-change', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error('Failed to submit request');
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ 
+        title: "Request Submitted", 
+        description: "Your contact change request has been sent to admin for approval." 
+      });
+      setContactRequest({ field: '', value: '' });
+    }
+  });
+
+  const handleSaveProfile = () => {
+    profileMutation.mutate(profileData);
+  };
+
+  const handleRequestContactChange = () => {
+    if (!contactRequest.field || !contactRequest.value) return;
+    contactChangeMutation.mutate({ fieldName: contactRequest.field, newValue: contactRequest.value });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  const host = data?.host;
+
+  return (
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">Profile & Documents</h1>
+          <p className="text-gray-500">Manage your host profile and verification documents</p>
+        </div>
+        <Badge className={`${host?.verified ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'} font-bold`}>
+          {host?.verified ? 'Verified Host' : host?.status === 'pending' ? 'Pending Verification' : 'Not Verified'}
+        </Badge>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-8">
+        <Card className="border-none shadow-sm rounded-2xl">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold flex items-center gap-2">
+              <User className="w-5 h-5 text-[#ff7e29]" /> Basic Information
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Full Name</Label>
+              <Input 
+                value={profileData.name || host?.name || ''}
+                onChange={(e) => setProfileData(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="Your full name"
+                className="h-12 rounded-xl"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Bio</Label>
+              <Textarea 
+                value={profileData.bio || host?.bio || ''}
+                onChange={(e) => setProfileData(prev => ({ ...prev, bio: e.target.value }))}
+                placeholder="Tell clients about yourself..."
+                className="rounded-xl min-h-[100px]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Location</Label>
+                <Input 
+                  value={profileData.location || host?.location || ''}
+                  onChange={(e) => setProfileData(prev => ({ ...prev, location: e.target.value }))}
+                  placeholder="e.g., Nairobi"
+                  className="h-12 rounded-xl"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Specialization</Label>
+                <Input 
+                  value={profileData.specialization || host?.specialization || ''}
+                  onChange={(e) => setProfileData(prev => ({ ...prev, specialization: e.target.value }))}
+                  placeholder="e.g., Wildlife Tours"
+                  className="h-12 rounded-xl"
+                />
+              </div>
+            </div>
+            <Button onClick={handleSaveProfile} className="w-full h-12 bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold">
+              Save Profile
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card className="border-none shadow-sm rounded-2xl">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold flex items-center gap-2">
+              <Lock className="w-5 h-5 text-red-500" /> Restricted Contact Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-amber-600 mt-0.5" />
+                <div>
+                  <p className="font-bold text-amber-800 text-sm">Admin Approval Required</p>
+                  <p className="text-xs text-amber-700 mt-1">Changes to contact details (email, phone) require admin approval before clients can see them.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="p-4 bg-gray-50 rounded-xl">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-gray-400" />
+                    <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Email</span>
+                  </div>
+                  <Badge variant="outline" className="text-[10px]">Protected</Badge>
+                </div>
+                <p className="font-bold text-gray-700">{host?.email || 'Not set'}</p>
+              </div>
+
+              <div className="p-4 bg-gray-50 rounded-xl">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <Phone className="w-4 h-4 text-gray-400" />
+                    <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Phone</span>
+                  </div>
+                  <Badge variant="outline" className="text-[10px]">Protected</Badge>
+                </div>
+                <p className="font-bold text-gray-700">{host?.phone || 'Not set'}</p>
+              </div>
+            </div>
+
+            <div className="border-t pt-4 mt-4">
+              <p className="text-sm font-bold text-gray-700 mb-3">Request Contact Change</p>
+              <div className="grid grid-cols-2 gap-3">
+                <select 
+                  className="h-10 px-3 rounded-xl border bg-white text-sm"
+                  value={contactRequest.field}
+                  onChange={(e) => setContactRequest(prev => ({ ...prev, field: e.target.value }))}
+                >
+                  <option value="">Select field</option>
+                  <option value="email">Email</option>
+                  <option value="phone">Phone</option>
+                </select>
+                <Input 
+                  placeholder="New value"
+                  className="h-10 rounded-xl"
+                  value={contactRequest.value}
+                  onChange={(e) => setContactRequest(prev => ({ ...prev, value: e.target.value }))}
+                />
+              </div>
+              <Button 
+                onClick={handleRequestContactChange}
+                variant="outline" 
+                className="w-full mt-3 h-10 rounded-xl font-bold border-amber-300 text-amber-700 hover:bg-amber-50"
+                disabled={!contactRequest.field || !contactRequest.value}
+              >
+                Submit for Approval
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-2xl">
+        <CardHeader>
+          <CardTitle className="text-lg font-bold flex items-center gap-2">
+            <FileText className="w-5 h-5 text-blue-500" /> Verification Documents
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid md:grid-cols-3 gap-4">
+            {[
+              { name: "Profile Photo", icon: User, required: true },
+              { name: "National ID / Passport", icon: CreditCard, required: true },
+              { name: "Host Certificate (Optional)", icon: Shield, required: false }
+            ].map((doc, i) => (
+              <div key={i} className="p-4 border-2 border-dashed border-gray-200 rounded-xl text-center hover:border-[#ff7e29] transition-colors cursor-pointer">
+                <doc.icon className="w-8 h-8 mx-auto mb-2 text-gray-400" />
+                <p className="font-bold text-sm text-gray-700">{doc.name}</p>
+                <p className="text-xs text-gray-400 mt-1">{doc.required ? 'Required' : 'Optional'}</p>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="mt-2 text-[#ff7e29]"
+                  onClick={() => toast({ title: "Upload Document", description: "Opening file picker..." })}
+                >
+                  <Upload className="w-4 h-4 mr-1" /> Upload
+                </Button>
+              </div>
+            ))}
+          </div>
+          
+          <div className="mt-6 p-4 bg-blue-50 border border-blue-100 rounded-xl">
+            <div className="flex items-start gap-3">
+              <Shield className="w-5 h-5 text-blue-600 mt-0.5" />
+              <div>
+                <p className="font-bold text-blue-800 text-sm">Document Status: {host?.documentStatus || 'Pending'}</p>
+                <p className="text-xs text-blue-700 mt-1">Upload all required documents for verification. Our team will review and approve within 24-48 hours.</p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
 }

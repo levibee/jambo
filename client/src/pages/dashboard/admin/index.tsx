@@ -192,7 +192,9 @@ export default function AdminDashboard() {
     ]},
     { group: "Users & Safety", items: [
       { icon: Users, label: "Directory", value: "users" },
-      { icon: UserCheck, label: "Verifications", value: "verifications" },
+      { icon: UserCheck, label: "Host Verification", value: "host-verification" },
+      { icon: Car, label: "Driver Verification", value: "driver-verification" },
+      { icon: AlertCircle, label: "Profile Requests", value: "profile-requests" },
       { icon: Flag, label: "Moderation", value: "moderation" },
       { icon: Gavel, label: "Disputes", value: "disputes" },
     ]},
@@ -289,7 +291,9 @@ export default function AdminDashboard() {
                   {activeTab === "users" && <UserManagementTab />}
                   {activeTab === "transfers" && <IncomingTransfersTab />}
                   {activeTab === "safaris" && <SafariCMSTab />}
-                  {activeTab === "verifications" && <VerificationsTab />}
+                  {activeTab === "host-verification" && <HostVerificationTab />}
+                  {activeTab === "driver-verification" && <DriverVerificationTab />}
+                  {activeTab === "profile-requests" && <ProfileRequestsTab />}
                   {activeTab === "moderation" && <ModerationTab />}
                   {activeTab === "disputes" && <DisputeResolutionTab />}
                   {activeTab === "payments" && <PaymentsTab analytics={analytics} />}
@@ -1621,6 +1625,482 @@ function VirtualPassesTab() {
             <p className="text-blue-100">Live 4K streaming to viewers worldwide. Monitor active sessions and manage access.</p>
           </div>
         </div>
+      </Card>
+    </div>
+  );
+}
+
+interface Host {
+  id: string;
+  userId: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  bio: string | null;
+  location: string | null;
+  specialization: string | null;
+  documentStatus: string;
+  verified: boolean;
+  status: string;
+  createdAt: string | null;
+}
+
+interface HostsData {
+  hosts: Host[];
+  stats: {
+    total: number;
+    pending: number;
+    verified: number;
+  };
+}
+
+function HostVerificationTab() {
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+
+  const { data, isLoading } = useQuery<HostsData>({
+    queryKey: ['admin-hosts'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/hosts');
+      if (!res.ok) throw new Error('Failed to fetch hosts');
+      return res.json();
+    }
+  });
+
+  const verifyMutation = useMutation({
+    mutationFn: async ({ id, verified, status }: { id: string; verified: boolean; status: string }) => {
+      const res = await fetch(`/api/admin/hosts/${id}/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verified, status })
+      });
+      if (!res.ok) throw new Error('Failed to verify host');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-hosts'] });
+      toast({ title: "Host Updated", description: "Verification status has been updated." });
+    }
+  });
+
+  const handleVerify = (id: string, verified: boolean) => {
+    verifyMutation.mutate({ id, verified, status: verified ? 'approved' : 'rejected' });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Hosts</p>
+          <p className="text-3xl font-black text-gray-900">{data?.stats.total || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-yellow-50 rounded-2xl">
+          <p className="text-[10px] font-black text-yellow-600 uppercase tracking-widest">Pending</p>
+          <p className="text-3xl font-black text-yellow-700">{data?.stats.pending || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Verified</p>
+          <p className="text-3xl font-black text-green-700">{data?.stats.verified || 0}</p>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader>
+          <CardTitle className="text-xl font-black flex items-center gap-2">
+            <UserCheck className="w-6 h-6 text-blue-600" /> Host Verification Queue
+          </CardTitle>
+          <p className="text-xs text-gray-400 font-medium">Review and approve host applications</p>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {(!data?.hosts || data.hosts.length === 0) ? (
+              <div className="py-12 text-center text-gray-500">
+                <UserCheck className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No Hosts</p>
+                <p className="text-sm">Host applications will appear here</p>
+              </div>
+            ) : (
+              data.hosts.map((host) => (
+                <div key={host.id} className="p-4 rounded-2xl border border-gray-100 flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                      host.verified ? 'bg-green-100 text-green-600' : 
+                      host.status === 'pending' ? 'bg-yellow-100 text-yellow-600' : 'bg-gray-100 text-gray-600'
+                    }`}>
+                      <UserCheck className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-900">{host.name}</p>
+                      <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                        <span>{host.location || 'Location unknown'}</span>
+                        <span>•</span>
+                        <span>{host.specialization || 'General'}</span>
+                        <span>•</span>
+                        <span>Docs: {host.documentStatus}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Badge className={host.verified ? 'bg-green-100 text-green-800' : 
+                      host.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'}>
+                      {host.verified ? 'Verified' : host.status}
+                    </Badge>
+                    {!host.verified && (
+                      <>
+                        <Button 
+                          size="sm" 
+                          className="rounded-xl bg-green-600 hover:bg-green-700"
+                          onClick={() => handleVerify(host.id, true)}
+                        >
+                          Approve
+                        </Button>
+                        <Button 
+                          variant="outline"
+                          size="sm" 
+                          className="rounded-xl text-red-500 border-red-200 hover:bg-red-50"
+                          onClick={() => handleVerify(host.id, false)}
+                        >
+                          Reject
+                        </Button>
+                      </>
+                    )}
+                    {host.verified && (
+                      <Button 
+                        variant="ghost"
+                        size="sm" 
+                        className="rounded-xl text-gray-500"
+                        onClick={() => handleVerify(host.id, false)}
+                      >
+                        Revoke
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function DriverVerificationTab() {
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+
+  const { data, isLoading } = useQuery<{ drivers: any[]; stats: any }>({
+    queryKey: ['admin-drivers'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/drivers');
+      if (!res.ok) throw new Error('Failed to fetch drivers');
+      return res.json();
+    }
+  });
+
+  const verifyMutation = useMutation({
+    mutationFn: async ({ id, verified, status }: { id: string; verified: boolean; status: string }) => {
+      const res = await fetch(`/api/admin/drivers/${id}/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verified, status })
+      });
+      if (!res.ok) throw new Error('Failed to verify driver');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-drivers'] });
+      toast({ title: "Driver Updated", description: "Verification status has been updated." });
+    }
+  });
+
+  const handleVerify = (id: string, verified: boolean) => {
+    verifyMutation.mutate({ id, verified, status: verified ? 'online' : 'suspended' });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Drivers</p>
+          <p className="text-3xl font-black text-gray-900">{data?.stats?.total || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-yellow-50 rounded-2xl">
+          <p className="text-[10px] font-black text-yellow-600 uppercase tracking-widest">Pending</p>
+          <p className="text-3xl font-black text-yellow-700">{data?.stats?.pending || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Verified</p>
+          <p className="text-3xl font-black text-green-700">{data?.stats?.verified || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-blue-50 rounded-2xl">
+          <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Online Now</p>
+          <p className="text-3xl font-black text-blue-700">{data?.stats?.online || 0}</p>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader>
+          <CardTitle className="text-xl font-black flex items-center gap-2">
+            <Car className="w-6 h-6 text-[#ff7e29]" /> Driver Verification Queue
+          </CardTitle>
+          <p className="text-xs text-gray-400 font-medium">Review driver applications and documentation</p>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {(!data?.drivers || data.drivers.length === 0) ? (
+              <div className="py-12 text-center text-gray-500">
+                <Car className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No Drivers</p>
+                <p className="text-sm">Driver applications will appear here</p>
+              </div>
+            ) : (
+              data.drivers.map((driver: any) => (
+                <div key={driver.id} className="p-4 rounded-2xl border border-gray-100 flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                      driver.verified ? 'bg-green-100 text-green-600' : 
+                      driver.status === 'pending' ? 'bg-yellow-100 text-yellow-600' : 'bg-gray-100 text-gray-600'
+                    }`}>
+                      <Car className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-900">{driver.name}</p>
+                      <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                        <span>{driver.vehicle || 'No vehicle'}</span>
+                        <span>•</span>
+                        <span>{driver.city || 'City unknown'}</span>
+                        <span>•</span>
+                        <span>Rating: {driver.rating || 'N/A'}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Badge className={driver.verified ? 'bg-green-100 text-green-800' : 
+                      driver.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
+                      driver.status === 'online' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'}>
+                      {driver.verified ? 'Verified' : driver.status}
+                    </Badge>
+                    {!driver.verified && (
+                      <>
+                        <Button 
+                          size="sm" 
+                          className="rounded-xl bg-green-600 hover:bg-green-700"
+                          onClick={() => handleVerify(driver.id, true)}
+                        >
+                          Approve
+                        </Button>
+                        <Button 
+                          variant="outline"
+                          size="sm" 
+                          className="rounded-xl text-red-500 border-red-200 hover:bg-red-50"
+                          onClick={() => handleVerify(driver.id, false)}
+                        >
+                          Reject
+                        </Button>
+                      </>
+                    )}
+                    {driver.verified && (
+                      <Button 
+                        variant="ghost"
+                        size="sm" 
+                        className="rounded-xl text-gray-500"
+                        onClick={() => handleVerify(driver.id, false)}
+                      >
+                        Suspend
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+interface ProfileRequest {
+  id: string;
+  userId: string;
+  userType: string;
+  fieldName: string;
+  oldValue: string;
+  newValue: string;
+  status: string;
+  adminNote: string | null;
+  createdAt: string | null;
+  reviewedAt: string | null;
+}
+
+interface ProfileRequestsData {
+  requests: ProfileRequest[];
+  stats: {
+    total: number;
+    pending: number;
+  };
+}
+
+function ProfileRequestsTab() {
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+
+  const { data, isLoading } = useQuery<ProfileRequestsData>({
+    queryKey: ['admin-profile-requests'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/profile-requests');
+      if (!res.ok) throw new Error('Failed to fetch profile requests');
+      return res.json();
+    }
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/admin/profile-requests/${id}/approve`, {
+        method: 'POST'
+      });
+      if (!res.ok) throw new Error('Failed to approve request');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-profile-requests'] });
+      toast({ title: "Request Approved", description: "The contact change has been applied." });
+    }
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: async ({ id, note }: { id: string; note: string }) => {
+      const res = await fetch(`/api/admin/profile-requests/${id}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminNote: note })
+      });
+      if (!res.ok) throw new Error('Failed to reject request');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-profile-requests'] });
+      toast({ title: "Request Rejected", description: "The change request has been denied." });
+    }
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Requests</p>
+          <p className="text-3xl font-black text-gray-900">{data?.stats.total || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-amber-50 rounded-2xl">
+          <p className="text-[10px] font-black text-amber-600 uppercase tracking-widest">Pending Review</p>
+          <p className="text-3xl font-black text-amber-700">{data?.stats.pending || 0}</p>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader>
+          <CardTitle className="text-xl font-black flex items-center gap-2">
+            <AlertCircle className="w-6 h-6 text-amber-600" /> Profile Change Requests
+          </CardTitle>
+          <p className="text-xs text-gray-400 font-medium">Review contact information change requests from hosts and drivers</p>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {(!data?.requests || data.requests.length === 0) ? (
+              <div className="py-12 text-center text-gray-500">
+                <AlertCircle className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No Pending Requests</p>
+                <p className="text-sm">Profile change requests will appear here</p>
+              </div>
+            ) : (
+              data.requests.map((request) => (
+                <div key={request.id} className="p-4 rounded-2xl border border-gray-100">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                        request.userType === 'host' ? 'bg-blue-100 text-blue-600' : 'bg-[#ff7e29]/10 text-[#ff7e29]'
+                      }`}>
+                        {request.userType === 'host' ? <UserCheck className="w-5 h-5" /> : <Car className="w-5 h-5" />}
+                      </div>
+                      <div>
+                        <p className="font-bold text-gray-900 capitalize">{request.userType} - {request.fieldName} Change</p>
+                        <p className="text-xs text-gray-500">User: {request.userId.slice(0, 12)}...</p>
+                      </div>
+                    </div>
+                    <Badge className={
+                      request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
+                      request.status === 'approved' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }>
+                      {request.status}
+                    </Badge>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div className="p-3 bg-gray-50 rounded-xl">
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Old Value</p>
+                      <p className="font-medium text-gray-700">{request.oldValue || '(not set)'}</p>
+                    </div>
+                    <div className="p-3 bg-blue-50 rounded-xl">
+                      <p className="text-xs font-bold text-blue-400 uppercase tracking-widest mb-1">New Value</p>
+                      <p className="font-medium text-blue-700">{request.newValue}</p>
+                    </div>
+                  </div>
+
+                  {request.status === 'pending' && (
+                    <div className="flex items-center gap-3">
+                      <Button 
+                        size="sm" 
+                        className="rounded-xl bg-green-600 hover:bg-green-700 flex-1"
+                        onClick={() => approveMutation.mutate(request.id)}
+                      >
+                        <Check className="w-4 h-4 mr-2" /> Approve Change
+                      </Button>
+                      <Button 
+                        variant="outline"
+                        size="sm" 
+                        className="rounded-xl text-red-500 border-red-200 hover:bg-red-50 flex-1"
+                        onClick={() => rejectMutation.mutate({ id: request.id, note: 'Request denied by admin' })}
+                      >
+                        <X className="w-4 h-4 mr-2" /> Reject
+                      </Button>
+                    </div>
+                  )}
+
+                  {request.adminNote && (
+                    <div className="mt-3 p-3 bg-red-50 rounded-xl">
+                      <p className="text-xs font-bold text-red-600">Admin Note: {request.adminNote}</p>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </CardContent>
       </Card>
     </div>
   );
