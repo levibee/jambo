@@ -18,6 +18,7 @@ import {
   adminNotifications,
   hostPayouts,
   driverPayouts,
+  safariCustomRequests,
   insertTransferBookingSchema,
   insertSafariBookingSchema,
   insertExperienceBookingSchema,
@@ -31,7 +32,8 @@ import {
   insertPaymentTransactionSchema,
   insertAdminNotificationSchema,
   insertHostPayoutSchema,
-  insertDriverPayoutSchema
+  insertDriverPayoutSchema,
+  insertSafariCustomRequestSchema
 } from "@shared/schema";
 import { eq, desc, sql, count } from "drizzle-orm";
 import { setupAuth, registerAuthRoutes, isAuthenticated, isAdmin } from "./replit_integrations/auth";
@@ -155,6 +157,58 @@ export async function registerRoutes(
       res.json(bookings);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/safaris/custom-request", async (req, res) => {
+    try {
+      const requestData = insertSafariCustomRequestSchema.parse(req.body);
+      const [request] = await db.insert(safariCustomRequests).values(requestData).returning();
+      
+      await db.insert(adminNotifications).values({
+        type: 'safari_custom_request',
+        title: 'New Safari Customization Request',
+        message: `${requestData.fullName} has submitted a custom safari request for ${requestData.travelMonth}`,
+        referenceType: 'safari_custom_request',
+        referenceId: request.id,
+        priority: 'high'
+      });
+      
+      res.json({ success: true, request });
+    } catch (error: any) {
+      console.error("Safari custom request error:", error);
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/safari-requests", isAdmin, async (req, res) => {
+    try {
+      const requests = await db.select().from(safariCustomRequests)
+        .orderBy(desc(safariCustomRequests.createdAt));
+      res.json(requests);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.patch("/api/admin/safari-requests/:id", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { status, notes, assignedTo } = req.body;
+      
+      const [updated] = await db.update(safariCustomRequests)
+        .set({ 
+          status, 
+          notes, 
+          assignedTo,
+          respondedAt: status === 'responded' ? new Date() : undefined
+        })
+        .where(eq(safariCustomRequests.id, id))
+        .returning();
+      
+      res.json({ success: true, request: updated });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
     }
   });
 

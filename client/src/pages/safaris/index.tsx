@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useMutation } from "@tanstack/react-query";
 import { Navbar } from "@/components/layout/Navbar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,8 @@ import {
   Phone,
   User,
   UsersRound,
-  ShieldCheck
+  ShieldCheck,
+  Loader2
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -111,6 +113,64 @@ export default function SafarisPage() {
   const [safariType, setSafariType] = useState<"all" | "group" | "private">("all");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+
+  const [customFullName, setCustomFullName] = useState("");
+  const [customEmail, setCustomEmail] = useState("");
+  const [customPhone, setCustomPhone] = useState("");
+  const [customTravelMonth, setCustomTravelMonth] = useState("");
+  const [customSafariStyle, setCustomSafariStyle] = useState("");
+
+  const customRequestMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/safaris/custom-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.error || 'Request failed');
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Request Submitted!",
+        description: "Our safari designers will contact you within 24 hours.",
+      });
+      setCustomFullName("");
+      setCustomEmail("");
+      setCustomPhone("");
+      setCustomTravelMonth("");
+      setCustomSafariStyle("");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Submission Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleCustomRequest = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customFullName || !customEmail || !customTravelMonth || !customSafariStyle) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+    customRequestMutation.mutate({
+      fullName: customFullName,
+      email: customEmail,
+      phone: customPhone,
+      travelMonth: customTravelMonth,
+      safariStyle: customSafariStyle,
+    });
+  };
 
   const scrollToPackages = () => {
     document.getElementById('safari-packages')?.scrollIntoView({ behavior: 'smooth' });
@@ -438,50 +498,77 @@ export default function SafarisPage() {
             </div>
             <div className="bg-white p-10 md:p-14 rounded-[3rem] shadow-2xl shadow-orange-100 border border-orange-50">
               <h3 className="text-3xl font-black mb-8">Safari Customization</h3>
-              <form className="space-y-6">
+              <form className="space-y-6" onSubmit={handleCustomRequest}>
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Full Name</label>
-                    <Input placeholder="Enter your name" className="h-14 rounded-2xl border-orange-50 bg-[#fffaf5] font-bold focus:ring-[#ff7e29]" />
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Full Name *</label>
+                    <Input 
+                      placeholder="Enter your name" 
+                      value={customFullName}
+                      onChange={(e) => setCustomFullName(e.target.value)}
+                      className="h-14 rounded-2xl border-orange-50 bg-[#fffaf5] font-bold focus:ring-[#ff7e29]" 
+                    />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Email Address</label>
-                    <Input type="email" placeholder="email@example.com" className="h-14 rounded-2xl border-orange-50 bg-[#fffaf5] font-bold focus:ring-[#ff7e29]" />
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Email Address *</label>
+                    <Input 
+                      type="email" 
+                      placeholder="email@example.com" 
+                      value={customEmail}
+                      onChange={(e) => setCustomEmail(e.target.value)}
+                      className="h-14 rounded-2xl border-orange-50 bg-[#fffaf5] font-bold focus:ring-[#ff7e29]" 
+                    />
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Phone Number (Optional)</label>
+                  <Input 
+                    type="tel" 
+                    placeholder="+254 7XX XXX XXX" 
+                    value={customPhone}
+                    onChange={(e) => setCustomPhone(e.target.value)}
+                    className="h-14 rounded-2xl border-orange-50 bg-[#fffaf5] font-bold focus:ring-[#ff7e29]" 
+                  />
                 </div>
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Travel Month</label>
-                    <select className="w-full h-14 rounded-2xl border-orange-50 bg-[#fffaf5] px-4 font-bold outline-none focus:ring-2 focus:ring-[#ff7e29]">
-                      <option>Select Month</option>
-                      <option>June - August (Peak)</option>
-                      <option>Sept - Oct (Migration)</option>
-                      <option>Nov - May (Green Season)</option>
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Travel Month *</label>
+                    <select 
+                      value={customTravelMonth}
+                      onChange={(e) => setCustomTravelMonth(e.target.value)}
+                      className="w-full h-14 rounded-2xl border-orange-50 bg-[#fffaf5] px-4 font-bold outline-none focus:ring-2 focus:ring-[#ff7e29]"
+                    >
+                      <option value="">Select Month</option>
+                      <option value="June - August (Peak)">June - August (Peak)</option>
+                      <option value="Sept - Oct (Migration)">Sept - Oct (Migration)</option>
+                      <option value="Nov - May (Green Season)">Nov - May (Green Season)</option>
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Safari Style</label>
-                    <select className="w-full h-14 rounded-2xl border-orange-50 bg-[#fffaf5] px-4 font-bold outline-none focus:ring-2 focus:ring-[#ff7e29]">
-                      <option>Select Style</option>
-                      <option>Luxury Tented Camps</option>
-                      <option>Family Friendly</option>
-                      <option>Photography Focused</option>
-                      <option>Solo Adventure</option>
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Safari Style *</label>
+                    <select 
+                      value={customSafariStyle}
+                      onChange={(e) => setCustomSafariStyle(e.target.value)}
+                      className="w-full h-14 rounded-2xl border-orange-50 bg-[#fffaf5] px-4 font-bold outline-none focus:ring-2 focus:ring-[#ff7e29]"
+                    >
+                      <option value="">Select Style</option>
+                      <option value="Luxury Tented Camps">Luxury Tented Camps</option>
+                      <option value="Family Friendly">Family Friendly</option>
+                      <option value="Photography Focused">Photography Focused</option>
+                      <option value="Solo Adventure">Solo Adventure</option>
                     </select>
                   </div>
                 </div>
                 <Button 
                   type="submit"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    toast({
-                      title: "Request Submitted!",
-                      description: "Our safari designers will contact you within 24 hours.",
-                    });
-                  }}
-                  className="w-full h-16 rounded-2xl bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-black text-xl shadow-2xl shadow-orange-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  disabled={customRequestMutation.isPending}
+                  className="w-full h-16 rounded-2xl bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-black text-xl shadow-2xl shadow-orange-200 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
                 >
-                  Start Designing My Safari
+                  {customRequestMutation.isPending ? (
+                    <><Loader2 className="w-6 h-6 animate-spin mr-2" /> Submitting...</>
+                  ) : (
+                    "Start Designing My Safari"
+                  )}
                 </Button>
                 <p className="text-center text-xs text-gray-400 font-medium">Free consultation. No commitment required.</p>
               </form>
