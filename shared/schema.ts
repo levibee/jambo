@@ -450,3 +450,31 @@ export const insertSafariCustomRequestSchema = createInsertSchema(safariCustomRe
 
 export type InsertSafariCustomRequest = z.infer<typeof insertSafariCustomRequestSchema>;
 export type SafariCustomRequest = typeof safariCustomRequests.$inferSelect;
+
+export const vehicles = pgTable("vehicles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  plate: varchar("plate").notNull().unique(),
+  type: varchar("type").notNull(),
+  capacity: integer("capacity").notNull().default(4),
+  status: varchar("status").notNull().default("active"),
+  driverId: varchar("driver_id"),
+  driverName: varchar("driver_name"),
+  city: varchar("city"),
+  ownership: varchar("ownership").notNull().default("company"),
+  earnings: integer("earnings").default(0),
+  lastTripAt: timestamp("last_trip_at"),
+  insuranceStatus: varchar("insurance_status").default("valid"),
+  insuranceExpiry: varchar("insurance_expiry"),
+  inspectionStatus: varchar("inspection_status").default("valid"),
+  mileage: integer("mileage").default(0),
+  imageUrl: varchar("image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertVehicleSchema = createInsertSchema(vehicles).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertVehicle = z.infer<typeof insertVehicleSchema>;
+export type Vehicle = typeof vehicles.$inferSelect;

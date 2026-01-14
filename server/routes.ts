@@ -7,6 +7,7 @@ import {
   experienceBookings, 
   contactMessages,
   drivers,
+  vehicles,
   virtualSessions,
   subscriptions,
   hosts,
@@ -24,6 +25,7 @@ import {
   insertExperienceBookingSchema,
   insertContactMessageSchema,
   insertDriverSchema,
+  insertVehicleSchema,
   insertHostSchema,
   insertProfileChangeRequestSchema,
   insertSafariPackageSchema,
@@ -333,6 +335,155 @@ export async function registerRoutes(
       res.json({ success: true, driver });
     } catch (error: any) {
       console.error("Add driver error:", error);
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/vehicles", isAuthenticated, async (req, res) => {
+    try {
+      const allVehicles = await db.select().from(vehicles)
+        .orderBy(desc(vehicles.createdAt));
+      
+      const activeCount = allVehicles.filter(v => v.status === 'active').length;
+      const maintenanceCount = allVehicles.filter(v => v.status === 'maintenance').length;
+      const inactiveCount = allVehicles.filter(v => v.status === 'inactive').length;
+      
+      res.json({
+        vehicles: allVehicles,
+        stats: {
+          total: allVehicles.length,
+          active: activeCount,
+          maintenance: maintenanceCount,
+          inactive: inactiveCount
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/vehicles", isAuthenticated, async (req, res) => {
+    try {
+      const vehicleData = insertVehicleSchema.parse(req.body);
+      const [vehicle] = await db.insert(vehicles).values(vehicleData).returning();
+      res.json({ success: true, vehicle });
+    } catch (error: any) {
+      console.error("Add vehicle error:", error);
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.put("/api/admin/vehicles/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const [updated] = await db.update(vehicles)
+        .set(updates)
+        .where(eq(vehicles.id, id))
+        .returning();
+      res.json({ success: true, vehicle: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.delete("/api/admin/vehicles/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await db.delete(vehicles).where(eq(vehicles.id, id));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/vehicles/:id/assign-driver", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { driverId, driverName } = req.body;
+      const [updated] = await db.update(vehicles)
+        .set({ driverId, driverName })
+        .where(eq(vehicles.id, id))
+        .returning();
+      res.json({ success: true, vehicle: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/experience-bookings", isAuthenticated, async (req, res) => {
+    try {
+      const bookings = await db.select().from(experienceBookings)
+        .orderBy(desc(experienceBookings.createdAt));
+      res.json(bookings);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/experience-bookings/:id/confirm", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const [updated] = await db.update(experienceBookings)
+        .set({ status: 'confirmed' })
+        .where(eq(experienceBookings.id, id))
+        .returning();
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/experience-bookings/:id/cancel", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const [updated] = await db.update(experienceBookings)
+        .set({ status: 'cancelled' })
+        .where(eq(experienceBookings.id, id))
+        .returning();
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/experience-bookings/:id/complete", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const [updated] = await db.update(experienceBookings)
+        .set({ status: 'completed', paymentStatus: 'paid' })
+        .where(eq(experienceBookings.id, id))
+        .returning();
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/experience-bookings/:id/assign-driver", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { driverId } = req.body;
+      const [updated] = await db.update(experienceBookings)
+        .set({ driverId })
+        .where(eq(experienceBookings.id, id))
+        .returning();
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/admin/experience-bookings/:id/assign-host", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { hostId } = req.body;
+      const [updated] = await db.update(experienceBookings)
+        .set({ hostId })
+        .where(eq(experienceBookings.id, id))
+        .returning();
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
       res.status(400).json({ success: false, error: error.message });
     }
   });
