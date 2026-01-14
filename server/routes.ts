@@ -335,10 +335,30 @@ export async function registerRoutes(
       ]);
       
       const allBookings = [
-        ...transfers.map(b => ({ ...b, type: 'transfer', title: `${b.pickup} → ${b.dropoff}`, price: b.estimatedPrice })),
-        ...safaris.map(b => ({ ...b, type: 'safari', title: b.safariName, price: b.totalPrice })),
-        ...experiences.map(b => ({ ...b, type: 'experience', title: b.experienceName, price: b.totalPrice })),
+        ...transfers.map(b => ({ 
+          ...b, 
+          type: 'transfer', 
+          title: b.pickup && b.dropoff ? `${b.pickup} → ${b.dropoff}` : 'Airport Transfer',
+          price: b.estimatedPrice || 0,
+          displayUserId: b.userId ? b.userId.slice(0, 8) + '...' : 'Unknown'
+        })),
+        ...safaris.map(b => ({ 
+          ...b, 
+          type: 'safari', 
+          title: b.safariName || 'Safari Booking',
+          price: b.totalPrice || 0,
+          displayUserId: b.userId ? b.userId.slice(0, 8) + '...' : 'Unknown'
+        })),
+        ...experiences.map(b => ({ 
+          ...b, 
+          type: 'experience', 
+          title: b.experienceName || 'Experience Booking',
+          price: b.totalPrice || 0,
+          displayUserId: b.userId ? b.userId.slice(0, 8) + '...' : 'Unknown'
+        })),
       ].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      
+      const totalRevenue = allBookings.reduce((sum, b) => sum + (b.price || 0), 0);
       
       res.json({ 
         transfers, 
@@ -349,7 +369,7 @@ export async function registerRoutes(
           totalBookings: allBookings.length,
           pendingBookings: allBookings.filter(b => b.status === 'pending').length,
           completedBookings: allBookings.filter(b => b.status === 'completed').length,
-          totalRevenue: allBookings.reduce((sum, b) => sum + (b.price || 0), 0)
+          totalRevenue
         }
       });
     } catch (error: any) {

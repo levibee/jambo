@@ -202,6 +202,13 @@ Preferred communication style: Simple, everyday language.
 - All `/api/admin/*` endpoints secured with `isAuthenticated` middleware
 - Prevents unauthenticated access to sensitive admin data
 
+### Admin Client Portal (January 2026)
+- **All Bookings Tab**: View all client bookings (transfers, safaris, experiences) with search/filter
+- **Booking History Tab**: View completed bookings with receipt download functionality
+- **Virtual Passes Tab**: Manage virtual safari subscriptions with active/expired status
+- API endpoints: `/api/admin/client-bookings`, `/api/admin/subscriptions`, `/api/admin/bookings/:type/:id/status`
+- Status management: Admins can update booking status (pending, confirmed, completed, cancelled)
+
 ### Authentication (January 2026)
 - Uses Replit Auth for authentication
 - Supports Google, GitHub, Apple, and email login

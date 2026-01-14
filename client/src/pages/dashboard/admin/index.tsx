@@ -1200,6 +1200,7 @@ interface ClientBooking {
   price: number | null;
   status: string;
   userId: string;
+  displayUserId: string;
   date?: string;
   createdAt: string | null;
 }
@@ -1362,7 +1363,7 @@ function ClientBookingsTab() {
                         <span>•</span>
                         <span>{booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : 'N/A'}</span>
                         <span>•</span>
-                        <span className="text-gray-400">User: {booking.userId.slice(0, 8)}...</span>
+                        <span className="text-gray-400">User: {booking.displayUserId || 'Unknown'}</span>
                       </div>
                     </div>
                   </div>
