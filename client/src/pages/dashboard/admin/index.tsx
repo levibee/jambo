@@ -53,7 +53,11 @@ import {
   Calendar,
   Phone,
   User,
-  LogOut
+  LogOut,
+  Plus,
+  BarChart3,
+  Check,
+  X
 } from "lucide-react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from 'recharts';
 import {
@@ -884,47 +888,292 @@ function UserManagementTab() {
 
 function SafariCMSTab() {
   const { toast } = useToast()
-  
-  const handleNewPackage = () => {
-    toast({ title: "New Safari Package", description: "Opening package creation form..." })
-  }
+  const queryClient = useQueryClient()
+  const [showCreateDialog, setShowCreateDialog] = useState(false)
+  const [newPackage, setNewPackage] = useState({
+    title: '', slug: '', country: 'Kenya', durationDays: 3, nights: 2,
+    experienceLevel: 'Mid-Range', priceUsd: 500, description: '', shortDescription: ''
+  })
 
-  const handleEdit = (title: string) => {
-    toast({ title: "Edit Package", description: `Opening editor for ${title}...` })
-  }
+  const { data, isLoading } = useQuery<{ packages: any[]; stats: any }>({
+    queryKey: ['admin-safari-packages'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/safari-packages');
+      if (!res.ok) throw new Error('Failed to fetch packages');
+      return res.json();
+    }
+  });
 
-  const handlePreview = (title: string) => {
-    toast({ title: "Preview Mode", description: `Loading preview for ${title}...` })
+  const { data: analyticsData } = useQuery<any>({
+    queryKey: ['admin-safari-analytics'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/safari-analytics');
+      if (!res.ok) throw new Error('Failed to fetch analytics');
+      return res.json();
+    }
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/admin/safari-packages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error('Failed to create package');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-safari-packages'] });
+      toast({ title: "Package Created", description: "Safari package has been created." });
+      setShowCreateDialog(false);
+    }
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/admin/safari-packages/${id}/approve`, { method: 'POST' });
+      if (!res.ok) throw new Error('Failed to approve');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-safari-packages'] });
+      toast({ title: "Package Approved", description: "Safari package is now published." });
+    }
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/admin/safari-packages/${id}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: 'Does not meet quality standards' })
+      });
+      if (!res.ok) throw new Error('Failed to reject');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-safari-packages'] });
+      toast({ title: "Package Rejected", description: "Safari package has been rejected." });
+    }
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/admin/safari-packages/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed to delete');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-safari-packages'] });
+      toast({ title: "Package Deleted", description: "Safari package has been removed." });
+    }
+  });
+
+  const handleCreatePackage = () => {
+    createMutation.mutate({
+      ...newPackage,
+      slug: newPackage.title.toLowerCase().replace(/\s+/g, '-')
+    });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
   }
 
   return (
-    <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-xl font-black">Safari CMS</CardTitle>
-        <Button size="sm" className="bg-[#ff7e29] rounded-xl font-bold" onClick={handleNewPackage}><TrendingUp className="w-4 h-4 mr-2" /> New Safari Package</Button>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[
-            { title: "Amboseli Elephant Trail", days: 3, price: "$850", status: "Published" },
-            { title: "Masai Mara Grand Tour", days: 5, price: "$1,200", status: "Draft" },
-          ].map((s, i) => (
-            <div key={i} className="p-5 bg-gray-50 rounded-3xl border border-gray-100">
-              <div className="flex justify-between items-start mb-3">
-                <p className="font-bold text-sm">{s.title}</p>
-                <Badge variant={s.status === 'Published' ? 'default' : 'outline'}>{s.status}</Badge>
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Packages</p>
+          <p className="text-3xl font-black text-gray-900">{data?.stats?.total || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Published</p>
+          <p className="text-3xl font-black text-green-700">{data?.stats?.published || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-yellow-50 rounded-2xl">
+          <p className="text-[10px] font-black text-yellow-600 uppercase tracking-widest">Draft</p>
+          <p className="text-3xl font-black text-yellow-700">{data?.stats?.draft || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-blue-50 rounded-2xl">
+          <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Total Revenue</p>
+          <p className="text-3xl font-black text-blue-700">KES {(analyticsData?.totalRevenue || 0).toLocaleString()}</p>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-xl font-black">Safari Packages</CardTitle>
+            <p className="text-xs text-gray-400">Manage tour packages, approvals, and content</p>
+          </div>
+          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+            <DialogTrigger asChild>
+              <Button size="sm" className="bg-[#ff7e29] rounded-xl font-bold">
+                <Plus className="w-4 h-4 mr-2" /> New Package
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Create Safari Package</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label>Package Title</Label>
+                  <Input 
+                    value={newPackage.title}
+                    onChange={(e) => setNewPackage(p => ({ ...p, title: e.target.value }))}
+                    placeholder="e.g., Masai Mara Adventure"
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Duration (Days)</Label>
+                    <Input 
+                      type="number"
+                      value={newPackage.durationDays}
+                      onChange={(e) => setNewPackage(p => ({ ...p, durationDays: parseInt(e.target.value) }))}
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Nights</Label>
+                    <Input 
+                      type="number"
+                      value={newPackage.nights}
+                      onChange={(e) => setNewPackage(p => ({ ...p, nights: parseInt(e.target.value) }))}
+                      className="rounded-xl"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Price (USD)</Label>
+                    <Input 
+                      type="number"
+                      value={newPackage.priceUsd}
+                      onChange={(e) => setNewPackage(p => ({ ...p, priceUsd: parseInt(e.target.value) }))}
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Experience Level</Label>
+                    <select 
+                      className="w-full h-10 px-3 rounded-xl border bg-white"
+                      value={newPackage.experienceLevel}
+                      onChange={(e) => setNewPackage(p => ({ ...p, experienceLevel: e.target.value }))}
+                    >
+                      <option value="Budget">Budget</option>
+                      <option value="Mid-Range">Mid-Range</option>
+                      <option value="Luxury">Luxury</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Short Description</Label>
+                  <Input 
+                    value={newPackage.shortDescription}
+                    onChange={(e) => setNewPackage(p => ({ ...p, shortDescription: e.target.value }))}
+                    placeholder="Brief summary..."
+                    className="rounded-xl"
+                  />
+                </div>
+                <Button onClick={handleCreatePackage} className="w-full bg-[#ff7e29] rounded-xl font-bold">
+                  Create Package
+                </Button>
               </div>
-              <p className="text-xs text-gray-400 mb-4">{s.days} Days • From {s.price}</p>
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" className="flex-1 rounded-xl font-bold" onClick={() => handleEdit(s.title)}>Edit</Button>
-                <Button size="sm" variant="ghost" className="flex-1 rounded-xl font-bold" onClick={() => handlePreview(s.title)}>Preview</Button>
-              </div>
+            </DialogContent>
+          </Dialog>
+        </CardHeader>
+        <CardContent>
+          {(!data?.packages || data.packages.length === 0) ? (
+            <div className="py-12 text-center text-gray-500">
+              <Map className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+              <p className="font-bold">No Safari Packages</p>
+              <p className="text-sm">Create your first safari package to get started</p>
             </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  )
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {data.packages.map((pkg: any) => (
+                <div key={pkg.id} className="p-5 bg-gray-50 rounded-3xl border border-gray-100">
+                  <div className="flex justify-between items-start mb-3">
+                    <p className="font-bold text-sm">{pkg.title}</p>
+                    <Badge className={
+                      pkg.status === 'published' ? 'bg-green-100 text-green-700' : 
+                      pkg.status === 'draft' ? 'bg-yellow-100 text-yellow-700' : 
+                      'bg-red-100 text-red-700'
+                    }>
+                      {pkg.status}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-gray-400 mb-2">{pkg.durationDays} Days / {pkg.nights} Nights</p>
+                  <p className="text-sm font-black text-[#ff7e29] mb-4">${pkg.priceUsd}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {pkg.status === 'draft' && (
+                      <>
+                        <Button size="sm" className="rounded-xl bg-green-600 hover:bg-green-700 font-bold" 
+                          onClick={() => approveMutation.mutate(pkg.id)}>
+                          Approve
+                        </Button>
+                        <Button size="sm" variant="outline" className="rounded-xl font-bold text-red-500"
+                          onClick={() => rejectMutation.mutate(pkg.id)}>
+                          Reject
+                        </Button>
+                      </>
+                    )}
+                    <Button size="sm" variant="ghost" className="rounded-xl font-bold text-gray-500"
+                      onClick={() => deleteMutation.mutate(pkg.id)}>
+                      Delete
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader>
+          <CardTitle className="text-xl font-black flex items-center gap-2">
+            <BarChart3 className="w-6 h-6 text-blue-600" /> Safari Bookings
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {(!analyticsData?.recentBookings || analyticsData.recentBookings.length === 0) ? (
+            <p className="text-gray-500 text-center py-8">No recent safari bookings</p>
+          ) : (
+            <div className="space-y-3">
+              {analyticsData.recentBookings.map((booking: any) => (
+                <div key={booking.id} className="p-4 rounded-2xl border border-gray-100 flex items-center justify-between">
+                  <div>
+                    <p className="font-bold">{booking.safariName}</p>
+                    <p className="text-xs text-gray-500">{booking.guests} guests • {booking.startDate}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <p className="font-black text-[#ff7e29]">KES {(booking.totalPrice || 0).toLocaleString()}</p>
+                    <Badge className={
+                      booking.status === 'confirmed' ? 'bg-green-100 text-green-700' :
+                      booking.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                      'bg-gray-100 text-gray-700'
+                    }>
+                      {booking.status}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 function VerificationsTab() {

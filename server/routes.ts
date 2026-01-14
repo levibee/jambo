@@ -525,6 +525,22 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/driver/profile", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const [driver] = await db.select().from(drivers)
+        .where(eq(drivers.email, userId))
+        .limit(1);
+      
+      if (!driver) {
+        return res.json({ exists: false, driver: null });
+      }
+      res.json({ exists: true, driver });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   app.get("/api/admin/hosts", isAuthenticated, async (req, res) => {
     try {
       const allHosts = await db.select().from(hosts)
