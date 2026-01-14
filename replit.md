@@ -97,6 +97,25 @@ Preferred communication style: Simple, everyday language.
 - `hosts`: Host profiles with verification status
 - `profileChangeRequests`: Pending contact info changes requiring admin approval
 
+### Safari CMS Admin Panel (Latest)
+- Fully functional Safari CMS tab in admin dashboard
+- Create, approve, reject, and delete safari packages via API
+- Package stats display (total, published, draft)
+- Analytics section with revenue and recent bookings
+- Dialog-based package creation with all fields
+
+### Login Page Sign In/Sign Up Tabs (Latest)
+- New tabbed interface with Sign In and Sign Up options
+- Sign Up shows role selection (Client, Host, Driver)
+- Client accounts have instant access
+- Host and Driver accounts show verification requirement notice
+- After login, dashboard selector shows verification status badges (Pending, Verified)
+
+### Driver Profile Enhancement (Latest)
+- Added userId column to drivers table for proper user-driver linking
+- `/api/driver/profile` endpoint now correctly matches by userId
+- Enables driver verification status display on login page
+
 ### Host/Driver Verification System (January 2026)
 - **Host Verification Tab**: Admin can review, approve, or reject host applications
 - **Driver Verification Tab**: Admin can review driver applications with stats
