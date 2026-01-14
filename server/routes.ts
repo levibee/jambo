@@ -35,7 +35,7 @@ import {
   insertDriverPayoutSchema,
   insertSafariCustomRequestSchema
 } from "@shared/schema";
-import { eq, desc, sql, count } from "drizzle-orm";
+import { eq, desc, sql, count, and, gte, lte, or } from "drizzle-orm";
 import { setupAuth, registerAuthRoutes, isAuthenticated, isAdmin } from "./replit_integrations/auth";
 
 export async function registerRoutes(
@@ -431,6 +431,396 @@ export async function registerRoutes(
       });
     } catch (error: any) {
       console.error("Analytics error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/analytics/comprehensive", isAdmin, async (req: any, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const start = startDate ? new Date(startDate as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const end = endDate ? new Date(endDate as string) : new Date();
+
+      const transfersByStatus = await db.select({
+        status: transferBookings.status,
+        count: count(),
+        revenue: sql<number>`COALESCE(SUM(estimated_price), 0)`
+      }).from(transferBookings)
+        .where(and(
+          gte(transferBookings.createdAt, start),
+          lte(transferBookings.createdAt, end)
+        ))
+        .groupBy(transferBookings.status);
+
+      const transfersByPaymentStatus = await db.select({
+        paymentStatus: transferBookings.paymentStatus,
+        count: count(),
+        revenue: sql<number>`COALESCE(SUM(estimated_price), 0)`
+      }).from(transferBookings)
+        .where(and(
+          gte(transferBookings.createdAt, start),
+          lte(transferBookings.createdAt, end)
+        ))
+        .groupBy(transferBookings.paymentStatus);
+
+      const transfersByVehicle = await db.select({
+        vehicleType: transferBookings.vehicleType,
+        count: count(),
+        revenue: sql<number>`COALESCE(SUM(estimated_price), 0)`
+      }).from(transferBookings)
+        .where(and(
+          gte(transferBookings.createdAt, start),
+          lte(transferBookings.createdAt, end)
+        ))
+        .groupBy(transferBookings.vehicleType);
+
+      const safarisByStatus = await db.select({
+        status: safariBookings.status,
+        count: count(),
+        revenue: sql<number>`COALESCE(SUM(total_price), 0)`
+      }).from(safariBookings)
+        .where(and(
+          gte(safariBookings.createdAt, start),
+          lte(safariBookings.createdAt, end)
+        ))
+        .groupBy(safariBookings.status);
+
+      const experiencesByStatus = await db.select({
+        status: experienceBookings.status,
+        count: count(),
+        revenue: sql<number>`COALESCE(SUM(total_price), 0)`
+      }).from(experienceBookings)
+        .where(and(
+          gte(experienceBookings.createdAt, start),
+          lte(experienceBookings.createdAt, end)
+        ))
+        .groupBy(experienceBookings.status);
+
+      const dailyTransfers = await db.select({
+        date: sql<string>`DATE(created_at)`,
+        count: count(),
+        revenue: sql<number>`COALESCE(SUM(estimated_price), 0)`
+      }).from(transferBookings)
+        .where(and(
+          gte(transferBookings.createdAt, start),
+          lte(transferBookings.createdAt, end)
+        ))
+        .groupBy(sql`DATE(created_at)`)
+        .orderBy(sql`DATE(created_at)`);
+
+      const dailySafaris = await db.select({
+        date: sql<string>`DATE(created_at)`,
+        count: count(),
+        revenue: sql<number>`COALESCE(SUM(total_price), 0)`
+      }).from(safariBookings)
+        .where(and(
+          gte(safariBookings.createdAt, start),
+          lte(safariBookings.createdAt, end)
+        ))
+        .groupBy(sql`DATE(created_at)`)
+        .orderBy(sql`DATE(created_at)`);
+
+      const dailyExperiences = await db.select({
+        date: sql<string>`DATE(created_at)`,
+        count: count(),
+        revenue: sql<number>`COALESCE(SUM(total_price), 0)`
+      }).from(experienceBookings)
+        .where(and(
+          gte(experienceBookings.createdAt, start),
+          lte(experienceBookings.createdAt, end)
+        ))
+        .groupBy(sql`DATE(created_at)`)
+        .orderBy(sql`DATE(created_at)`);
+
+      const [hostPayoutStats] = await db.select({
+        totalPaid: sql<number>`COALESCE(SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END), 0)`,
+        totalPending: sql<number>`COALESCE(SUM(CASE WHEN status = 'pending' THEN amount ELSE 0 END), 0)`,
+        totalCommission: sql<number>`COALESCE(SUM(commission), 0)`
+      }).from(hostPayouts);
+
+      const [driverPayoutStats] = await db.select({
+        totalPaid: sql<number>`COALESCE(SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END), 0)`,
+        totalPending: sql<number>`COALESCE(SUM(CASE WHEN status = 'pending' THEN amount ELSE 0 END), 0)`,
+        totalCommission: sql<number>`COALESCE(SUM(commission), 0)`
+      }).from(driverPayouts);
+
+      const [hostStats] = await db.select({
+        total: count(),
+        verified: sql<number>`COUNT(CASE WHEN verified = true THEN 1 END)`
+      }).from(hosts);
+
+      const [driverStats] = await db.select({
+        total: count(),
+        verified: sql<number>`COUNT(CASE WHEN verified = true THEN 1 END)`,
+        online: sql<number>`COUNT(CASE WHEN is_online = true THEN 1 END)`
+      }).from(drivers);
+
+      const totalTransferRevenue = transfersByStatus.reduce((sum, s) => sum + Number(s.revenue), 0);
+      const totalSafariRevenue = safarisByStatus.reduce((sum, s) => sum + Number(s.revenue), 0);
+      const totalExperienceRevenue = experiencesByStatus.reduce((sum, s) => sum + Number(s.revenue), 0);
+      const totalRevenue = totalTransferRevenue + totalSafariRevenue + totalExperienceRevenue;
+
+      const paidTransfers = transfersByPaymentStatus.find(p => p.paymentStatus === 'paid');
+      const pendingPayments = transfersByPaymentStatus.find(p => p.paymentStatus === 'pending');
+
+      res.json({
+        period: { start, end },
+        summary: {
+          totalRevenue,
+          paidRevenue: Number(paidTransfers?.revenue || 0),
+          pendingRevenue: Number(pendingPayments?.revenue || 0),
+          totalBookings: transfersByStatus.reduce((sum, s) => sum + Number(s.count), 0) +
+                        safarisByStatus.reduce((sum, s) => sum + Number(s.count), 0) +
+                        experiencesByStatus.reduce((sum, s) => sum + Number(s.count), 0),
+          totalCommissions: Number(hostPayoutStats?.totalCommission || 0) + Number(driverPayoutStats?.totalCommission || 0)
+        },
+        transfers: {
+          byStatus: transfersByStatus,
+          byPaymentStatus: transfersByPaymentStatus,
+          byVehicle: transfersByVehicle,
+          totalRevenue: totalTransferRevenue
+        },
+        safaris: {
+          byStatus: safarisByStatus,
+          totalRevenue: totalSafariRevenue
+        },
+        experiences: {
+          byStatus: experiencesByStatus,
+          totalRevenue: totalExperienceRevenue
+        },
+        trends: {
+          dailyTransfers,
+          dailySafaris,
+          dailyExperiences
+        },
+        payouts: {
+          hosts: {
+            paid: Number(hostPayoutStats?.totalPaid || 0),
+            pending: Number(hostPayoutStats?.totalPending || 0),
+            commission: Number(hostPayoutStats?.totalCommission || 0)
+          },
+          drivers: {
+            paid: Number(driverPayoutStats?.totalPaid || 0),
+            pending: Number(driverPayoutStats?.totalPending || 0),
+            commission: Number(driverPayoutStats?.totalCommission || 0)
+          }
+        },
+        partners: {
+          hosts: hostStats,
+          drivers: driverStats
+        }
+      });
+    } catch (error: any) {
+      console.error("Comprehensive analytics error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/reports/financial", isAdmin, async (req: any, res) => {
+    try {
+      const { startDate, endDate, format } = req.query;
+      const start = startDate ? new Date(startDate as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const end = endDate ? new Date(endDate as string) : new Date();
+
+      const transfers = await db.select({
+        id: transferBookings.id,
+        date: transferBookings.createdAt,
+        type: sql<string>`'transfer'`,
+        pickup: transferBookings.pickup,
+        dropoff: transferBookings.dropoff,
+        amount: transferBookings.estimatedPrice,
+        status: transferBookings.status,
+        paymentStatus: transferBookings.paymentStatus,
+        paymentMethod: transferBookings.paymentMethod,
+        vehicleType: transferBookings.vehicleType
+      }).from(transferBookings)
+        .where(and(
+          gte(transferBookings.createdAt, start),
+          lte(transferBookings.createdAt, end)
+        ))
+        .orderBy(desc(transferBookings.createdAt));
+
+      const safaris = await db.select({
+        id: safariBookings.id,
+        date: safariBookings.createdAt,
+        type: sql<string>`'safari'`,
+        safariName: safariBookings.safariName,
+        amount: safariBookings.totalPrice,
+        status: safariBookings.status,
+        guests: safariBookings.guests
+      }).from(safariBookings)
+        .where(and(
+          gte(safariBookings.createdAt, start),
+          lte(safariBookings.createdAt, end)
+        ))
+        .orderBy(desc(safariBookings.createdAt));
+
+      const experiences = await db.select({
+        id: experienceBookings.id,
+        date: experienceBookings.createdAt,
+        type: sql<string>`'experience'`,
+        experienceName: experienceBookings.experienceName,
+        amount: experienceBookings.totalPrice,
+        status: experienceBookings.status,
+        guests: experienceBookings.guests
+      }).from(experienceBookings)
+        .where(and(
+          gte(experienceBookings.createdAt, start),
+          lte(experienceBookings.createdAt, end)
+        ))
+        .orderBy(desc(experienceBookings.createdAt));
+
+      const allTransactions = [
+        ...transfers.map(t => ({
+          id: t.id,
+          date: t.date,
+          type: 'Transfer',
+          description: `${t.pickup} → ${t.dropoff}`,
+          amount: Number(t.amount),
+          status: t.status,
+          paymentStatus: t.paymentStatus || 'pending',
+          category: t.vehicleType
+        })),
+        ...safaris.map(s => ({
+          id: s.id,
+          date: s.date,
+          type: 'Safari',
+          description: s.safariName,
+          amount: Number(s.amount || 0),
+          status: s.status,
+          paymentStatus: 'pending',
+          category: 'safari'
+        })),
+        ...experiences.map(e => ({
+          id: e.id,
+          date: e.date,
+          type: 'Experience',
+          description: e.experienceName,
+          amount: Number(e.amount || 0),
+          status: e.status,
+          paymentStatus: 'pending',
+          category: 'experience'
+        }))
+      ].sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+
+      const totals = {
+        grossRevenue: allTransactions.reduce((sum, t) => sum + t.amount, 0),
+        paidRevenue: allTransactions.filter(t => t.paymentStatus === 'paid').reduce((sum, t) => sum + t.amount, 0),
+        pendingRevenue: allTransactions.filter(t => t.paymentStatus === 'pending').reduce((sum, t) => sum + t.amount, 0),
+        transferRevenue: transfers.reduce((sum, t) => sum + Number(t.amount), 0),
+        safariRevenue: safaris.reduce((sum, s) => sum + Number(s.amount), 0),
+        experienceRevenue: experiences.reduce((sum, e) => sum + Number(e.amount), 0),
+        completedBookings: allTransactions.filter(t => t.status === 'completed').length,
+        pendingBookings: allTransactions.filter(t => t.status === 'pending').length,
+        cancelledBookings: allTransactions.filter(t => t.status === 'cancelled').length
+      };
+
+      if (format === 'csv') {
+        const csvHeader = 'Date,Type,Description,Amount (KES),Status,Payment Status,Category\n';
+        const csvRows = allTransactions.map(t => 
+          `${t.date ? new Date(t.date).toISOString().split('T')[0] : 'N/A'},${t.type},"${t.description}",${t.amount},${t.status},${t.paymentStatus},${t.category}`
+        ).join('\n');
+        
+        res.setHeader('Content-Type', 'text/csv');
+        res.setHeader('Content-Disposition', `attachment; filename=financial-report-${start.toISOString().split('T')[0]}-to-${end.toISOString().split('T')[0]}.csv`);
+        return res.send(csvHeader + csvRows);
+      }
+
+      res.json({
+        period: { start, end },
+        transactions: allTransactions,
+        totals,
+        breakdown: {
+          byType: {
+            transfers: { count: transfers.length, revenue: totals.transferRevenue },
+            safaris: { count: safaris.length, revenue: totals.safariRevenue },
+            experiences: { count: experiences.length, revenue: totals.experienceRevenue }
+          }
+        }
+      });
+    } catch (error: any) {
+      console.error("Financial report error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/reports/payouts", isAdmin, async (req: any, res) => {
+    try {
+      const { startDate, endDate, format } = req.query;
+      const start = startDate ? new Date(startDate as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const end = endDate ? new Date(endDate as string) : new Date();
+
+      const hostPayoutsList = await db.select().from(hostPayouts)
+        .where(and(
+          gte(hostPayouts.createdAt, start),
+          lte(hostPayouts.createdAt, end)
+        ))
+        .orderBy(desc(hostPayouts.createdAt));
+
+      const driverPayoutsList = await db.select().from(driverPayouts)
+        .where(and(
+          gte(driverPayouts.createdAt, start),
+          lte(driverPayouts.createdAt, end)
+        ))
+        .orderBy(desc(driverPayouts.createdAt));
+
+      const hostPayoutsFormatted = hostPayoutsList.map(p => ({
+        id: p.id,
+        recipientType: 'host' as const,
+        recipientId: p.hostId,
+        bookingId: p.bookingId,
+        amount: p.grossAmount,
+        commission: p.commissionAmount,
+        netAmount: p.netAmount,
+        status: p.status,
+        createdAt: p.createdAt
+      }));
+      
+      const driverPayoutsFormatted = driverPayoutsList.map(p => ({
+        id: p.id,
+        recipientType: 'driver' as const,
+        recipientId: p.driverId,
+        bookingId: p.bookingId,
+        amount: p.fareAmount,
+        commission: p.commissionAmount,
+        netAmount: p.netAmount,
+        status: p.status,
+        createdAt: p.createdAt
+      }));
+
+      const allPayouts = [...hostPayoutsFormatted, ...driverPayoutsFormatted]
+        .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
+      const totals = {
+        totalPaid: allPayouts.filter(p => p.status === 'paid').reduce((sum, p) => sum + Number(p.netAmount), 0),
+        totalPending: allPayouts.filter(p => p.status === 'pending').reduce((sum, p) => sum + Number(p.netAmount), 0),
+        totalCommission: allPayouts.reduce((sum, p) => sum + Number(p.commission || 0), 0),
+        hostPayouts: hostPayoutsFormatted.reduce((sum, p) => sum + Number(p.netAmount), 0),
+        driverPayouts: driverPayoutsFormatted.reduce((sum, p) => sum + Number(p.netAmount), 0)
+      };
+
+      if (format === 'csv') {
+        const csvHeader = 'Date,Recipient Type,Recipient ID,Amount (KES),Commission (KES),Net Amount (KES),Status,Booking ID\n';
+        const csvRows = allPayouts.map(p => 
+          `${p.createdAt ? new Date(p.createdAt).toISOString().split('T')[0] : 'N/A'},${p.recipientType},${p.recipientId},${p.amount},${p.commission},${p.netAmount},${p.status},${p.bookingId}`
+        ).join('\n');
+        
+        res.setHeader('Content-Type', 'text/csv');
+        res.setHeader('Content-Disposition', `attachment; filename=payouts-report-${start.toISOString().split('T')[0]}-to-${end.toISOString().split('T')[0]}.csv`);
+        return res.send(csvHeader + csvRows);
+      }
+
+      res.json({
+        period: { start, end },
+        payouts: allPayouts,
+        totals,
+        breakdown: {
+          hosts: { count: hostPayoutsList.length, total: totals.hostPayouts },
+          drivers: { count: driverPayoutsList.length, total: totals.driverPayouts }
+        }
+      });
+    } catch (error: any) {
+      console.error("Payouts report error:", error);
       res.status(500).json({ error: error.message });
     }
   });

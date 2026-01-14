@@ -704,6 +704,74 @@ function IncomingTransfersTab() {
 }
 
 function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: boolean }) {
+  const { toast } = useToast();
+  const [dateRange, setDateRange] = useState<'7d' | '30d' | '90d' | 'custom'>('30d');
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return d.toISOString().split('T')[0];
+  });
+  const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [exportLoading, setExportLoading] = useState(false);
+
+  const getDateParams = () => {
+    const now = new Date();
+    let start = new Date();
+    switch (dateRange) {
+      case '7d':
+        start.setDate(now.getDate() - 7);
+        break;
+      case '30d':
+        start.setDate(now.getDate() - 30);
+        break;
+      case '90d':
+        start.setDate(now.getDate() - 90);
+        break;
+      case 'custom':
+        return { startDate, endDate };
+    }
+    return { startDate: start.toISOString().split('T')[0], endDate: now.toISOString().split('T')[0] };
+  };
+
+  const { data: financialReport, isLoading: reportLoading, refetch: refetchReport } = useQuery({
+    queryKey: ['financial-report', dateRange, startDate, endDate],
+    queryFn: async () => {
+      const params = getDateParams();
+      const res = await fetch(`/api/admin/reports/financial?startDate=${params.startDate}&endDate=${params.endDate}`);
+      if (!res.ok) throw new Error('Failed to fetch financial report');
+      return res.json();
+    }
+  });
+
+  const handleExportCSV = async (reportType: 'financial' | 'payouts') => {
+    setExportLoading(true);
+    try {
+      const params = getDateParams();
+      const url = reportType === 'financial' 
+        ? `/api/admin/reports/financial?startDate=${params.startDate}&endDate=${params.endDate}&format=csv`
+        : `/api/admin/reports/payouts?startDate=${params.startDate}&endDate=${params.endDate}&format=csv`;
+      
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Export failed');
+      
+      const blob = await res.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = `${reportType}-report-${params.startDate}-to-${params.endDate}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(downloadUrl);
+      
+      toast({ title: "Export Complete", description: `${reportType === 'financial' ? 'Financial' : 'Payouts'} report downloaded successfully.` });
+    } catch (error) {
+      toast({ title: "Export Failed", description: "Could not generate report. Please try again.", variant: "destructive" });
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
   const bookingData = [
     { name: 'Transfers', value: analytics?.bookings.transfers || 0 },
     { name: 'Safaris', value: analytics?.bookings.safaris || 0 },
@@ -716,6 +784,9 @@ function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: 
     { name: 'Experiences', value: (analytics?.revenue.experiences || 0) / 100 },
   ];
 
+  const reportBreakdown = financialReport?.breakdown?.byType || { transfers: { count: 0, revenue: 0 }, safaris: { count: 0, revenue: 0 }, experiences: { count: 0, revenue: 0 } };
+  const reportTotals = financialReport?.totals || { grossRevenue: 0, paidRevenue: 0, pendingRevenue: 0, completedBookings: 0, pendingBookings: 0, cancelledBookings: 0 };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -726,29 +797,90 @@ function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: 
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="p-6 border-none shadow-sm bg-[#ff7e29]/10 rounded-3xl">
-          <p className="text-[10px] text-[#ff7e29] font-black uppercase tracking-widest">Total Bookings</p>
-          <p className="text-4xl font-black text-[#ff7e29]">{analytics?.bookings.total || 0}</p>
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 className="text-xl font-black">Financial Reports</h3>
+            <p className="text-sm text-gray-500">Generate and export detailed financial reports</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Select value={dateRange} onValueChange={(v: any) => setDateRange(v)}>
+              <SelectTrigger className="w-[140px] rounded-xl">
+                <SelectValue placeholder="Date range" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7d">Last 7 days</SelectItem>
+                <SelectItem value="30d">Last 30 days</SelectItem>
+                <SelectItem value="90d">Last 90 days</SelectItem>
+                <SelectItem value="custom">Custom range</SelectItem>
+              </SelectContent>
+            </Select>
+            {dateRange === 'custom' && (
+              <>
+                <Input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="w-[150px] rounded-xl"
+                />
+                <span className="text-gray-400">to</span>
+                <Input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-[150px] rounded-xl"
+                />
+              </>
+            )}
+            <Button onClick={() => refetchReport()} variant="outline" className="rounded-xl" disabled={reportLoading}>
+              <RefreshCw className={`w-4 h-4 mr-2 ${reportLoading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-[#ff7e29]/10 rounded-2xl">
+          <p className="text-[10px] text-[#ff7e29] font-black uppercase tracking-widest">Gross Revenue</p>
+          <p className="text-2xl font-black text-[#ff7e29]">KES {(reportTotals.grossRevenue || 0).toLocaleString()}</p>
         </Card>
-        <Card className="p-6 border-none shadow-sm bg-green-50 rounded-3xl">
-          <p className="text-[10px] text-green-600 font-black uppercase tracking-widest">Total Revenue</p>
-          <p className="text-4xl font-black text-green-600">${((analytics?.revenue.total || 0) / 100).toLocaleString()}</p>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] text-green-600 font-black uppercase tracking-widest">Paid Revenue</p>
+          <p className="text-2xl font-black text-green-600">KES {(reportTotals.paidRevenue || 0).toLocaleString()}</p>
         </Card>
-        <Card className="p-6 border-none shadow-sm bg-blue-50 rounded-3xl">
-          <p className="text-[10px] text-blue-600 font-black uppercase tracking-widest">Active Drivers</p>
-          <p className="text-4xl font-black text-blue-600">{analytics?.drivers || 0}</p>
+        <Card className="p-5 border-none shadow-sm bg-yellow-50 rounded-2xl">
+          <p className="text-[10px] text-yellow-600 font-black uppercase tracking-widest">Pending</p>
+          <p className="text-2xl font-black text-yellow-600">KES {(reportTotals.pendingRevenue || 0).toLocaleString()}</p>
         </Card>
-        <Card className="p-6 border-none shadow-sm bg-purple-50 rounded-3xl">
-          <p className="text-[10px] text-purple-600 font-black uppercase tracking-widest">Pending Transfers</p>
-          <p className="text-4xl font-black text-purple-600">{analytics?.pendingTransfers || 0}</p>
+        <Card className="p-5 border-none shadow-sm bg-blue-50 rounded-2xl">
+          <p className="text-[10px] text-blue-600 font-black uppercase tracking-widest">Completed</p>
+          <p className="text-2xl font-black text-blue-600">{reportTotals.completedBookings}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-purple-50 rounded-2xl">
+          <p className="text-[10px] text-purple-600 font-black uppercase tracking-widest">Pending</p>
+          <p className="text-2xl font-black text-purple-600">{reportTotals.pendingBookings}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-red-50 rounded-2xl">
+          <p className="text-[10px] text-red-600 font-black uppercase tracking-widest">Cancelled</p>
+          <p className="text-2xl font-black text-red-600">{reportTotals.cancelledBookings}</p>
         </Card>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-8">
         <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-xl font-black">Bookings by Category</CardTitle>
+            <Button 
+              onClick={() => handleExportCSV('financial')} 
+              variant="outline" 
+              size="sm"
+              className="rounded-xl"
+              disabled={exportLoading}
+            >
+              {exportLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+              Export CSV
+            </Button>
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
@@ -766,8 +898,18 @@ function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: 
         </Card>
 
         <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-xl font-black">Revenue by Category</CardTitle>
+            <Button 
+              onClick={() => handleExportCSV('payouts')} 
+              variant="outline" 
+              size="sm"
+              className="rounded-xl"
+              disabled={exportLoading}
+            >
+              {exportLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+              Export Payouts
+            </Button>
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
@@ -776,7 +918,7 @@ function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: 
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" />
                   <YAxis />
-                  <RechartsTooltip formatter={(value) => `$${value}`} />
+                  <RechartsTooltip formatter={(value) => `KES ${value}`} />
                   <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -784,6 +926,40 @@ function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: 
           </CardContent>
         </Card>
       </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader>
+          <CardTitle className="text-xl font-black">Revenue Breakdown by Service</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 bg-[#ff7e29]/5 rounded-2xl">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-bold text-gray-600">Transfers</span>
+                <Car className="w-5 h-5 text-[#ff7e29]" />
+              </div>
+              <p className="text-2xl font-black text-[#ff7e29]">KES {(reportBreakdown.transfers?.revenue || 0).toLocaleString()}</p>
+              <p className="text-xs text-gray-500 mt-1">{reportBreakdown.transfers?.count || 0} bookings</p>
+            </div>
+            <div className="p-6 bg-blue-50 rounded-2xl">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-bold text-gray-600">Safaris</span>
+                <Map className="w-5 h-5 text-blue-500" />
+              </div>
+              <p className="text-2xl font-black text-blue-600">KES {(reportBreakdown.safaris?.revenue || 0).toLocaleString()}</p>
+              <p className="text-xs text-gray-500 mt-1">{reportBreakdown.safaris?.count || 0} bookings</p>
+            </div>
+            <div className="p-6 bg-green-50 rounded-2xl">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-bold text-gray-600">Experiences</span>
+                <Globe className="w-5 h-5 text-green-500" />
+              </div>
+              <p className="text-2xl font-black text-green-600">KES {(reportBreakdown.experiences?.revenue || 0).toLocaleString()}</p>
+              <p className="text-xs text-gray-500 mt-1">{reportBreakdown.experiences?.count || 0} bookings</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }
