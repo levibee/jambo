@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { Menu, X } from "lucide-react";
+import { Menu, X, Download, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { ModeToggle } from "@/components/ui/mode-toggle";
 import { motion, useScroll, useMotionValueEvent } from "framer-motion";
 import { useTheme } from "next-themes";
+import { usePwaInstall } from "@/hooks/use-pwa-install";
 import logoDark from "@/assets/logo-dark.png";
 import logoLight from "@/assets/logo-light.png";
 
@@ -14,6 +15,7 @@ export function Navbar() {
   const { scrollY } = useScroll();
   const { theme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const { canShowInstallPrompt, isIOS, isInstalled, promptInstall } = usePwaInstall();
 
   useEffect(() => {
     setMounted(true);
@@ -129,6 +131,22 @@ export function Navbar() {
                   </nav>
 
                   <div className="mt-auto space-y-4">
+                    {!isInstalled && (canShowInstallPrompt ? (
+                      <Button 
+                        onClick={promptInstall}
+                        className="w-full h-14 rounded-2xl bg-gradient-to-r from-primary to-orange-500 hover:from-primary/90 hover:to-orange-500/90 text-primary-foreground font-bold text-lg shadow-xl shadow-primary/20 flex items-center justify-center gap-2"
+                      >
+                        <Download className="w-5 h-5" />
+                        Install App
+                      </Button>
+                    ) : isIOS ? (
+                      <div className="bg-muted/50 rounded-2xl p-4 text-center">
+                        <p className="text-sm text-muted-foreground flex items-center justify-center gap-2">
+                          <Smartphone className="w-4 h-4" />
+                          Tap Share → "Add to Home Screen"
+                        </p>
+                      </div>
+                    ) : null)}
                     <Link href="/login">
                       <Button className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-lg shadow-xl shadow-primary/20">
                         Sign In

@@ -10,10 +10,12 @@ export function usePwaInstall() {
   const [isInstallable, setIsInstallable] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [hasPrompted, setHasPrompted] = useState(false);
 
   useEffect(() => {
     const userAgent = window.navigator.userAgent.toLowerCase();
-    const isIOSDevice = /iphone|ipad|ipod/.test(userAgent);
+    const isIOSDevice = /iphone|ipad|ipod/.test(userAgent) || 
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isInStandaloneMode = ('standalone' in window.navigator) && (window.navigator as any).standalone;
     
     setIsIOS(isIOSDevice);
@@ -27,6 +29,7 @@ export function usePwaInstall() {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
       setIsInstallable(true);
+      setHasPrompted(false);
     };
 
     const handleAppInstalled = () => {
@@ -55,13 +58,16 @@ export function usePwaInstall() {
       
       if (outcome === 'accepted') {
         setIsInstalled(true);
-        setIsInstallable(false);
       }
       
+      setIsInstallable(false);
       setDeferredPrompt(null);
+      setHasPrompted(true);
       return { outcome };
     } catch (error) {
       console.error('Install prompt error:', error);
+      setIsInstallable(false);
+      setHasPrompted(true);
       return { outcome: 'dismissed' as const };
     }
   }, [deferredPrompt]);
@@ -70,7 +76,8 @@ export function usePwaInstall() {
     isInstallable,
     isInstalled,
     isIOS,
+    hasPrompted,
     promptInstall,
-    canShowInstallPrompt: isInstallable && !isInstalled
+    canShowInstallPrompt: isInstallable && !isInstalled && !hasPrompted
   };
 }
