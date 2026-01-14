@@ -492,7 +492,7 @@ function IncomingTransfersTab() {
     }
   });
 
-  const { data: drivers } = useQuery<Driver[]>({
+  const { data: driversData } = useQuery<{ drivers: Driver[]; stats: any }>({
     queryKey: ['admin-drivers'],
     queryFn: async () => {
       const res = await fetch('/api/admin/drivers');
@@ -500,6 +500,7 @@ function IncomingTransfersTab() {
       return res.json();
     }
   });
+  const drivers = driversData?.drivers || [];
 
   const assignMutation = useMutation({
     mutationFn: async ({ transferId, driver }: { transferId: string, driver: Driver }) => {
