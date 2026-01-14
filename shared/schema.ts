@@ -7,6 +7,7 @@ export * from "./models/auth";
 
 export const drivers = pgTable("drivers", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id"),
   name: varchar("name").notNull(),
   email: varchar("email"),
   phone: varchar("phone").notNull(),

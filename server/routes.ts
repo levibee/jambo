@@ -529,7 +529,7 @@ export async function registerRoutes(
     try {
       const userId = req.user?.claims?.sub;
       const [driver] = await db.select().from(drivers)
-        .where(eq(drivers.email, userId))
+        .where(eq(drivers.userId, userId))
         .limit(1);
       
       if (!driver) {
