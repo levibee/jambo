@@ -12,15 +12,18 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
-import { MapPin, Star, Clock, Car, DollarSign, Check, ArrowRight, Loader2, Sparkles, MapPinned } from "lucide-react"
+import { MapPin, Star, Clock, Car, DollarSign, Check, ArrowRight, Loader2, Sparkles, MapPinned, RotateCcw } from "lucide-react"
+import { Switch } from "@/components/ui/switch"
 import { useToast } from "@/hooks/use-toast"
 
 const BASE_TRANSFER_FARE = 3500
+const RETURN_TRANSFER_FARE = 3000
 
 export default function ExperienceBookingPage({ params }: { params: { id: string } }) {
   const [, setLocation] = useLocation()
   const { toast } = useToast()
   const [addExperience, setAddExperience] = useState(true)
+  const [includeReturn, setIncludeReturn] = useState(false)
   const [pickupLocation, setPickupLocation] = useState("")
   const [dropoffLocation, setDropoffLocation] = useState("")
   const [numberOfGuests, setNumberOfGuests] = useState(1)
@@ -39,8 +42,9 @@ export default function ExperienceBookingPage({ params }: { params: { id: string
   }
 
   const transferFare = BASE_TRANSFER_FARE
+  const returnFare = includeReturn ? RETURN_TRANSFER_FARE : 0
   const experienceFare = addExperience ? experience.price * numberOfGuests : 0
-  const totalPrice = transferFare + experienceFare
+  const totalPrice = transferFare + returnFare + experienceFare
 
   const bookingMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -87,11 +91,13 @@ export default function ExperienceBookingPage({ params }: { params: { id: string
       time,
       guests: numberOfGuests,
       transferFare,
+      returnFare,
       experienceFare,
       totalPrice,
       pickupLocation,
       dropoffLocation: dropoffLocation || experience.location,
       includesExperience: addExperience,
+      includesReturn: includeReturn,
     });
   }
 
@@ -161,6 +167,32 @@ export default function ExperienceBookingPage({ params }: { params: { id: string
                         />
                       </div>
                     </div>
+
+                    <div className="p-4 bg-orange-50/50 rounded-xl border border-orange-200">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center">
+                            <RotateCcw className="w-5 h-5 text-orange-600" />
+                          </div>
+                          <div>
+                            <p className="font-bold text-gray-900">Include Return Trip</p>
+                            <p className="text-xs text-gray-500">From {dropoffLocation || experience.location} back to {pickupLocation || 'your pickup'}</p>
+                          </div>
+                        </div>
+                        <Switch 
+                          checked={includeReturn} 
+                          onCheckedChange={setIncludeReturn}
+                          className="data-[state=checked]:bg-orange-500"
+                        />
+                      </div>
+                      {includeReturn && (
+                        <div className="mt-3 pt-3 border-t border-orange-200 flex justify-between items-center">
+                          <span className="text-sm text-gray-600">Return Transfer Fare</span>
+                          <span className="font-bold text-orange-600">+ KES {RETURN_TRANSFER_FARE.toLocaleString()}</span>
+                        </div>
+                      )}
+                    </div>
+
                     <div className="flex justify-between items-center pt-3 border-t border-orange-100">
                       <span className="font-semibold text-gray-700">Base Transfer Fare</span>
                       <span className="text-xl font-black text-orange-600">KES {transferFare.toLocaleString()}</span>
@@ -288,6 +320,14 @@ export default function ExperienceBookingPage({ params }: { params: { id: string
                         </span>
                         <span className="font-semibold">KES {transferFare.toLocaleString()}</span>
                       </div>
+                      {includeReturn && (
+                        <div className="flex justify-between items-center">
+                          <span className="flex items-center gap-2 text-sm">
+                            <RotateCcw className="w-4 h-4 text-orange-500" /> Return Transfer
+                          </span>
+                          <span className="font-semibold">KES {returnFare.toLocaleString()}</span>
+                        </div>
+                      )}
                       {addExperience && (
                         <div className="flex justify-between items-center">
                           <span className="flex items-center gap-2 text-sm">

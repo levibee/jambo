@@ -33,6 +33,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/adventures" component={Adventures} />
+      <Route path="/adventures/virtual" component={VirtualTours} />
       <Route path="/virtual-tours" component={VirtualTours} />
       <Route path="/safaris" component={SafarisPage} />
       <Route path="/safaris/:slug" component={SafariDetails} />
