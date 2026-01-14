@@ -11,8 +11,9 @@ import { FloatingCTA } from "@/components/ui/FloatingCTA";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Clock, MapPin, TrendingUp, ArrowRight } from "lucide-react";
+import { Clock, MapPin, TrendingUp, ArrowRight, Smartphone, Wifi, Bell, Download, Zap, Shield } from "lucide-react";
 import { motion } from "framer-motion";
+import { usePwaInstall } from "@/hooks/use-pwa-install";
 
 import lionImage from "@assets/maasai-mara-lion-king_1767695456768.jpeg";
 import nairobiImage from "@assets/Nairobi-National-Park_1767695533178.jpg";
@@ -34,7 +35,16 @@ const featuredSafaris = [
   }
 ];
 
+const pwaFeatures = [
+  { icon: Zap, title: "Lightning Fast", desc: "Instant access to bookings" },
+  { icon: Wifi, title: "Works Offline", desc: "View trips without internet" },
+  { icon: Bell, title: "Push Alerts", desc: "Real-time booking updates" },
+  { icon: Shield, title: "Secure & Private", desc: "Your data stays safe" }
+];
+
 export default function Home() {
+  const { canShowInstallPrompt, isIOS, isInstalled, promptInstall } = usePwaInstall();
+
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground overflow-x-hidden">
       <Navbar />
@@ -86,6 +96,109 @@ export default function Home() {
         <HowItWorks />
         <WhyChoose />
         <EarnIncome />
+        
+        {/* Get the App Section */}
+        {!isInstalled && (
+          <section className="py-24 px-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 relative overflow-hidden">
+            <div className="absolute inset-0 opacity-10">
+              <div className="absolute top-0 left-0 w-96 h-96 bg-[#ff7e29] rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
+              <div className="absolute bottom-0 right-0 w-96 h-96 bg-orange-500 rounded-full blur-3xl translate-x-1/2 translate-y-1/2" />
+            </div>
+            <div className="max-w-6xl mx-auto relative z-10">
+              <div className="grid lg:grid-cols-2 gap-16 items-center">
+                <div>
+                  <Badge className="bg-[#ff7e29]/20 text-[#ff7e29] border-[#ff7e29]/30 mb-6 font-black px-4 py-1.5 rounded-full">
+                    MOBILE APP
+                  </Badge>
+                  <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white mb-6 leading-tight">
+                    Get Jambo Xpress <br/>
+                    <span className="text-[#ff7e29]">On Your Phone</span>
+                  </h2>
+                  <p className="text-xl text-gray-400 mb-10 leading-relaxed">
+                    Install our app for instant access to bookings, real-time updates, and seamless travel planning - all from your home screen.
+                  </p>
+                  
+                  <div className="grid grid-cols-2 gap-4 mb-10">
+                    {pwaFeatures.map((feature, i) => (
+                      <motion.div
+                        key={i}
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.1 }}
+                        className="flex items-center gap-3 bg-white/5 backdrop-blur-sm rounded-2xl p-4 border border-white/10"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-[#ff7e29]/20 flex items-center justify-center flex-shrink-0">
+                          <feature.icon className="w-5 h-5 text-[#ff7e29]" />
+                        </div>
+                        <div>
+                          <p className="text-white font-bold text-sm">{feature.title}</p>
+                          <p className="text-gray-500 text-xs">{feature.desc}</p>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+
+                  {canShowInstallPrompt ? (
+                    <Button
+                      onClick={promptInstall}
+                      className="h-16 px-10 rounded-2xl bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-black text-lg shadow-2xl shadow-orange-500/30 transition-all hover:scale-105"
+                    >
+                      <Download className="w-6 h-6 mr-3" />
+                      Install Free App
+                    </Button>
+                  ) : isIOS ? (
+                    <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+                      <p className="text-white font-bold mb-2 flex items-center gap-2">
+                        <Smartphone className="w-5 h-5 text-[#ff7e29]" />
+                        Install on iPhone/iPad
+                      </p>
+                      <p className="text-gray-400 text-sm">
+                        Tap the <span className="text-white font-bold">Share</span> button in Safari, then select <span className="text-white font-bold">"Add to Home Screen"</span>
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+                      <p className="text-white font-bold mb-2 flex items-center gap-2">
+                        <Smartphone className="w-5 h-5 text-[#ff7e29]" />
+                        Install the App
+                      </p>
+                      <p className="text-gray-400 text-sm">
+                        Open this site in Chrome or Safari on your mobile device to install the app
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="hidden lg:flex justify-center">
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    whileInView={{ opacity: 1, scale: 1 }}
+                    className="relative"
+                  >
+                    <div className="w-72 h-[580px] bg-gradient-to-br from-gray-800 to-gray-900 rounded-[3rem] p-3 shadow-2xl border border-white/10">
+                      <div className="w-full h-full bg-gradient-to-br from-[#ff7e29]/20 to-orange-600/10 rounded-[2.5rem] flex flex-col items-center justify-center relative overflow-hidden">
+                        <div className="absolute top-6 w-24 h-6 bg-black rounded-full" />
+                        <div className="text-center p-8">
+                          <div className="w-20 h-20 bg-[#ff7e29] rounded-3xl mx-auto mb-6 flex items-center justify-center shadow-lg">
+                            <span className="text-white font-black text-2xl">JX</span>
+                          </div>
+                          <h4 className="text-white font-black text-xl mb-2">Jambo Xpress</h4>
+                          <p className="text-gray-400 text-sm mb-8">Your Safari Companion</p>
+                          <div className="space-y-3">
+                            <div className="h-12 bg-white/10 rounded-xl" />
+                            <div className="h-12 bg-white/10 rounded-xl" />
+                            <div className="h-20 bg-white/10 rounded-xl" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="absolute -bottom-4 -right-4 w-40 h-40 bg-[#ff7e29]/30 rounded-full blur-3xl" />
+                  </motion.div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
       </main>
       <Footer />
       <FloatingCTA />
