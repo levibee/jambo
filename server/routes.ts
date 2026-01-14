@@ -326,5 +326,87 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/admin/client-bookings", isAuthenticated, async (req, res) => {
+    try {
+      const [transfers, safaris, experiences] = await Promise.all([
+        db.select().from(transferBookings).orderBy(desc(transferBookings.createdAt)),
+        db.select().from(safariBookings).orderBy(desc(safariBookings.createdAt)),
+        db.select().from(experienceBookings).orderBy(desc(experienceBookings.createdAt)),
+      ]);
+      
+      const allBookings = [
+        ...transfers.map(b => ({ ...b, type: 'transfer', title: `${b.pickup} → ${b.dropoff}`, price: b.estimatedPrice })),
+        ...safaris.map(b => ({ ...b, type: 'safari', title: b.safariName, price: b.totalPrice })),
+        ...experiences.map(b => ({ ...b, type: 'experience', title: b.experienceName, price: b.totalPrice })),
+      ].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      
+      res.json({ 
+        transfers, 
+        safaris, 
+        experiences, 
+        allBookings,
+        stats: {
+          totalBookings: allBookings.length,
+          pendingBookings: allBookings.filter(b => b.status === 'pending').length,
+          completedBookings: allBookings.filter(b => b.status === 'completed').length,
+          totalRevenue: allBookings.reduce((sum, b) => sum + (b.price || 0), 0)
+        }
+      });
+    } catch (error: any) {
+      console.error("Client bookings error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/subscriptions", isAuthenticated, async (req, res) => {
+    try {
+      const allSubs = await db.select().from(subscriptions)
+        .orderBy(desc(subscriptions.createdAt));
+      
+      const activeCount = allSubs.filter(s => s.status === 'active').length;
+      const expiredCount = allSubs.filter(s => s.status === 'expired').length;
+      
+      res.json({
+        subscriptions: allSubs,
+        stats: {
+          total: allSubs.length,
+          active: activeCount,
+          expired: expiredCount
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/bookings/:type/:id/status", isAuthenticated, async (req, res) => {
+    try {
+      const { type, id } = req.params;
+      const { status } = req.body;
+      
+      let updated;
+      if (type === 'transfer') {
+        [updated] = await db.update(transferBookings)
+          .set({ status })
+          .where(eq(transferBookings.id, id))
+          .returning();
+      } else if (type === 'safari') {
+        [updated] = await db.update(safariBookings)
+          .set({ status })
+          .where(eq(safariBookings.id, id))
+          .returning();
+      } else if (type === 'experience') {
+        [updated] = await db.update(experienceBookings)
+          .set({ status })
+          .where(eq(experienceBookings.id, id))
+          .returning();
+      }
+      
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
   return httpServer;
 }

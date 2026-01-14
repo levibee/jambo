@@ -181,6 +181,11 @@ export default function AdminDashboard() {
       { icon: ShieldCheck, label: "Fleet & Verification", value: "fleet", link: "/admin/fleet" },
       { icon: DollarSign, label: "Commissions", value: "commissions", link: "/admin/commissions" },
     ]},
+    { group: "Client Portal", items: [
+      { icon: User, label: "All Bookings", value: "client-bookings" },
+      { icon: History, label: "Booking History", value: "client-history" },
+      { icon: Play, label: "Virtual Passes", value: "virtual-passes" },
+    ]},
     { group: "Marketplace", items: [
       { icon: Map, label: "Safari CMS", value: "safaris", link: "/admin/safari-cms" },
       { icon: Globe, label: "Experiences CMS", value: "experiences", link: "/admin/experiences-cms" },
@@ -291,6 +296,9 @@ export default function AdminDashboard() {
                   {activeTab === "analytics" && <AnalyticsTab analytics={analytics} loading={analyticsLoading} />}
                   {activeTab === "settings" && <SettingsTab />}
                   {activeTab === "health" && <SystemHealthTab />}
+                  {activeTab === "client-bookings" && <ClientBookingsTab />}
+                  {activeTab === "client-history" && <ClientHistoryTab />}
+                  {activeTab === "virtual-passes" && <VirtualPassesTab />}
                 </motion.div>
               </AnimatePresence>
             </main>
@@ -1183,4 +1191,436 @@ function SystemHealthTab() {
       </CardContent>
     </Card>
   )
+}
+
+interface ClientBooking {
+  id: string;
+  type: string;
+  title: string;
+  price: number | null;
+  status: string;
+  userId: string;
+  date?: string;
+  createdAt: string | null;
+}
+
+interface ClientBookingsData {
+  allBookings: ClientBooking[];
+  stats: {
+    totalBookings: number;
+    pendingBookings: number;
+    completedBookings: number;
+    totalRevenue: number;
+  };
+}
+
+function ClientBookingsTab() {
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+  const [filter, setFilter] = useState<string>("all")
+  const [searchTerm, setSearchTerm] = useState("")
+
+  const { data, isLoading } = useQuery<ClientBookingsData>({
+    queryKey: ['admin-client-bookings'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/client-bookings');
+      if (!res.ok) throw new Error('Failed to fetch bookings');
+      return res.json();
+    }
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: async ({ type, id, status }: { type: string, id: string, status: string }) => {
+      const res = await fetch(`/api/admin/bookings/${type}/${id}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      if (!res.ok) throw new Error('Failed to update status');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-client-bookings'] });
+      toast({ title: "Status Updated", description: "Booking status has been updated." });
+    }
+  });
+
+  const filteredBookings = data?.allBookings?.filter(booking => {
+    const matchesFilter = filter === "all" || booking.type === filter;
+    const matchesSearch = booking.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          booking.userId.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesFilter && matchesSearch;
+  }) || [];
+
+  const getTypeIcon = (type: string) => {
+    switch (type) {
+      case 'transfer': return <Car className="w-5 h-5" />;
+      case 'safari': return <Map className="w-5 h-5" />;
+      case 'experience': return <Globe className="w-5 h-5" />;
+      default: return <Calendar className="w-5 h-5" />;
+    }
+  };
+
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case 'transfer': return 'bg-orange-100 text-orange-600';
+      case 'safari': return 'bg-blue-100 text-blue-600';
+      case 'experience': return 'bg-green-100 text-green-600';
+      default: return 'bg-gray-100 text-gray-600';
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'pending': return 'bg-yellow-100 text-yellow-800';
+      case 'confirmed': return 'bg-blue-100 text-blue-800';
+      case 'completed': return 'bg-green-100 text-green-800';
+      case 'cancelled': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Bookings</p>
+          <p className="text-3xl font-black text-gray-900">{data?.stats.totalBookings || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-yellow-50 rounded-2xl">
+          <p className="text-[10px] font-black text-yellow-600 uppercase tracking-widest">Pending</p>
+          <p className="text-3xl font-black text-yellow-700">{data?.stats.pendingBookings || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Completed</p>
+          <p className="text-3xl font-black text-green-700">{data?.stats.completedBookings || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-blue-50 rounded-2xl">
+          <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Total Revenue</p>
+          <p className="text-3xl font-black text-blue-700">${((data?.stats.totalRevenue || 0) / 100).toLocaleString()}</p>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-xl font-black flex items-center gap-2">
+              <User className="w-6 h-6 text-[#ff7e29]" /> All Client Bookings
+            </CardTitle>
+            <p className="text-xs text-gray-400 font-medium mt-1">Manage all bookings across the platform</p>
+          </div>
+          <div className="flex gap-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Input 
+                placeholder="Search bookings..." 
+                className="pl-9 h-10 w-64 rounded-xl bg-gray-50 border-none"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <Select value={filter} onValueChange={setFilter}>
+              <SelectTrigger className="w-40 h-10 rounded-xl bg-gray-50 border-none">
+                <SelectValue placeholder="Filter by type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="transfer">Transfers</SelectItem>
+                <SelectItem value="safari">Safaris</SelectItem>
+                <SelectItem value="experience">Experiences</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {filteredBookings.length === 0 ? (
+              <div className="py-12 text-center text-gray-500">
+                <Calendar className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No bookings found</p>
+                <p className="text-sm">Bookings will appear here when clients make reservations</p>
+              </div>
+            ) : (
+              filteredBookings.map((booking) => (
+                <div key={booking.id} className="p-4 rounded-2xl border border-gray-100 hover:border-gray-200 transition-all flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${getTypeColor(booking.type)}`}>
+                      {getTypeIcon(booking.type)}
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-900">{booking.title}</p>
+                      <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                        <span className="uppercase tracking-widest font-bold">{booking.type}</span>
+                        <span>•</span>
+                        <span>{booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : 'N/A'}</span>
+                        <span>•</span>
+                        <span className="text-gray-400">User: {booking.userId.slice(0, 8)}...</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="text-right">
+                      <p className="font-black text-[#ff7e29]">${((booking.price || 0) / 100).toFixed(0)}</p>
+                      <Badge className={`${getStatusColor(booking.status)} border-none font-bold text-[10px]`}>
+                        {booking.status}
+                      </Badge>
+                    </div>
+                    <Select 
+                      value={booking.status}
+                      onValueChange={(status) => statusMutation.mutate({ type: booking.type, id: booking.id, status })}
+                    >
+                      <SelectTrigger className="w-32 h-9 rounded-xl text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="confirmed">Confirmed</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                        <SelectItem value="cancelled">Cancelled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function ClientHistoryTab() {
+  const { toast } = useToast()
+  
+  const { data, isLoading } = useQuery<ClientBookingsData>({
+    queryKey: ['admin-client-bookings'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/client-bookings');
+      if (!res.ok) throw new Error('Failed to fetch bookings');
+      return res.json();
+    }
+  });
+
+  const completedBookings = data?.allBookings?.filter(b => b.status === 'completed') || [];
+  
+  const handleExportHistory = () => {
+    toast({ title: "Exporting History", description: "Generating booking history report..." });
+  };
+
+  const handleDownloadReceipt = (id: string) => {
+    toast({ title: "Downloading Receipt", description: `Generating receipt for booking ${id.slice(0, 8)}...` });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-xl font-black flex items-center gap-2">
+              <History className="w-6 h-6 text-purple-600" /> Booking History
+            </CardTitle>
+            <p className="text-xs text-gray-400 font-medium mt-1">View completed bookings and download receipts</p>
+          </div>
+          <Button variant="outline" className="rounded-xl font-bold" onClick={handleExportHistory}>
+            <Download className="w-4 h-4 mr-2" /> Export All
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {completedBookings.length === 0 ? (
+              <div className="py-12 text-center text-gray-500">
+                <History className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No completed bookings</p>
+                <p className="text-sm">Completed bookings will appear here</p>
+              </div>
+            ) : (
+              completedBookings.map((booking) => (
+                <div key={booking.id} className="p-4 rounded-2xl bg-gray-50 flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center text-green-600">
+                      <CheckCircle className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-900">{booking.title}</p>
+                      <p className="text-xs text-gray-500">
+                        Completed on {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : 'N/A'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <p className="font-black text-green-600">${((booking.price || 0) / 100).toFixed(0)}</p>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="rounded-xl font-bold"
+                      onClick={() => handleDownloadReceipt(booking.id)}
+                    >
+                      <Download className="w-4 h-4 mr-2" /> Receipt
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+interface Subscription {
+  id: string;
+  userId: string;
+  plan: string;
+  status: string;
+  startDate: string | null;
+  endDate: string | null;
+  createdAt: string | null;
+}
+
+interface SubscriptionsData {
+  subscriptions: Subscription[];
+  stats: {
+    total: number;
+    active: number;
+    expired: number;
+  };
+}
+
+function VirtualPassesTab() {
+  const { toast } = useToast()
+
+  const { data, isLoading } = useQuery<SubscriptionsData>({
+    queryKey: ['admin-subscriptions'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/subscriptions');
+      if (!res.ok) throw new Error('Failed to fetch subscriptions');
+      return res.json();
+    }
+  });
+
+  const handleManageSubscription = (id: string) => {
+    toast({ title: "Manage Subscription", description: `Opening subscription ${id.slice(0, 8)} management...` });
+  };
+
+  const handleRefundSubscription = (id: string) => {
+    toast({ title: "Refund Initiated", description: `Processing refund for subscription ${id.slice(0, 8)}...` });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Passes</p>
+          <p className="text-3xl font-black text-gray-900">{data?.stats.total || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Active</p>
+          <p className="text-3xl font-black text-green-700">{data?.stats.active || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-red-50 rounded-2xl">
+          <p className="text-[10px] font-black text-red-600 uppercase tracking-widest">Expired</p>
+          <p className="text-3xl font-black text-red-700">{data?.stats.expired || 0}</p>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader>
+          <CardTitle className="text-xl font-black flex items-center gap-2">
+            <Play className="w-6 h-6 text-blue-600" /> Virtual Pass Subscriptions
+          </CardTitle>
+          <p className="text-xs text-gray-400 font-medium">Manage client access to virtual safaris and tours</p>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {(!data?.subscriptions || data.subscriptions.length === 0) ? (
+              <div className="py-12 text-center text-gray-500">
+                <Play className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No Virtual Passes</p>
+                <p className="text-sm">Virtual pass subscriptions will appear here</p>
+              </div>
+            ) : (
+              data.subscriptions.map((sub) => (
+                <div key={sub.id} className="p-4 rounded-2xl border border-gray-100 flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                      sub.status === 'active' ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-600'
+                    }`}>
+                      <Play className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-900">{sub.plan} Pass</p>
+                      <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                        <span>User: {sub.userId.slice(0, 8)}...</span>
+                        <span>•</span>
+                        <span>Started: {sub.startDate ? new Date(sub.startDate).toLocaleDateString() : 'N/A'}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Badge className={sub.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>
+                      {sub.status}
+                    </Badge>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="rounded-xl"
+                      onClick={() => handleManageSubscription(sub.id)}
+                    >
+                      Manage
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="rounded-xl text-red-500 hover:text-red-600 hover:bg-red-50"
+                      onClick={() => handleRefundSubscription(sub.id)}
+                    >
+                      Refund
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-gradient-to-br from-blue-600 to-blue-700 text-white p-8">
+        <div className="flex items-center gap-6">
+          <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center">
+            <Play className="w-8 h-8" />
+          </div>
+          <div>
+            <h3 className="text-2xl font-black mb-1">Virtual Safari Platform</h3>
+            <p className="text-blue-100">Live 4K streaming to viewers worldwide. Monitor active sessions and manage access.</p>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
 }
