@@ -202,6 +202,14 @@ Preferred communication style: Simple, everyday language.
 - All `/api/admin/*` endpoints secured with `isAuthenticated` middleware
 - Prevents unauthenticated access to sensitive admin data
 
+### Google OAuth Authentication (January 2026)
+- Replaced Replit Auth with Google OAuth 2.0
+- Uses passport-google-oauth20 for authentication
+- Login page shows "Continue with Google" button
+- Error handling for missing Google credentials
+- Clear error messages when authentication fails
+- Fallback behavior when credentials not configured
+
 ### Pages Structure
 ```
 /                           - Home
