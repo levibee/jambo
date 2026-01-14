@@ -5,21 +5,15 @@ import { Link, useLocation } from "wouter"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/hooks/use-auth"
-import { User, Video, Shield, Car, LogIn, Loader2 } from "lucide-react"
-import { useEffect } from "react"
+import { User, Video, Shield, Car, Loader2 } from "lucide-react"
+import { FcGoogle } from "react-icons/fc"
 
 export default function LoginPage() {
   const [, setLocation] = useLocation()
   const { user, isLoading, isAuthenticated } = useAuth()
 
-  useEffect(() => {
-    if (isAuthenticated && user) {
-      setLocation("/client-dashboard")
-    }
-  }, [isAuthenticated, user, setLocation])
-
-  const handleLogin = () => {
-    window.location.href = "/api/login"
+  const handleGoogleLogin = () => {
+    window.location.href = "/api/auth/google"
   }
 
   const dashboards = [
@@ -31,7 +25,7 @@ export default function LoginPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 to-white">
         <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
       </div>
     )
@@ -39,7 +33,7 @@ export default function LoginPage() {
 
   if (isAuthenticated) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -93,7 +87,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-6">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -117,11 +111,12 @@ export default function LoginPage() {
           </CardHeader>
           <CardContent className="space-y-4 pb-6">
             <Button 
-              onClick={handleLogin}
-              className="w-full h-14 rounded-xl bg-orange-500 hover:bg-orange-600 font-bold text-lg"
+              onClick={handleGoogleLogin}
+              variant="outline"
+              className="w-full h-14 rounded-xl border-2 border-gray-200 hover:border-orange-300 hover:bg-orange-50 font-bold text-lg gap-3"
             >
-              <LogIn className="w-5 h-5 mr-3" />
-              Sign In with Replit
+              <FcGoogle className="w-6 h-6" />
+              Continue with Google
             </Button>
 
             <p className="text-center text-xs text-gray-400 pt-2">
