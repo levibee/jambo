@@ -5,27 +5,14 @@ import { Link, useLocation } from "wouter"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/hooks/use-auth"
-import { User, Video, Shield, Car, Loader2, AlertCircle } from "lucide-react"
-import { FcGoogle } from "react-icons/fc"
-import { useEffect, useState } from "react"
+import { User, Video, Shield, Car, Loader2, LogIn } from "lucide-react"
 
 export default function LoginPage() {
   const [, setLocation] = useLocation()
   const { user, isLoading, isAuthenticated } = useAuth()
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const error = params.get("error")
-    if (error === "google_not_configured") {
-      setErrorMessage("Google Sign-In is not configured yet. Please add Google OAuth credentials.")
-    } else if (error === "auth_failed") {
-      setErrorMessage("Authentication failed. Please try again.")
-    }
-  }, [])
-
-  const handleGoogleLogin = () => {
-    window.location.href = "/api/auth/google"
+  const handleLogin = () => {
+    window.location.href = "/api/login"
   }
 
   const dashboards = [
@@ -122,20 +109,12 @@ export default function LoginPage() {
             <CardDescription>Your gateway to Kenyan adventures</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 pb-6">
-            {errorMessage && (
-              <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-700 text-sm">
-                <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-            
             <Button 
-              onClick={handleGoogleLogin}
-              variant="outline"
-              className="w-full h-14 rounded-xl border-2 border-gray-200 hover:border-orange-300 hover:bg-orange-50 font-bold text-lg gap-3"
+              onClick={handleLogin}
+              className="w-full h-14 rounded-xl bg-orange-500 hover:bg-orange-600 font-bold text-lg gap-3"
             >
-              <FcGoogle className="w-6 h-6" />
-              Continue with Google
+              <LogIn className="w-5 h-5" />
+              Sign In
             </Button>
 
             <p className="text-center text-xs text-gray-400 pt-2">

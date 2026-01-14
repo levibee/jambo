@@ -16,7 +16,7 @@ import {
   insertDriverSchema
 } from "@shared/schema";
 import { eq, desc, sql, count } from "drizzle-orm";
-import { setupAuth, registerAuthRoutes, isAuthenticated } from "./auth/googleAuth";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -27,7 +27,7 @@ export async function registerRoutes(
 
   app.post("/api/transfers/book", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ success: false, error: "You must be logged in to book a transfer" });
       }
@@ -45,7 +45,7 @@ export async function registerRoutes(
 
   app.get("/api/transfers/bookings", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?.claims?.sub;
       const bookings = await db.select().from(transferBookings)
         .where(eq(transferBookings.userId, userId))
         .orderBy(desc(transferBookings.createdAt));
@@ -57,7 +57,7 @@ export async function registerRoutes(
 
   app.post("/api/safaris/book", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ success: false, error: "You must be logged in to book a safari" });
       }
@@ -75,7 +75,7 @@ export async function registerRoutes(
 
   app.get("/api/safaris/bookings", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?.claims?.sub;
       const bookings = await db.select().from(safariBookings)
         .where(eq(safariBookings.userId, userId))
         .orderBy(desc(safariBookings.createdAt));
@@ -87,7 +87,7 @@ export async function registerRoutes(
 
   app.post("/api/experiences/book", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ success: false, error: "You must be logged in to book an experience" });
       }
@@ -105,7 +105,7 @@ export async function registerRoutes(
 
   app.get("/api/experiences/bookings", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?.claims?.sub;
       const bookings = await db.select().from(experienceBookings)
         .where(eq(experienceBookings.userId, userId))
         .orderBy(desc(experienceBookings.createdAt));
@@ -128,7 +128,7 @@ export async function registerRoutes(
 
   app.get("/api/bookings/all", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?.claims?.sub;
       const [transfers, safaris, experiences] = await Promise.all([
         db.select().from(transferBookings).where(eq(transferBookings.userId, userId)),
         db.select().from(safariBookings).where(eq(safariBookings.userId, userId)),
@@ -311,7 +311,7 @@ export async function registerRoutes(
 
   app.get("/api/subscriptions/check", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?.claims?.sub;
       const [subscription] = await db.select().from(subscriptions)
         .where(eq(subscriptions.userId, userId))
         .orderBy(desc(subscriptions.createdAt))
