@@ -423,3 +423,30 @@ export const insertDriverPayoutSchema = createInsertSchema(driverPayouts).omit({
 
 export type InsertDriverPayout = z.infer<typeof insertDriverPayoutSchema>;
 export type DriverPayout = typeof driverPayouts.$inferSelect;
+
+export const safariCustomRequests = pgTable("safari_custom_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  fullName: varchar("full_name").notNull(),
+  email: varchar("email").notNull(),
+  phone: varchar("phone"),
+  travelMonth: varchar("travel_month").notNull(),
+  safariStyle: varchar("safari_style").notNull(),
+  groupSize: integer("group_size").default(2),
+  budget: varchar("budget"),
+  interests: text("interests"),
+  specialRequests: text("special_requests"),
+  status: varchar("status").notNull().default("pending"),
+  assignedTo: varchar("assigned_to"),
+  notes: text("notes"),
+  respondedAt: timestamp("responded_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertSafariCustomRequestSchema = createInsertSchema(safariCustomRequests).omit({
+  id: true,
+  createdAt: true,
+  respondedAt: true,
+});
+
+export type InsertSafariCustomRequest = z.infer<typeof insertSafariCustomRequestSchema>;
+export type SafariCustomRequest = typeof safariCustomRequests.$inferSelect;
