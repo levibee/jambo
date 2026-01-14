@@ -118,40 +118,29 @@ export default function LoginPage() {
           <CardContent className="space-y-4 pb-6">
             <Button 
               onClick={handleLogin}
-              className="w-full h-14 rounded-xl bg-orange-500 hover:bg-orange-600 font-bold text-lg cursor-pointer"
-              type="button"
+              className="w-full h-14 rounded-xl bg-orange-500 hover:bg-orange-600 font-bold text-lg"
             >
               <LogIn className="w-5 h-5 mr-3" />
-              Continue with Replit
+              Sign In with Replit
             </Button>
 
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200"></div>
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="bg-white px-4 text-gray-400">One account for all dashboards</span>
-              </div>
-            </div>
+            <p className="text-center text-xs text-gray-400 pt-2">
+              By signing in, you agree to our Terms of Service and Privacy Policy
+            </p>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-4 gap-3 pt-4">
               {dashboards.map((dash) => (
-                <button
+                <div 
                   key={dash.role}
-                  onClick={handleLogin}
-                  type="button"
-                  className={`flex items-center gap-3 p-3 rounded-xl border border-gray-200 hover:border-orange-300 hover:bg-orange-50 transition-all cursor-pointer`}
+                  className={`aspect-square rounded-xl ${dash.color}/10 flex items-center justify-center`}
+                  title={dash.label}
                 >
-                  <div className={`w-10 h-10 rounded-lg ${dash.color} flex items-center justify-center flex-shrink-0`}>
-                    <dash.icon className="w-5 h-5 text-white" />
-                  </div>
-                  <span className="text-sm font-medium text-gray-700 text-left">{dash.label}</span>
-                </button>
+                  <dash.icon className={`w-6 h-6 ${dash.color.replace('bg-', 'text-')}`} />
+                </div>
               ))}
             </div>
-
-            <p className="text-center text-xs text-gray-400 pt-4">
-              By signing in, you agree to our Terms of Service and Privacy Policy
+            <p className="text-center text-[10px] text-gray-400 uppercase tracking-widest">
+              Access all dashboards with one account
             </p>
           </CardContent>
         </Card>
