@@ -310,9 +310,9 @@ export default function TransfersPage() {
     <div className="min-h-screen bg-white">
       <Navbar />
       
-      <section className="relative pt-32 pb-20 px-6 overflow-hidden">
+      <section className="relative pt-32 pb-32 px-6 overflow-visible">
         <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat h-full w-full"
           style={{ backgroundImage: `url(${heroBackground})` }}
         />
         <div className="absolute inset-0 bg-gradient-to-r from-gray-900/95 via-gray-900/80 to-gray-900/60" />
@@ -339,27 +339,27 @@ export default function TransfersPage() {
             </p>
           </motion.div>
 
-          <div className="grid lg:grid-cols-3 gap-8">
+          <div className="grid lg:grid-cols-3 gap-8 pb-20">
             <motion.div
               initial={{ opacity: 0, x: -30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
               className="lg:col-span-2"
             >
-              <Card className="border-none shadow-2xl rounded-[2rem] bg-white/95 backdrop-blur-xl overflow-hidden">
+              <Card className="border-none shadow-2xl rounded-[2rem] bg-white/95 backdrop-blur-xl overflow-visible">
                 <CardHeader className="p-8 pb-4 border-b border-gray-100">
                   <Tabs defaultValue="airport" onValueChange={setTransferType}>
-                    <TabsList className="bg-gray-100 p-1 rounded-2xl w-full grid grid-cols-4">
-                      <TabsTrigger value="airport" className="rounded-xl font-bold text-xs uppercase tracking-widest data-[state=active]:bg-orange-500 data-[state=active]:text-white">
+                    <TabsList className="bg-gray-100 p-1 rounded-2xl w-full grid grid-cols-2 md:grid-cols-4 gap-1 h-auto">
+                      <TabsTrigger value="airport" className="rounded-xl font-bold text-[10px] md:text-xs uppercase tracking-widest py-3 data-[state=active]:bg-orange-500 data-[state=active]:text-white">
                         <Plane className="w-4 h-4 mr-2" /> Airport
                       </TabsTrigger>
-                      <TabsTrigger value="city" className="rounded-xl font-bold text-xs uppercase tracking-widest data-[state=active]:bg-orange-500 data-[state=active]:text-white">
+                      <TabsTrigger value="city" className="rounded-xl font-bold text-[10px] md:text-xs uppercase tracking-widest py-3 data-[state=active]:bg-orange-500 data-[state=active]:text-white">
                         <Building2 className="w-4 h-4 mr-2" /> City
                       </TabsTrigger>
-                      <TabsTrigger value="intercity" className="rounded-xl font-bold text-xs uppercase tracking-widest data-[state=active]:bg-orange-500 data-[state=active]:text-white">
+                      <TabsTrigger value="intercity" className="rounded-xl font-bold text-[10px] md:text-xs uppercase tracking-widest py-3 data-[state=active]:bg-orange-500 data-[state=active]:text-white">
                         <Navigation className="w-4 h-4 mr-2" /> Intercity
                       </TabsTrigger>
-                      <TabsTrigger value="corporate" className="rounded-xl font-bold text-xs uppercase tracking-widest data-[state=active]:bg-orange-500 data-[state=active]:text-white">
+                      <TabsTrigger value="corporate" className="rounded-xl font-bold text-[10px] md:text-xs uppercase tracking-widest py-3 data-[state=active]:bg-orange-500 data-[state=active]:text-white">
                         <Briefcase className="w-4 h-4 mr-2" /> Corporate
                       </TabsTrigger>
                     </TabsList>
@@ -393,7 +393,7 @@ export default function TransfersPage() {
                     </div>
                   </div>
 
-                  <div className="grid md:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="space-y-2">
                       <Label className="text-xs font-black text-gray-400 uppercase tracking-widest">Date</Label>
                       <div className="relative">
@@ -469,7 +469,7 @@ export default function TransfersPage() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 0.4 }}
             >
-              <Card className="border-none shadow-2xl rounded-[2rem] bg-white/95 backdrop-blur-xl overflow-hidden sticky top-28">
+              <Card className="border-none shadow-2xl rounded-[2rem] bg-white/95 backdrop-blur-xl overflow-hidden md:sticky md:top-28">
                 <CardHeader className="p-6 pb-4 bg-gradient-to-r from-orange-500 to-orange-600">
                   <div className="flex items-center gap-3">
                     <Calculator className="w-6 h-6 text-white" />

@@ -46,9 +46,9 @@ export default function Home() {
   const { canShowInstallPrompt, isIOS, isInstalled, promptInstall } = usePwaInstall();
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground overflow-x-hidden">
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground overflow-x-hidden md:overflow-y-auto">
       <Navbar />
-      <main>
+      <main className="relative">
         <Hero />
         <Experiences />
         {/* Featured Safaris Section moved below Experience the Real Magical Kenya (Experiences) */}

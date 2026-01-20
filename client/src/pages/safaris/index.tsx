@@ -315,7 +315,7 @@ export default function SafarisPage() {
       </section>
 
       {/* Filter Bar */}
-      <div className="sticky top-24 z-[100] px-6">
+      <div className="sticky top-24 z-[100] px-6 md:block hidden">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -368,6 +368,16 @@ export default function SafarisPage() {
             <Search className="w-5 h-5 mr-2" /> Find Safaris
           </Button>
         </motion.div>
+      </div>
+
+      {/* Mobile Filter Button */}
+      <div className="md:hidden sticky top-24 z-[100] px-6 py-4">
+        <Button 
+          onClick={scrollToPackages}
+          className="w-full bg-white/80 backdrop-blur-xl border border-orange-100 text-[#ff7e29] font-black h-14 rounded-2xl shadow-lg"
+        >
+          <Filter className="w-5 h-5 mr-2" /> Adjust Filters
+        </Button>
       </div>
 
       {/* Main Content */}

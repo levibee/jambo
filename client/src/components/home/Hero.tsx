@@ -12,10 +12,10 @@ export function Hero() {
   const opacity = useTransform(scrollY, [0, 500], [1, 0]);
 
   return (
-    <section ref={containerRef} className="relative min-h-screen flex items-center justify-center overflow-hidden bg-noise">
+    <section ref={containerRef} className="relative min-h-[110vh] md:min-h-screen flex items-center justify-center overflow-visible bg-noise">
       {/* Parallax Background */}
       <motion.div 
-        className="absolute inset-0 z-0"
+        className="absolute inset-0 z-0 h-full w-full"
         style={{ y }}
       >
         <div className="absolute inset-0 bg-black/60 z-10" />
@@ -27,7 +27,7 @@ export function Hero() {
         />
       </motion.div>
 
-      <div className="container mx-auto px-4 relative z-30 pt-20">
+      <div className="container mx-auto px-4 relative z-30 pt-20 pb-20">
         <motion.div 
           className="max-w-6xl mx-auto text-center"
           style={{ opacity }}
