@@ -315,7 +315,7 @@ export default function SafarisPage() {
       </section>
 
       {/* Filter Bar */}
-      <div className="sticky top-24 z-40 px-6">
+      <div className="sticky top-24 z-[100] px-6">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

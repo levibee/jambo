@@ -159,7 +159,7 @@ export default function VirtualToursPage() {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.5 }}
             >
-              <div className={`relative rounded-[2rem] overflow-hidden bg-black shadow-2xl shadow-orange-500/10 group border border-white/10 ${isFullscreen ? 'fixed inset-4 z-50' : 'aspect-video'}`}>
+              <div className={`relative rounded-[2rem] overflow-hidden bg-black shadow-2xl shadow-orange-500/10 group border border-white/10 ${isFullscreen ? 'fixed inset-0 z-[100] m-0 rounded-none' : 'aspect-video'}`}>
                 <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&q=80')] bg-cover bg-center">
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40" />
                 </div>

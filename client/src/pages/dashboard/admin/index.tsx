@@ -184,6 +184,8 @@ export default function AdminDashboard() {
       { icon: Radio, label: "Live Monitoring", value: "streams" },
       { icon: ShieldCheck, label: "Fleet & Verification", value: "fleet", link: "/admin/fleet" },
       { icon: DollarSign, label: "Commissions", value: "commissions", link: "/admin/commissions" },
+      { icon: Users, label: "Referral System", value: "referrals" },
+      { icon: Car, label: "Vehicle Types", value: "vehicle-types" },
     ]},
     { group: "Client Portal", items: [
       { icon: User, label: "All Bookings", value: "client-bookings" },
@@ -309,6 +311,8 @@ export default function AdminDashboard() {
                   {activeTab === "client-bookings" && <ClientBookingsTab />}
                   {activeTab === "client-history" && <ClientHistoryTab />}
                   {activeTab === "virtual-passes" && <VirtualPassesTab />}
+                  {activeTab === "referrals" && <ReferralSystemTab />}
+                  {activeTab === "vehicle-types" && <VehicleTypesTab />}
                 </motion.div>
               </AnimatePresence>
             </main>
@@ -316,6 +320,24 @@ export default function AdminDashboard() {
         </div>
       </div>
     </div>
+  )
+}
+
+function ReferralSystemTab() {
+  return (
+    <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
+      <h2 className="text-2xl font-black mb-4">Referral System</h2>
+      <p className="text-gray-500 font-medium">Visual placeholder for referral tracking and management.</p>
+    </Card>
+  )
+}
+
+function VehicleTypesTab() {
+  return (
+    <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
+      <h2 className="text-2xl font-black mb-4">Vehicle Types Management</h2>
+      <p className="text-gray-500 font-medium">Visual placeholder for adding and managing vehicle types.</p>
+    </Card>
   )
 }
 
