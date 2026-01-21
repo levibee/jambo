@@ -20,6 +20,7 @@ import {
   hostPayouts,
   driverPayouts,
   safariCustomRequests,
+  experiences,
   insertTransferBookingSchema,
   insertSafariBookingSchema,
   insertExperienceBookingSchema,
@@ -35,7 +36,8 @@ import {
   insertAdminNotificationSchema,
   insertHostPayoutSchema,
   insertDriverPayoutSchema,
-  insertSafariCustomRequestSchema
+  insertSafariCustomRequestSchema,
+  insertExperienceSchema
 } from "@shared/schema";
 import { eq, desc, sql, count, and, gte, lte, or } from "drizzle-orm";
 import { setupAuth, registerAuthRoutes, isAuthenticated, isAdmin } from "./replit_integrations/auth";
@@ -1255,6 +1257,34 @@ export async function registerRoutes(
       res.json({ success: true, host: updated });
     } catch (error: any) {
       res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/experiences/pending", isAuthenticated, async (req, res) => {
+    try {
+      const pendingExperiences = await db.select().from(experiences).where(eq(experiences.status, "pending"));
+      res.json(pendingExperiences);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/experiences/:id/verify", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      
+      const [updated] = await db.update(experiences)
+        .set({ 
+          status, 
+          verified: status === 'approved',
+        })
+        .where(eq(experiences.id, id))
+        .returning();
+        
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
     }
   });
 
