@@ -1260,6 +1260,24 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/experiences", isAuthenticated, async (req: any, res) => {
+    try {
+      const hostId = req.user?.claims?.sub;
+      const experienceData = insertExperienceSchema.parse({
+        ...req.body,
+        hostId,
+        priceUsd: parseInt(req.body.priceUsd),
+        status: 'pending',
+        verified: false
+      });
+      const [experience] = await db.insert(experiences).values(experienceData).returning();
+      res.json({ success: true, experience });
+    } catch (error: any) {
+      console.error("Add experience error:", error);
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
   app.get("/api/admin/experiences/pending", isAuthenticated, async (req, res) => {
     try {
       const pendingExperiences = await db.select().from(experiences).where(eq(experiences.status, "pending"));

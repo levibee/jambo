@@ -128,6 +128,8 @@ export const virtualSessions = pgTable("virtual_sessions", {
   viewers: integer("viewers").default(0),
   freeMode: boolean("free_mode").default(true),
   thumbnailUrl: varchar("thumbnail_url"),
+  isPromoted: boolean("is_promoted").default(false),
+  promotionExpiry: timestamp("promotion_expiry"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -186,6 +188,8 @@ export const experiences = pgTable("experiences", {
   priceUsd: integer("price_usd").notNull(),
   duration: varchar("duration"),
   thumbnailUrl: varchar("thumbnail_url"),
+  isPromoted: boolean("is_promoted").default(false),
+  promotionExpiry: timestamp("promotion_expiry"),
   status: varchar("status").notNull().default("pending"),
   verified: boolean("verified").default(false),
   createdAt: timestamp("created_at").defaultNow(),

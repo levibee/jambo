@@ -377,7 +377,7 @@ function ExperienceVerificationTab() {
         ) : (
           experiences?.map((exp) => (
             <div key={exp.id} className="p-6 rounded-2xl border border-gray-100 hover:border-[#ff7e29]/30 transition-all bg-white shadow-sm">
-              <div className="flex flex-col md:flex-row justify-between gap-6">
+                    <div className="flex flex-col md:flex-row justify-between gap-6">
                 <div className="flex gap-4">
                   <div className="w-20 h-20 rounded-xl bg-gray-100 overflow-hidden flex-shrink-0">
                     {exp.thumbnailUrl ? (
@@ -388,8 +388,11 @@ function ExperienceVerificationTab() {
                       </div>
                     )}
                   </div>
-                  <div>
-                    <h3 className="font-black text-gray-900 text-lg">{exp.title}</h3>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-black text-gray-900 text-lg">{exp.title}</h3>
+                      {exp.isPromoted && <Badge className="bg-purple-100 text-purple-700 border-none text-[10px] font-black tracking-widest uppercase">PROMOTED</Badge>}
+                    </div>
                     <p className="text-sm text-gray-500 font-medium mb-2">{exp.location}</p>
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest bg-gray-50">Host ID: {exp.hostId.slice(0, 8)}</Badge>

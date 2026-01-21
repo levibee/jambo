@@ -44,6 +44,14 @@ import {
   MapPin,
   Loader2
 } from "lucide-react"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 
 export default function HostDashboard() {
@@ -63,6 +71,25 @@ export default function HostDashboard() {
       description: "Opening file picker...",
     });
   };
+
+  const queryClient = useQueryClient();
+  const [showAddExperience, setShowAddExperience] = useState(false);
+  const addExperienceMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/experiences', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error('Failed to submit experience');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['host-experiences'] });
+      setShowAddExperience(false);
+      toast({ title: "Submitted", description: "Experience sent for admin verification" });
+    }
+  });
 
   const handleExport = () => {
     toast({
@@ -321,10 +348,109 @@ export default function HostDashboard() {
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                   <div>
-                    <h1 className="text-3xl font-bold">Experience Payouts</h1>
-                    <p className="text-gray-500">Track earnings from your hosted experiences</p>
+                    <h1 className="text-3xl font-bold">Physical Experiences</h1>
+                    <p className="text-gray-500">Manage your real-world hosted activities</p>
                   </div>
+                  <Dialog open={showAddExperience} onOpenChange={setShowAddExperience}>
+                    <DialogTrigger asChild>
+                      <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl shadow-lg font-bold">
+                        <Plus className="w-4 h-4 mr-2" /> Add Experience
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-2xl">
+                      <DialogHeader>
+                        <DialogTitle>Add New Physical Experience</DialogTitle>
+                        <DialogDescription>Submit your experience for admin verification. Once approved, it will be visible on the platform.</DialogDescription>
+                      </DialogHeader>
+                      <form onSubmit={(e) => {
+                        e.preventDefault();
+                        const formData = new FormData(e.currentTarget);
+                        addExperienceMutation.mutate(Object.fromEntries(formData));
+                      }} className="space-y-4 py-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label>Title</Label>
+                            <Input name="title" placeholder="e.g. Maasai Mara Walking Safari" required />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Location</Label>
+                            <Input name="location" placeholder="e.g. Narok, Kenya" required />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label>Price (KES)</Label>
+                            <Input name="priceUsd" type="number" placeholder="5000" required />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Duration</Label>
+                            <Input name="duration" placeholder="e.g. 4 hours" required />
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Description</Label>
+                          <Textarea name="description" placeholder="Tell guests what to expect..." className="h-32" required />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Thumbnail Image URL</Label>
+                          <Input name="thumbnailUrl" placeholder="https://..." />
+                        </div>
+                        <Button type="submit" className="w-full bg-[#ff7e29] h-12 rounded-xl" disabled={addExperienceMutation.isPending}>
+                          {addExperienceMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                          Submit for Verification
+                        </Button>
+                      </form>
+                    </DialogContent>
+                  </Dialog>
                 </div>
+
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {/* Real experiences from query would go here */}
+                  <Card className="border-none shadow-sm rounded-2xl overflow-hidden opacity-60">
+                    <div className="aspect-video bg-gray-100 flex items-center justify-center text-gray-400">
+                      <MapPin className="w-12 h-12" />
+                    </div>
+                    <CardContent className="p-6">
+                      <div className="flex justify-between items-start mb-2">
+                        <h3 className="font-bold">Pending Approval</h3>
+                        <Badge variant="outline">Verification Pending</Badge>
+                      </div>
+                      <p className="text-sm text-gray-500">Maasai Village Cultural Tour</p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <Card className="border-none shadow-sm rounded-2xl">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-bold">Promotion & Subscription</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="p-6 rounded-2xl border-2 border-[#ff7e29] bg-orange-50/50">
+                        <div className="flex justify-between items-start mb-4">
+                          <div className="w-12 h-12 rounded-xl bg-[#ff7e29] text-white flex items-center justify-center">
+                            <TrendingUp className="w-6 h-6" />
+                          </div>
+                          <Badge className="bg-[#ff7e29]">Active Promotion</Badge>
+                        </div>
+                        <h4 className="font-bold text-lg mb-1 text-gray-900">Premium Visibility</h4>
+                        <p className="text-sm text-gray-600 mb-6">Boost your experiences and virtual sessions to the top of search results.</p>
+                        <Button className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold">Manage Promotions</Button>
+                      </div>
+                      <div className="p-6 rounded-2xl border-2 border-blue-200 bg-blue-50/50">
+                        <div className="flex justify-between items-start mb-4">
+                          <div className="w-12 h-12 rounded-xl bg-blue-500 text-white flex items-center justify-center">
+                            <CreditCard className="w-6 h-6" />
+                          </div>
+                          <Badge variant="outline" className="border-blue-500 text-blue-500">Standard Plan</Badge>
+                        </div>
+                        <h4 className="font-bold text-lg mb-1 text-gray-900">Host Subscription</h4>
+                        <p className="text-sm text-gray-600 mb-6">Upgrade to unlock lower commissions and advanced analytics for your content.</p>
+                        <Button variant="outline" className="w-full border-blue-500 text-blue-500 hover:bg-blue-100 rounded-xl font-bold">Upgrade Plan</Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
 
                 <Card className="border-none shadow-sm rounded-2xl">
                   <CardHeader>
