@@ -199,6 +199,7 @@ export default function AdminDashboard() {
     { group: "Users & Safety", items: [
       { icon: Users, label: "Directory", value: "users" },
       { icon: UserCheck, label: "Host Verification", value: "host-verification" },
+      { icon: CheckCircle2, label: "Experience Verification", value: "experience-verification" },
       { icon: Car, label: "Driver Verification", value: "driver-verification" },
       { icon: AlertCircle, label: "Profile Requests", value: "profile-requests" },
       { icon: Flag, label: "Moderation", value: "moderation" },
@@ -299,6 +300,7 @@ export default function AdminDashboard() {
                   {activeTab === "transfers" && <IncomingTransfersTab />}
                   {activeTab === "safaris" && <SafariCMSTab />}
                   {activeTab === "host-verification" && <HostVerificationTab />}
+                  {activeTab === "experience-verification" && <ExperienceVerificationTab />}
                   {activeTab === "driver-verification" && <DriverVerificationTab />}
                   {activeTab === "profile-requests" && <ProfileRequestsTab />}
                   {activeTab === "moderation" && <ModerationTab />}
@@ -320,6 +322,104 @@ export default function AdminDashboard() {
         </div>
       </div>
     </div>
+  )
+}
+
+function ExperienceVerificationTab() {
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+  
+  const { data: experiences, isLoading } = useQuery<any[]>({
+    queryKey: ['admin-experiences-pending'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/experiences/pending');
+      if (!res.ok) throw new Error('Failed to fetch pending experiences');
+      return res.json();
+    }
+  });
+
+  const verifyMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string, status: string }) => {
+      const res = await fetch(`/api/admin/experiences/${id}/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      if (!res.ok) throw new Error('Verification failed');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-experiences-pending'] });
+      toast({ title: "Update Successful", description: "Experience status has been updated." });
+    }
+  });
+
+  return (
+    <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Experience Verification</h2>
+          <p className="text-sm text-gray-500 font-medium">Review and approve host-submitted physical experiences</p>
+        </div>
+        <Badge className="bg-orange-100 text-[#ff7e29] border-none font-black px-4 py-1.5 rounded-full">
+          {experiences?.length || 0} PENDING
+        </Badge>
+      </div>
+
+      <div className="space-y-4">
+        {isLoading ? (
+          <div className="flex justify-center py-10"><Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" /></div>
+        ) : experiences?.length === 0 ? (
+          <div className="text-center py-10 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-100">
+            <CheckCircle className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+            <p className="text-gray-400 font-bold">No pending experiences to verify</p>
+          </div>
+        ) : (
+          experiences?.map((exp) => (
+            <div key={exp.id} className="p-6 rounded-2xl border border-gray-100 hover:border-[#ff7e29]/30 transition-all bg-white shadow-sm">
+              <div className="flex flex-col md:flex-row justify-between gap-6">
+                <div className="flex gap-4">
+                  <div className="w-20 h-20 rounded-xl bg-gray-100 overflow-hidden flex-shrink-0">
+                    {exp.thumbnailUrl ? (
+                      <img src={exp.thumbnailUrl} className="w-full h-full object-cover" alt="" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <MapPin className="w-8 h-8" />
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="font-black text-gray-900 text-lg">{exp.title}</h3>
+                    <p className="text-sm text-gray-500 font-medium mb-2">{exp.location}</p>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest bg-gray-50">Host ID: {exp.hostId.slice(0, 8)}</Badge>
+                      <Badge className="bg-green-50 text-green-700 border-none text-[10px] font-black tracking-widest uppercase">KES {exp.priceUsd.toLocaleString()}</Badge>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Button 
+                    onClick={() => verifyMutation.mutate({ id: exp.id, status: 'approved' })}
+                    className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-11 px-6 font-bold shadow-lg shadow-green-100"
+                    disabled={verifyMutation.isPending}
+                  >
+                    <Check className="w-4 h-4 mr-2" /> Approve
+                  </Button>
+                  <Button 
+                    onClick={() => verifyMutation.mutate({ id: exp.id, status: 'rejected' })}
+                    variant="outline"
+                    className="border-red-100 text-red-500 hover:bg-red-50 rounded-xl h-11 px-6 font-bold"
+                    disabled={verifyMutation.isPending}
+                  >
+                    <X className="w-4 h-4 mr-2" /> Reject
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </Card>
   )
 }
 
