@@ -1278,6 +1278,15 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/admin/user-subscriptions", isAuthenticated, async (req, res) => {
+    try {
+      const allSubs = await db.select().from(userSubscriptions).orderBy(desc(userSubscriptions.createdAt));
+      res.json(allSubs);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   app.get("/api/admin/experiences/pending", isAuthenticated, async (req, res) => {
     try {
       const pendingExperiences = await db.select().from(experiences).where(eq(experiences.status, "pending"));

@@ -1,7 +1,7 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import heroBg from "@assets/generated_images/dark_cinematic_luxury_safari_jeep_at_night_with_warm_lighting.png";
-import { ArrowDown, Globe, Shield, Star } from "lucide-react";
+import { ArrowDown, Globe, Shield, Star, Download } from "lucide-react";
 import { useRef } from "react";
 import { BookingForm } from "@/components/home/BookingForm";
 
@@ -74,6 +74,22 @@ export function Hero() {
             </motion.div>
           </div>
           
+          {/* PWA App Link */}
+          <motion.div
+            className="mb-8"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.8 }}
+          >
+            <a 
+              href="/manifest.json" 
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20 transition-all text-sm font-bold"
+            >
+              <Download className="w-4 h-4 text-[#ff7e29]" />
+              Install Jambo Xpress App
+            </a>
+          </motion.div>
+
           <motion.p 
             className="text-xl md:text-3xl text-white/80 mb-16 max-w-3xl mx-auto leading-relaxed font-medium"
             initial={{ opacity: 0 }}

@@ -306,6 +306,7 @@ export default function AdminDashboard() {
                   {activeTab === "moderation" && <ModerationTab />}
                   {activeTab === "disputes" && <DisputeResolutionTab />}
                   {activeTab === "subscriptions" && <SubscriptionsManagementTab />}
+                  {activeTab === "fleet" && <FleetManagementTab />}
                   {activeTab === "payments" && <PaymentsTab analytics={analytics} />}
                   {activeTab === "analytics" && <AnalyticsTab analytics={analytics} loading={analyticsLoading} />}
                   {activeTab === "settings" && <SettingsTab />}
@@ -2071,243 +2072,276 @@ interface SubscriptionPlan {
   active: boolean;
 }
 
-function SubscriptionsManagementTab() {
+function FleetManagementTab() {
+  const [showAddVehicle, setShowAddVehicle] = useState(false);
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const [showCreatePlan, setShowCreatePlan] = useState(false)
-  const [newPlan, setNewPlan] = useState({ name: '', price: 0, interval: 'monthly', features: '' })
 
-  const { data: plansData, isLoading: plansLoading } = useQuery<{ plans: SubscriptionPlan[]; stats: any }>({
-    queryKey: ['subscription-plans'],
+  const { data: fleetData, isLoading } = useQuery<{ vehicles: any[] }>({
+    queryKey: ['admin-vehicles'],
     queryFn: async () => {
-      const res = await fetch('/api/admin/subscription-plans');
-      if (!res.ok) throw new Error('Failed to fetch plans');
+      const res = await fetch('/api/admin/vehicles');
+      if (!res.ok) throw new Error('Failed to fetch vehicles');
       return res.json();
     }
   });
 
-  const { data: subsData, isLoading: subsLoading } = useQuery<SubscriptionsData>({
-    queryKey: ['admin-subscriptions'],
+  const addVehicleMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/admin/vehicles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error('Failed to add vehicle');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-vehicles'] });
+      setShowAddVehicle(false);
+      toast({ title: "Success", description: "Vehicle added to fleet" });
+    }
+  });
+
+  return (
+    <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Fleet Management</h2>
+          <p className="text-sm text-gray-500 font-medium">Manage company and host-owned vehicles</p>
+        </div>
+        <Dialog open={showAddVehicle} onOpenChange={setShowAddVehicle}>
+          <DialogTrigger asChild>
+            <Button className="bg-[#ff7e29] rounded-xl font-bold">
+              <Plus className="w-4 h-4 mr-2" /> Add Vehicle
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add New Vehicle</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              addVehicleMutation.mutate(Object.fromEntries(new FormData(e.currentTarget)));
+            }} className="space-y-4 pt-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Plate Number</Label>
+                  <Input name="plate" placeholder="KDD 123X" required />
+                </div>
+                <div className="space-y-2">
+                  <Label>Vehicle Type</Label>
+                  <Select name="type" defaultValue="sedan">
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="sedan">Luxury Sedan</SelectItem>
+                      <SelectItem value="suv">Executive SUV</SelectItem>
+                      <SelectItem value="van">Tour Van</SelectItem>
+                      <SelectItem value="bus">Coaster Bus</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Image URL</Label>
+                <Input name="imageUrl" placeholder="https://..." />
+              </div>
+              <Button type="submit" className="w-full bg-[#ff7e29]" disabled={addVehicleMutation.isPending}>
+                Save Vehicle
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {fleetData?.vehicles.map((v: any) => (
+          <Card key={v.id} className="overflow-hidden border-none shadow-sm rounded-2xl bg-gray-50">
+            <div className="aspect-video bg-gray-200">
+              {v.imageUrl ? <img src={v.imageUrl} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-400"><Car className="w-12 h-12" /></div>}
+            </div>
+            <CardContent className="p-4">
+              <div className="flex justify-between items-start mb-2">
+                <h3 className="font-black text-gray-900">{v.plate}</h3>
+                <Badge className="bg-white text-gray-600 border-gray-200 uppercase text-[10px]">{v.type}</Badge>
+              </div>
+              <p className="text-xs text-gray-500 font-medium">{v.driverName || 'No driver assigned'}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+function FleetManagementTab() {
+  const [showAddVehicle, setShowAddVehicle] = useState(false);
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+
+  const { data: fleetData, isLoading } = useQuery<{ vehicles: any[] }>({
+    queryKey: ['admin-vehicles'],
     queryFn: async () => {
-      const res = await fetch('/api/admin/subscriptions');
+      const res = await fetch('/api/admin/vehicles');
+      if (!res.ok) throw new Error('Failed to fetch vehicles');
+      return res.json();
+    }
+  });
+
+  const addVehicleMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/admin/vehicles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error('Failed to add vehicle');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-vehicles'] });
+      setShowAddVehicle(false);
+      toast({ title: "Success", description: "Vehicle added to fleet" });
+    }
+  });
+
+  return (
+    <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Fleet Management</h2>
+          <p className="text-sm text-gray-500 font-medium">Manage company and host-owned vehicles</p>
+        </div>
+        <Dialog open={showAddVehicle} onOpenChange={setShowAddVehicle}>
+          <DialogTrigger asChild>
+            <Button className="bg-[#ff7e29] rounded-xl font-bold">
+              <Plus className="w-4 h-4 mr-2" /> Add Vehicle
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add New Vehicle</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              addVehicleMutation.mutate(Object.fromEntries(new FormData(e.currentTarget)));
+            }} className="space-y-4 pt-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Plate Number</Label>
+                  <Input name="plate" placeholder="KDD 123X" required />
+                </div>
+                <div className="space-y-2">
+                  <Label>Vehicle Type</Label>
+                  <Select name="type" defaultValue="sedan">
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="sedan">Luxury Sedan</SelectItem>
+                      <SelectItem value="suv">Executive SUV</SelectItem>
+                      <SelectItem value="van">Tour Van</SelectItem>
+                      <SelectItem value="bus">Coaster Bus</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Image URL</Label>
+                <Input name="imageUrl" placeholder="https://..." />
+              </div>
+              <Button type="submit" className="w-full bg-[#ff7e29]" disabled={addVehicleMutation.isPending}>
+                Save Vehicle
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {fleetData?.vehicles.map((v: any) => (
+          <Card key={v.id} className="overflow-hidden border-none shadow-sm rounded-2xl bg-gray-50">
+            <div className="aspect-video bg-gray-200">
+              {v.imageUrl ? <img src={v.imageUrl} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-400"><Car className="w-12 h-12" /></div>}
+            </div>
+            <CardContent className="p-4">
+              <div className="flex justify-between items-start mb-2">
+                <h3 className="font-black text-gray-900">{v.plate}</h3>
+                <Badge className="bg-white text-gray-600 border-gray-200 uppercase text-[10px]">{v.type}</Badge>
+              </div>
+              <p className="text-xs text-gray-500 font-medium">{v.driverName || 'No driver assigned'}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+function SubscriptionsManagementTab() {
+  const { data: userSubs, isLoading } = useQuery<any[]>({
+    queryKey: ['admin-user-subscriptions'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/user-subscriptions');
       if (!res.ok) throw new Error('Failed to fetch subscriptions');
       return res.json();
     }
   });
 
-  const createPlanMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const res = await fetch('/api/admin/subscription-plans', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!res.ok) throw new Error('Failed to create plan');
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscription-plans'] });
-      toast({ title: "Plan Created", description: "New subscription plan is now active." });
-      setShowCreatePlan(false);
-      setNewPlan({ name: '', price: 0, interval: 'monthly', features: '' });
-    }
-  });
-
-  const cancelSubscriptionMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/admin/subscriptions/${id}/cancel`, { method: 'POST' });
-      if (!res.ok) throw new Error('Failed to cancel');
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-subscriptions'] });
-      toast({ title: "Subscription Cancelled", description: "User subscription has been cancelled." });
-    }
-  });
-
-  const isLoading = plansLoading || subsLoading;
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
-          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Plans</p>
-          <p className="text-3xl font-black text-gray-900">{plansData?.plans?.length || 0}</p>
-        </Card>
-        <Card className="p-5 border-none shadow-sm bg-blue-50 rounded-2xl">
-          <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Active Subs</p>
-          <p className="text-3xl font-black text-blue-700">{subsData?.stats?.active || 0}</p>
-        </Card>
-        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
-          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Monthly Revenue</p>
-          <p className="text-3xl font-black text-green-700">KES {((subsData?.stats?.active || 0) * 1000).toLocaleString()}</p>
-        </Card>
-        <Card className="p-5 border-none shadow-sm bg-red-50 rounded-2xl">
-          <p className="text-[10px] font-black text-red-600 uppercase tracking-widest">Expired</p>
-          <p className="text-3xl font-black text-red-700">{subsData?.stats?.expired || 0}</p>
-        </Card>
+    <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Subscription Management</h2>
+          <p className="text-sm text-gray-500 font-medium">Monitor active plans and renewal statuses</p>
+        </div>
       </div>
 
-      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-xl font-black flex items-center gap-2">
-              <CreditCard className="w-6 h-6 text-purple-600" /> Subscription Plans
-            </CardTitle>
-            <p className="text-xs text-gray-400">Manage pricing tiers and features</p>
+      <div className="space-y-4">
+        {isLoading ? (
+          <div className="flex justify-center py-10"><Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" /></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-100 bg-gray-50/50">
+                  <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">User</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Plan</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Expiry</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Auto-Renew</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {userSubs?.map((sub, i) => (
+                  <tr key={i} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-6 py-4 font-bold text-gray-900">{sub.userId.slice(0, 8)}</td>
+                    <td className="px-6 py-4 font-bold text-gray-700">{sub.planId}</td>
+                    <td className="px-6 py-4 font-bold text-gray-700">
+                      {sub.endDate ? new Date(sub.endDate).toLocaleDateString() : 'N/A'}
+                      {sub.endDate && new Date(sub.endDate) < new Date() && (
+                        <Badge className="ml-2 bg-red-100 text-red-600 border-none">EXPIRED</Badge>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      {sub.autoRenew ? (
+                        <Badge className="bg-green-50 text-green-600 border-none">ENABLED</Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-gray-400">DISABLED</Badge>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      <Badge className={`${sub.status === 'active' ? 'bg-green-50 text-green-600' : 'bg-orange-50 text-orange-600'} border-none font-bold`}>
+                        {sub.status}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <Dialog open={showCreatePlan} onOpenChange={setShowCreatePlan}>
-            <DialogTrigger asChild>
-              <Button size="sm" className="bg-[#ff7e29] rounded-xl font-bold">
-                <Plus className="w-4 h-4 mr-2" /> New Plan
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create Subscription Plan</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label>Plan Name</Label>
-                  <Input 
-                    value={newPlan.name}
-                    onChange={(e) => setNewPlan(p => ({ ...p, name: e.target.value }))}
-                    placeholder="e.g., Virtual Safari Pro"
-                    className="rounded-xl"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Price (KES)</Label>
-                    <Input 
-                      type="number"
-                      value={newPlan.price}
-                      onChange={(e) => setNewPlan(p => ({ ...p, price: parseInt(e.target.value) }))}
-                      className="rounded-xl"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Billing Interval</Label>
-                    <select 
-                      className="w-full h-10 px-3 rounded-xl border bg-white"
-                      value={newPlan.interval}
-                      onChange={(e) => setNewPlan(p => ({ ...p, interval: e.target.value }))}
-                    >
-                      <option value="monthly">Monthly</option>
-                      <option value="yearly">Yearly</option>
-                      <option value="one-time">One-Time</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label>Features (comma-separated)</Label>
-                  <Input 
-                    value={newPlan.features}
-                    onChange={(e) => setNewPlan(p => ({ ...p, features: e.target.value }))}
-                    placeholder="HD Streams, Unlimited Access, Priority Support"
-                    className="rounded-xl"
-                  />
-                </div>
-                <Button 
-                  onClick={() => createPlanMutation.mutate({
-                    ...newPlan,
-                    features: newPlan.features.split(',').map(f => f.trim())
-                  })}
-                  className="w-full bg-[#ff7e29] rounded-xl font-bold"
-                >
-                  Create Plan
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </CardHeader>
-        <CardContent>
-          {(!plansData?.plans || plansData.plans.length === 0) ? (
-            <div className="py-12 text-center text-gray-500">
-              <CreditCard className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-              <p className="font-bold">No Subscription Plans</p>
-              <p className="text-sm">Create your first plan to start accepting subscriptions</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {plansData.plans.map((plan) => (
-                <div key={plan.id} className="p-5 bg-gray-50 rounded-2xl border border-gray-100">
-                  <div className="flex justify-between items-start mb-3">
-                    <p className="font-bold">{plan.name}</p>
-                    <Badge className={plan.active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}>
-                      {plan.active ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </div>
-                  <p className="text-2xl font-black text-[#ff7e29] mb-2">
-                    KES {plan.price?.toLocaleString() || 0}
-                    <span className="text-sm text-gray-400">/{plan.interval}</span>
-                  </p>
-                  <div className="space-y-1">
-                    {(plan.features || []).slice(0, 3).map((f, i) => (
-                      <p key={i} className="text-xs text-gray-500 flex items-center gap-2">
-                        <Check className="w-3 h-3 text-green-500" /> {f}
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-        <CardHeader>
-          <CardTitle className="text-xl font-black flex items-center gap-2">
-            <Users className="w-6 h-6 text-blue-600" /> Active Subscribers
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {(!subsData?.subscriptions || subsData.subscriptions.length === 0) ? (
-            <p className="text-gray-500 text-center py-8">No active subscriptions yet</p>
-          ) : (
-            <div className="space-y-3">
-              {subsData.subscriptions.slice(0, 10).map((sub) => (
-                <div key={sub.id} className="p-4 rounded-2xl border border-gray-100 flex items-center justify-between">
-                  <div>
-                    <p className="font-bold">User {sub.userId?.slice(0, 8)}...</p>
-                    <p className="text-xs text-gray-500">{sub.plan} • Expires {sub.endDate || 'Never'}</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Badge className={
-                      sub.status === 'active' ? 'bg-green-100 text-green-700' :
-                      sub.status === 'expired' ? 'bg-red-100 text-red-700' :
-                      'bg-gray-100 text-gray-700'
-                    }>
-                      {sub.status}
-                    </Badge>
-                    {sub.status === 'active' && (
-                      <Button 
-                        size="sm" 
-                        variant="ghost" 
-                        className="text-red-500 hover:text-red-700"
-                        onClick={() => cancelSubscriptionMutation.mutate(sub.id)}
-                      >
-                        Cancel
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
+        )}
+      </div>
+    </Card>
+  )
 }
 
 function VirtualPassesTab() {

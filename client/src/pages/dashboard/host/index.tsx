@@ -128,7 +128,7 @@ export default function HostDashboard() {
   return (
     <div className="min-h-screen bg-[#fffaf5]">
       <Navbar />
-      <div className="pt-32 pb-16 px-6">
+      <div className="pt-32 pb-16 px-6 relative z-10">
         <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
           <aside className="w-full lg:w-64 space-y-2">
             {[
