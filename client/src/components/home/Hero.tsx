@@ -113,9 +113,7 @@ export function Hero() {
           {/* Navigation Tabs */}
           <motion.div 
             className="grid grid-cols-2 md:grid-cols-5 gap-4 max-w-5xl mx-auto"
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
+            initial={{ opacity: 1, y: 0 }}
           >
             {navTabs.map((tab, i) => (
               <Link key={i} href={tab.href}>
