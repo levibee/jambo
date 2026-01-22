@@ -27,6 +27,7 @@ import AdminDashboard from "@/pages/dashboard/admin/index";
 import DriverDashboard from "@/pages/dashboard/driver/index";
 import HostDashboard from "@/pages/dashboard/host/index";
 import ClientDashboard from "@/pages/dashboard/client/index";
+import PartnerDashboard from "@/pages/dashboard/partner/index";
 
 function Router() {
   return (
@@ -54,6 +55,7 @@ function Router() {
       <Route path="/driver-dashboard" component={DriverDashboard} />
       <Route path="/host-dashboard" component={HostDashboard} />
       <Route path="/client-dashboard" component={ClientDashboard} />
+      <Route path="/partner-dashboard" component={PartnerDashboard} />
       <Route component={NotFound} />
     </Switch>
   );

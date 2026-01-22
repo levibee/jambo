@@ -132,6 +132,106 @@ interface Analytics {
   recentSafaris: any[];
 }
 
+function PartnerManagementTab() {
+  const partners = [
+    { id: "P-001", name: "Magical Kenya Tours", vehicles: 3, totalLease: "45,000/day", totalTrips: 124, status: "Active" },
+    { id: "P-002", name: "Coastal Rides Ltd", vehicles: 5, totalLease: "60,000/day", totalTrips: 215, status: "Pending Payment" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Partner Module</h2>
+          <p className="text-sm text-gray-500">Manage vehicle partnerships and leasing</p>
+        </div>
+        <Button className="bg-[#ff7e29] rounded-xl font-bold">
+          <Plus className="w-4 h-4 mr-2" /> Add Partner
+        </Button>
+      </div>
+
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {partners.map((partner) => (
+          <Card key={partner.id} className="border-none shadow-sm rounded-2xl bg-white overflow-hidden">
+            <CardHeader className="bg-gray-50 border-b border-gray-100">
+              <div className="flex justify-between items-center">
+                <Badge variant="outline" className="text-[10px] font-black">{partner.id}</Badge>
+                <Badge className={`${partner.status === 'Active' ? 'bg-green-50 text-green-600' : 'bg-yellow-50 text-yellow-600'} border-none`}>
+                  {partner.status}
+                </Badge>
+              </div>
+              <CardTitle className="text-xl font-black mt-2">{partner.name}</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 rounded-xl bg-orange-50 border border-orange-100">
+                  <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest mb-1">Vehicles</p>
+                  <p className="text-lg font-black text-orange-900">{partner.vehicles}</p>
+                </div>
+                <div className="p-4 rounded-xl bg-blue-50 border border-blue-100">
+                  <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-1">Total Trips</p>
+                  <p className="text-lg font-black text-blue-900">{partner.totalTrips}</p>
+                </div>
+              </div>
+              <div className="mt-4 p-4 rounded-xl bg-green-50 border border-green-100">
+                <p className="text-[10px] font-black text-green-600 uppercase tracking-widest mb-1">Total Lease Rate</p>
+                <p className="text-lg font-black text-green-900">KES {partner.totalLease}</p>
+              </div>
+              <Button variant="ghost" className="w-full mt-4 rounded-xl font-bold text-[#ff7e29] hover:bg-orange-50">
+                Manage Details <ChevronRight className="w-4 h-4 ml-2" />
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RoleManagementTab() {
+  const roles = [
+    { id: 1, name: "Super Admin", users: 2, permissions: ["Full Access"] },
+    { id: 2, name: "Fleet Manager", users: 3, permissions: ["Vehicles", "Drivers"] },
+    { id: 3, name: "Finance Admin", users: 1, permissions: ["Payouts", "Reports"] },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Role Managed Accounts</h2>
+          <p className="text-sm text-gray-500">Create and manage administrative access</p>
+        </div>
+        <Button className="bg-[#ff7e29] rounded-xl font-bold">
+          <Plus className="w-4 h-4 mr-2" /> Create Account
+        </Button>
+      </div>
+
+      <div className="grid md:grid-cols-3 gap-6">
+        {roles.map((role) => (
+          <Card key={role.id} className="border-none shadow-sm rounded-2xl bg-white">
+            <CardHeader>
+              <div className="flex justify-between items-center mb-2">
+                <ShieldCheck className="w-8 h-8 text-[#ff7e29]" />
+                <Badge className="bg-orange-50 text-[#ff7e29] border-none">{role.users} Users</Badge>
+              </div>
+              <CardTitle className="text-xl font-black">{role.name}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2 mb-6">
+                {role.permissions.map((p, i) => (
+                  <Badge key={i} variant="secondary" className="bg-gray-100 text-gray-600 border-none text-[10px]">{p}</Badge>
+                ))}
+              </div>
+              <Button variant="outline" className="w-full rounded-xl font-bold">Manage Role</Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview")
   const { toast } = useToast()
@@ -309,6 +409,8 @@ export default function AdminDashboard() {
                   {activeTab === "fleet" && <FleetManagementTab />}
                   {activeTab === "payments" && <PaymentsTab analytics={analytics} />}
                   {activeTab === "analytics" && <AnalyticsTab analytics={analytics} loading={analyticsLoading} />}
+                  {activeTab === "partners" && <PartnerManagementTab />}
+                  {activeTab === "roles" && <RoleManagementTab />}
                   {activeTab === "settings" && <SettingsTab />}
                   {activeTab === "health" && <SystemHealthTab />}
                   {activeTab === "client-bookings" && <ClientBookingsTab />}

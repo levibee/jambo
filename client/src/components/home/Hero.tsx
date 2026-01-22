@@ -111,18 +111,15 @@ export function Hero() {
           </motion.p>
           
           {/* Navigation Tabs */}
-          <motion.div 
-            className="grid grid-cols-2 md:grid-cols-5 gap-4 max-w-5xl mx-auto"
-            initial={{ opacity: 1, y: 0 }}
-          >
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 max-w-5xl mx-auto relative z-[60] mt-12">
             {navTabs.map((tab, i) => (
               <Link key={i} href={tab.href}>
                 <Button 
                   variant="outline" 
-                  className="w-full h-auto py-6 rounded-2xl bg-white/5 backdrop-blur-xl border-white/10 hover:bg-[#ff7e29] hover:border-[#ff7e29] hover:text-white transition-all group flex flex-col items-center gap-3 text-white"
+                  className="w-full h-auto py-6 rounded-2xl bg-white border-white/10 hover:bg-[#ff7e29] hover:border-[#ff7e29] hover:text-white transition-all group flex flex-col items-center gap-3 text-gray-900"
                 >
                   {typeof tab.icon === 'string' ? (
-                    <img src={tab.icon} className="w-6 h-6 object-contain filter invert group-hover:invert-0" alt={tab.label} />
+                    <img src={tab.icon} className="w-6 h-6 object-contain filter group-hover:invert transition-all" alt={tab.label} />
                   ) : (
                     <tab.icon className="w-6 h-6 text-[#ff7e29] group-hover:text-white transition-colors" />
                   )}
@@ -130,8 +127,7 @@ export function Hero() {
                 </Button>
               </Link>
             ))}
-          </motion.div>
-
+          </div>
         </motion.div>
 
         {/* Scroll Indicator */}
