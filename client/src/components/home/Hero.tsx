@@ -1,15 +1,23 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import heroBg from "@assets/generated_images/dark_cinematic_luxury_safari_jeep_at_night_with_warm_lighting.png";
-import { ArrowDown, Globe, Shield, Star, Download } from "lucide-react";
+import { ArrowDown, MapPin, Star, Download, Car, Tent, Info, Video } from "lucide-react";
 import { useRef } from "react";
-import { BookingForm } from "@/components/home/BookingForm";
+import { Link } from "wouter";
 
 export function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
   const { scrollY } = useScroll();
   const y = useTransform(scrollY, [0, 1000], [0, 400]);
   const opacity = useTransform(scrollY, [0, 500], [1, 0]);
+
+  const navTabs = [
+    { label: "Transfers", icon: Car, href: "/transfers" },
+    { label: "Experiences", icon: Tent, href: "/adventures" },
+    { label: "Safaris", icon: "/safaris", href: "/safaris" },
+    { label: "Virtual Tours", icon: Video, href: "/adventures/virtual" },
+    { label: "About Us", icon: Info, href: "/about" }
+  ];
 
   return (
     <section ref={containerRef} className="relative min-h-[110vh] md:min-h-screen flex items-center justify-center overflow-visible bg-noise">
@@ -102,10 +110,29 @@ export function Hero() {
             <span className="text-[#ff7e29] font-black"> authentic local experiences</span>.
           </motion.p>
           
-          {/* Booking Form Integration */}
-          <div className="max-w-4xl mx-auto">
-            <BookingForm />
-          </div>
+          {/* Navigation Tabs */}
+          <motion.div 
+            className="grid grid-cols-2 md:grid-cols-5 gap-4 max-w-5xl mx-auto"
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.4 }}
+          >
+            {navTabs.map((tab, i) => (
+              <Link key={i} href={tab.href}>
+                <Button 
+                  variant="outline" 
+                  className="w-full h-auto py-6 rounded-2xl bg-white/5 backdrop-blur-xl border-white/10 hover:bg-[#ff7e29] hover:border-[#ff7e29] hover:text-white transition-all group flex flex-col items-center gap-3 text-white"
+                >
+                  {typeof tab.icon === 'string' ? (
+                    <img src={tab.icon} className="w-6 h-6 object-contain filter invert group-hover:invert-0" alt={tab.label} />
+                  ) : (
+                    <tab.icon className="w-6 h-6 text-[#ff7e29] group-hover:text-white transition-colors" />
+                  )}
+                  <span className="font-black uppercase tracking-widest text-[10px]">{tab.label}</span>
+                </Button>
+              </Link>
+            ))}
+          </motion.div>
 
         </motion.div>
 
