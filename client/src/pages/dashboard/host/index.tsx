@@ -395,6 +395,16 @@ export default function HostDashboard() {
                           <Label>Thumbnail Image URL</Label>
                           <Input name="thumbnailUrl" placeholder="https://..." />
                         </div>
+                        <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <Sparkles className="w-5 h-5 text-blue-600" />
+                            <div>
+                              <p className="text-sm font-bold text-blue-900">Promote this experience</p>
+                              <p className="text-xs text-blue-600">Appear at the top of search results</p>
+                            </div>
+                          </div>
+                          <Badge className="bg-blue-600 text-white cursor-pointer hover:bg-blue-700">Add $10</Badge>
+                        </div>
                         <Button type="submit" className="w-full bg-[#ff7e29] h-12 rounded-xl" disabled={addExperienceMutation.isPending}>
                           {addExperienceMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                           Submit for Verification

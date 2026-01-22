@@ -21,6 +21,19 @@ export default function AdventuresPage() {
 
   const physicalExperiences = [
     {
+      id: 0,
+      title: "PREMIUM: Private Helicopter Safari",
+      location: "Laikipia",
+      price: 450,
+      duration: "3 hrs",
+      image: "https://images.unsplash.com/photo-1540962351504-03099e0a754b?auto=format&fit=crop&q=80",
+      rating: 5.0,
+      category: "adventure",
+      reviews: 42,
+      badge: "Promoted",
+      isPromoted: true
+    },
+    {
       id: 1,
       title: "Nairobi National Park Morning Safari",
       location: "Nairobi",

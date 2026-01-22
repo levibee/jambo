@@ -92,6 +92,7 @@ export default function ExperiencesCMS() {
                     </thead>
                     <tbody className="divide-y divide-gray-50">
                       {[
+                        { title: "Maasai Village Cultural Tour", type: "Physical", host: "Host David", status: "Pending Verification" },
                         { title: "Nairobi Street Food Tour", type: "Physical", host: "Chef Maria", status: "Active" },
                         { title: "Maasai Mara Live Safari", type: "Virtual", host: "Guide Peter", status: "Live Now" },
                         { title: "Karen Blixen Museum", type: "Physical", host: "Elena V.", status: "Active" }
@@ -101,12 +102,23 @@ export default function ExperiencesCMS() {
                           <td className="px-8 py-6 font-bold text-gray-500">{exp.type}</td>
                           <td className="px-8 py-6 font-bold text-gray-900">{exp.host}</td>
                           <td className="px-8 py-6">
-                            <Badge className={`${exp.status === 'Live Now' ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'} border-none font-black text-[10px] tracking-widest uppercase`}>
+                            <Badge className={`${
+                              exp.status === 'Live Now' ? 'bg-red-50 text-red-600' : 
+                              exp.status === 'Pending Verification' ? 'bg-yellow-50 text-yellow-600' : 
+                              'bg-green-50 text-green-600'
+                            } border-none font-black text-[10px] tracking-widest uppercase`}>
                               {exp.status}
                             </Badge>
                           </td>
                           <td className="px-8 py-6 text-right">
-                            <Button variant="ghost" size="sm" className="rounded-xl font-black text-xs text-orange-600 uppercase tracking-widest">Manage</Button>
+                            {exp.status === 'Pending Verification' ? (
+                              <div className="flex gap-2 justify-end">
+                                <Button variant="ghost" size="sm" className="rounded-xl font-black text-xs text-green-600 uppercase tracking-widest">Approve</Button>
+                                <Button variant="ghost" size="sm" className="rounded-xl font-black text-xs text-red-600 uppercase tracking-widest">Reject</Button>
+                              </div>
+                            ) : (
+                              <Button variant="ghost" size="sm" className="rounded-xl font-black text-xs text-orange-600 uppercase tracking-widest">Manage</Button>
+                            )}
                           </td>
                         </tr>
                       ))}
