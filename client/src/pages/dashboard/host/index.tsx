@@ -213,7 +213,20 @@ export default function HostDashboard() {
                             <Textarea name="description" placeholder="Tell guests what to expect..." className="h-32" required />
                           </div>
                           <div className="space-y-2">
-                            <Label>Thumbnail Image URL</Label>
+                            <Label>Experience Images</Label>
+                            <div className="grid grid-cols-3 gap-2">
+                              <div className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center cursor-pointer hover:border-[#ff7e29] hover:bg-orange-50 transition-all group">
+                                <Upload className="w-5 h-5 text-gray-400 group-hover:text-[#ff7e29] mb-1" />
+                                <span className="text-[10px] font-bold text-gray-400 group-hover:text-[#ff7e29]">Upload</span>
+                              </div>
+                              {[1, 2].map((i) => (
+                                <div key={i} className="aspect-square rounded-xl bg-gray-100 animate-pulse border-2 border-transparent" />
+                              ))}
+                            </div>
+                            <p className="text-[10px] text-gray-400 font-medium">Add up to 5 high-quality photos of your experience.</p>
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Thumbnail Image URL (Optional)</Label>
                             <Input name="thumbnailUrl" placeholder="https://..." />
                           </div>
                           <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 flex items-center justify-between">
