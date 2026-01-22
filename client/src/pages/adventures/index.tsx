@@ -358,6 +358,12 @@ export default function AdventuresPage() {
                         {'reviews' in exp && (
                           <span className="text-gray-500 text-xs">({exp.reviews})</span>
                         )}
+                        {'isPromoted' in exp && exp.isPromoted && (
+                          <>
+                            <span className="w-1 h-1 bg-gray-300 rounded-full mx-1" />
+                            <Badge className="bg-blue-600/10 text-blue-600 border-none text-[10px] h-5 px-2 font-black">SPONSORED</Badge>
+                          </>
+                        )}
                       </div>
                       {'viewers' in exp && exp.viewers > 0 && (
                         <div className="flex items-center gap-2 bg-red-500 px-3 py-1.5 rounded-full">
