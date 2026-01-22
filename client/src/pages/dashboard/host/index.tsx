@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  Sparkles,
   DollarSign,
   Upload,
   Eye,
@@ -171,11 +172,69 @@ export default function HostDashboard() {
                     <p className="text-gray-500">Manage your virtual empire</p>
                   </div>
                   <div className="flex gap-3">
-                    <Button onClick={handleStartLive} className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl shadow-lg shadow-[#ff7e29]/20 font-bold">
+                    <Dialog open={showAddExperience} onOpenChange={setShowAddExperience}>
+                      <DialogTrigger asChild>
+                        <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl shadow-lg shadow-[#ff7e29]/20 font-bold">
+                          <Plus className="w-4 h-4 mr-2" /> Publish Experience
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-2xl">
+                        <DialogHeader>
+                          <DialogTitle>Publish New Experience</DialogTitle>
+                          <DialogDescription>Your experience will be submitted to the admin for verification before going live.</DialogDescription>
+                        </DialogHeader>
+                        <form onSubmit={(e) => {
+                          e.preventDefault();
+                          const formData = new FormData(e.currentTarget);
+                          addExperienceMutation.mutate(Object.fromEntries(formData));
+                        }} className="space-y-4 py-4">
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                              <Label>Title</Label>
+                              <Input name="title" placeholder="e.g. Maasai Mara Walking Safari" required />
+                            </div>
+                            <div className="space-y-2">
+                              <Label>Location</Label>
+                              <Input name="location" placeholder="e.g. Narok, Kenya" required />
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                              <Label>Price (KES)</Label>
+                              <Input name="priceUsd" type="number" placeholder="5000" required />
+                            </div>
+                            <div className="space-y-2">
+                              <Label>Duration</Label>
+                              <Input name="duration" placeholder="e.g. 4 hours" required />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Description</Label>
+                            <Textarea name="description" placeholder="Tell guests what to expect..." className="h-32" required />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Thumbnail Image URL</Label>
+                            <Input name="thumbnailUrl" placeholder="https://..." />
+                          </div>
+                          <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <Sparkles className="w-5 h-5 text-blue-600" />
+                              <div>
+                                <p className="text-sm font-bold text-blue-900">Promote this experience</p>
+                                <p className="text-xs text-blue-600">Appear at the top of search results</p>
+                              </div>
+                            </div>
+                            <Badge className="bg-blue-600 text-white cursor-pointer hover:bg-blue-700">Add $10</Badge>
+                          </div>
+                          <Button type="submit" className="w-full bg-[#ff7e29] h-12 rounded-xl" disabled={addExperienceMutation.isPending}>
+                            {addExperienceMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                            Submit for Verification
+                          </Button>
+                        </form>
+                      </DialogContent>
+                    </Dialog>
+                    <Button onClick={handleStartLive} variant="outline" className="border-[#ff7e29] text-[#ff7e29] rounded-xl font-bold">
                       <Radio className="w-4 h-4 mr-2" /> Start Live Stream
-                    </Button>
-                    <Button onClick={handleUploadContent} variant="outline" className="border-[#ff7e29] text-[#ff7e29] rounded-xl font-bold">
-                      <Upload className="w-4 h-4 mr-2" /> Upload Video
                     </Button>
                   </div>
                 </div>
