@@ -1,7 +1,7 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import heroBg from "@assets/generated_images/dark_cinematic_luxury_safari_jeep_at_night_with_warm_lighting.png";
-import { ArrowDown, MapPin, Star, Download, Car, Tent, Info, Video } from "lucide-react";
+import { ArrowDown, MapPin, Star, Download, Car, Tent, Info, Video, Globe } from "lucide-react";
 import { useRef } from "react";
 import { Link } from "wouter";
 
@@ -14,9 +14,9 @@ export function Hero() {
   const navTabs = [
     { label: "Transfers", icon: Car, href: "/transfers" },
     { label: "Experiences", icon: Tent, href: "/adventures" },
-    { label: "Safaris", icon: "/safaris", href: "/safaris" },
+    { label: "Safaris", icon: Map, href: "/safaris" },
     { label: "Virtual Tours", icon: Video, href: "/adventures/virtual" },
-    { label: "Partner Portal", icon: Globe, href: "/partner-dashboard" }
+    { label: "Partners", icon: Globe, href: "/partner-dashboard" }
   ];
 
   return (
@@ -112,21 +112,22 @@ export function Hero() {
           </motion.p>
           
           {/* Navigation Tabs */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 max-w-5xl mx-auto relative z-[60] mt-16 px-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 max-w-5xl mx-auto relative z-[60] mt-16 px-4">
             {navTabs.map((tab, i) => (
               <Link key={i} href={tab.href}>
                 <Button 
                   variant="outline" 
-                  className="w-full h-auto py-5 rounded-2xl bg-white/95 backdrop-blur-xl border-none shadow-2xl hover:bg-[#ff7e29] hover:text-white transition-all duration-300 group flex flex-col items-center justify-center gap-2 text-gray-900"
+                  className="w-full h-auto py-6 rounded-[2rem] bg-white border-none shadow-[0_20px_50px_rgba(0,0,0,0.1)] hover:shadow-[0_20px_50px_rgba(255,126,41,0.2)] hover:bg-[#ff7e29] hover:text-white transition-all duration-500 group flex flex-col items-center justify-center gap-4 text-gray-900 overflow-hidden relative"
                 >
-                  <div className="p-2 rounded-xl bg-gray-50 group-hover:bg-white/20 transition-colors">
+                  <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <div className="p-4 rounded-2xl bg-gray-50 group-hover:bg-white/20 transition-all duration-500 transform group-hover:scale-110 group-hover:rotate-3 shadow-inner">
                     {typeof tab.icon === 'string' ? (
-                      <img src={tab.icon} className="w-5 h-5 object-contain filter group-hover:invert transition-all" alt={tab.label} />
+                      <img src={tab.icon} className="w-7 h-7 object-contain filter group-hover:invert transition-all" alt={tab.label} />
                     ) : (
-                      <tab.icon className="w-5 h-5 text-[#ff7e29] group-hover:text-white transition-colors" />
+                      <tab.icon className="w-7 h-7 text-[#ff7e29] group-hover:text-white transition-colors" />
                     )}
                   </div>
-                  <span className="font-black uppercase tracking-[0.2em] text-[9px] antialiased">{tab.label}</span>
+                  <span className="font-black uppercase tracking-[0.25em] text-[10px] antialiased relative z-10">{tab.label}</span>
                 </Button>
               </Link>
             ))}
