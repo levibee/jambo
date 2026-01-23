@@ -1251,7 +1251,10 @@ function LiveMonitoringTab() {
 
       <Card className="border-none shadow-sm rounded-[2rem] bg-white">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-xl font-black">Live Stream Monitoring</CardTitle>
+          <div>
+            <CardTitle className="text-xl font-black">Live Virtual Experiences</CardTitle>
+            <p className="text-xs text-gray-400">Monitor active virtual safari streams and sessions</p>
+          </div>
           <Badge variant="destructive" className="animate-pulse">2 ACTIVE STREAMS</Badge>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -1261,20 +1264,118 @@ function LiveMonitoringTab() {
           ].map(s => (
             <div key={s.id} className="p-4 bg-gray-50 rounded-xl flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="w-16 h-10 bg-black rounded-lg flex items-center justify-center"><Play className="w-4 h-4 text-white" /></div>
+                <div className="w-16 h-10 bg-black rounded-lg flex items-center justify-center relative overflow-hidden group cursor-pointer">
+                   <div className="absolute inset-0 bg-gradient-to-tr from-red-600/20 to-transparent animate-pulse" />
+                   <Play className="w-4 h-4 text-white relative z-10" />
+                </div>
                 <div>
                   <p className="font-bold text-sm">{s.title}</p>
                   <p className="text-xs text-gray-500">{s.host} • {s.viewers} viewers • {s.duration}</p>
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => toast({ title: "Opening Stream", description: `Loading ${s.title}...` })}>Watch</Button>
-                <Button size="sm" variant="destructive" onClick={() => toast({ title: "Session Terminated", description: `${s.title} has been ended.`, variant: "destructive" })}>Kill</Button>
+                <Button size="sm" variant="outline" className="rounded-xl" onClick={() => toast({ title: "Opening Stream", description: `Loading ${s.title}...` })}>Watch</Button>
+                <Button size="sm" variant="destructive" className="rounded-xl" onClick={() => toast({ title: "Session Terminated", description: `${s.title} has been ended.`, variant: "destructive" })}>Kill</Button>
               </div>
             </div>
           ))}
         </CardContent>
       </Card>
+    </div>
+  )
+}
+
+function PartnerManagementTab() {
+  const { toast } = useToast()
+  const partners = [
+    { id: 1, name: "Premium Fleet Ltd", vehicles: 12, drivers: 15, monthlyRevenue: 450000, dues: 85000 },
+    { id: 2, name: "Safari Wheels Co", vehicles: 8, drivers: 10, monthlyRevenue: 320000, dues: 42000 },
+  ]
+
+  const vehicles = [
+    { id: 1, model: "Toyota Land Cruiser", plate: "KDD 123X", partner: "Premium Fleet Ltd", assignedDriver: "James K.", status: "Active" },
+    { id: 2, model: "Land Rover Defender", plate: "KDE 456Y", partner: "Premium Fleet Ltd", assignedDriver: "None", status: "Maintenance" },
+    { id: 3, model: "Nissan Patrol", plate: "KCA 789Z", partner: "Safari Wheels Co", assignedDriver: "Michael O.", status: "Active" },
+  ]
+
+  return (
+    <div className="space-y-8">
+      {/* Partner Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Active Partners</p>
+          <p className="text-3xl font-black text-gray-900">{partners.length}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Fleet</p>
+          <p className="text-3xl font-black text-gray-900">20</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-orange-50 rounded-2xl">
+          <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest">Pending Dues</p>
+          <p className="text-3xl font-black text-orange-700">KES 127,000</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Revenue Generated</p>
+          <p className="text-3xl font-black text-green-700">KES 770k</p>
+        </Card>
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-8">
+        {/* Vehicles & Assignments */}
+        <Card className="lg:col-span-2 border-none shadow-sm rounded-[2rem] bg-white">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="text-xl font-black">Fleet & Driver Assignment</CardTitle>
+            <Button size="sm" className="rounded-xl"><Plus className="w-4 h-4 mr-2" /> Add Vehicle</Button>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {vehicles.map(v => (
+                <div key={v.id} className="p-4 bg-gray-50 rounded-xl flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="bg-white p-3 rounded-lg shadow-sm border border-gray-100">
+                      <Car className="w-5 h-5 text-gray-600" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm">{v.model} <span className="text-gray-400 font-normal">({v.plate})</span></p>
+                      <p className="text-xs text-gray-500">{v.partner} • Driver: <span className={v.assignedDriver === 'None' ? 'text-red-500 font-bold' : 'text-[#ff7e29] font-bold'}>{v.assignedDriver}</span></p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" className="rounded-xl">Assign Driver</Button>
+                    <Button size="icon" variant="ghost" className="rounded-xl"><Info className="w-4 h-4" /></Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Partner Reports & Payouts */}
+        <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+          <CardHeader>
+            <CardTitle className="text-xl font-black">Partner Financials</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {partners.map(p => (
+              <div key={p.id} className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="font-bold text-sm">{p.name}</p>
+                  <Badge variant="outline" className="text-[10px]">KES {p.dues.toLocaleString()} Due</Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button size="sm" variant="outline" className="rounded-xl text-[10px] h-8" onClick={() => toast({ title: "Report Generated", description: `Financial summary for ${p.name} ready for download.` })}>
+                    <Download className="w-3 h-3 mr-1" /> Report
+                  </Button>
+                  <Button size="sm" className="rounded-xl text-[10px] h-8 bg-green-600 hover:bg-green-700">
+                    Settle Dues
+                  </Button>
+                </div>
+                <div className="border-b border-gray-100 pt-2" />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   )
 }

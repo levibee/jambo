@@ -15,7 +15,8 @@ export function Hero() {
     { label: "Transfers", icon: Car, href: "/transfers" },
     { label: "Experiences", icon: Tent, href: "/adventures" },
     { label: "Safaris", icon: "/safaris", href: "/safaris" },
-    { label: "Virtual Tours", icon: Video, href: "/adventures/virtual" }
+    { label: "Virtual Tours", icon: Video, href: "/adventures/virtual" },
+    { label: "Partner Portal", icon: Globe, href: "/partner-dashboard" }
   ];
 
   return (
@@ -111,19 +112,21 @@ export function Hero() {
           </motion.p>
           
           {/* Navigation Tabs */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 max-w-5xl mx-auto relative z-[60] mt-12">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 max-w-5xl mx-auto relative z-[60] mt-16 px-4">
             {navTabs.map((tab, i) => (
               <Link key={i} href={tab.href}>
                 <Button 
                   variant="outline" 
-                  className="w-full h-auto py-6 rounded-2xl bg-white border-white/10 hover:bg-[#ff7e29] hover:border-[#ff7e29] hover:text-white transition-all group flex flex-col items-center gap-3 text-gray-900"
+                  className="w-full h-auto py-5 rounded-2xl bg-white/95 backdrop-blur-xl border-none shadow-2xl hover:bg-[#ff7e29] hover:text-white transition-all duration-300 group flex flex-col items-center justify-center gap-2 text-gray-900"
                 >
-                  {typeof tab.icon === 'string' ? (
-                    <img src={tab.icon} className="w-6 h-6 object-contain filter group-hover:invert transition-all" alt={tab.label} />
-                  ) : (
-                    <tab.icon className="w-6 h-6 text-[#ff7e29] group-hover:text-white transition-colors" />
-                  )}
-                  <span className="font-black uppercase tracking-widest text-[10px]">{tab.label}</span>
+                  <div className="p-2 rounded-xl bg-gray-50 group-hover:bg-white/20 transition-colors">
+                    {typeof tab.icon === 'string' ? (
+                      <img src={tab.icon} className="w-5 h-5 object-contain filter group-hover:invert transition-all" alt={tab.label} />
+                    ) : (
+                      <tab.icon className="w-5 h-5 text-[#ff7e29] group-hover:text-white transition-colors" />
+                    )}
+                  </div>
+                  <span className="font-black uppercase tracking-[0.2em] text-[9px] antialiased">{tab.label}</span>
                 </Button>
               </Link>
             ))}
