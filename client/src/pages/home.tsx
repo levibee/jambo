@@ -11,7 +11,7 @@ import { FloatingCTA } from "@/components/ui/FloatingCTA";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Clock, MapPin, TrendingUp, ArrowRight, Smartphone, Wifi, Bell, Download, Zap, Shield } from "lucide-react";
+import { Clock, MapPin, TrendingUp, ArrowRight, Smartphone, Wifi, Bell, Download, Zap, Shield, Star } from "lucide-react";
 import { motion } from "framer-motion";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
 
@@ -97,6 +97,37 @@ export default function Home() {
         <WhyChoose />
         <EarnIncome />
         
+        {/* Review Section */}
+        <section className="py-32 px-6 bg-white overflow-hidden">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center mb-16">
+              <Badge className="bg-orange-50 text-[#ff7e29] border-orange-100 mb-4 font-black px-4 py-1.5 rounded-full">TESTIMONIALS</Badge>
+              <h2 className="text-5xl font-black text-gray-900">What Our <span className="text-[#ff7e29]">Travelers Say.</span></h2>
+            </div>
+            <div className="grid md:grid-cols-3 gap-8">
+              {[
+                { name: "Sarah Johnson", role: "Solo Traveler", comment: "The Maasai Mara safari was life-changing. Everything was perfectly organized from airport pickup to the bush camps.", image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop" },
+                { name: "David Mckenzie", role: "Adventure Blogger", comment: "Jambo Xpress makes Kenya travel seamless. Their virtual tours are also top-notch for planning my real trips.", image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop" },
+                { name: "Amina Okello", role: "Business Traveler", comment: "The airport transfers are incredibly reliable. Their fleet is modern and drivers are professional.", image: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=100&h=100&fit=crop" }
+              ].map((review, i) => (
+                <Card key={i} className="border-none shadow-sm rounded-3xl bg-gray-50 p-8 hover-elevate">
+                  <div className="flex items-center gap-4 mb-6">
+                    <img src={review.image} className="w-14 h-14 rounded-full object-cover border-2 border-[#ff7e29]" alt={review.name} />
+                    <div>
+                      <h4 className="font-black text-gray-900">{review.name}</h4>
+                      <p className="text-sm text-gray-500">{review.role}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-1 mb-4">
+                    {[1,2,3,4,5].map(s => <Star key={s} className="w-4 h-4 text-[#ff7e29] fill-[#ff7e29]" />)}
+                  </div>
+                  <p className="text-gray-600 leading-relaxed italic">"{review.comment}"</p>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Get the App Section */}
         {!isInstalled && (
           <section className="py-24 px-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 relative overflow-hidden">

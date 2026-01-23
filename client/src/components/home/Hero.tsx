@@ -15,8 +15,7 @@ export function Hero() {
     { label: "Transfers", icon: Car, href: "/transfers" },
     { label: "Experiences", icon: Tent, href: "/adventures" },
     { label: "Safaris", icon: "/safaris", href: "/safaris" },
-    { label: "Virtual Tours", icon: Video, href: "/adventures/virtual" },
-    { label: "About Us", icon: Info, href: "/about" }
+    { label: "Virtual Tours", icon: Video, href: "/adventures/virtual" }
   ];
 
   return (
@@ -48,9 +47,10 @@ export function Hero() {
             transition={{ duration: 0.8, delay: 0.2 }}
           >
             <div className="flex -space-x-2">
-              {[1,2,3].map(i => (
-                <div key={i} className="w-8 h-8 rounded-full bg-gray-800 border-2 border-[#ff7e29] flex items-center justify-center text-[10px] font-black">J</div>
-              ))}
+              <img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=100&h=100&fit=crop" className="w-8 h-8 rounded-full border-2 border-[#ff7e29] object-cover" alt="User" />
+              <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop" className="w-8 h-8 rounded-full border-2 border-[#ff7e29] object-cover" alt="User" />
+              <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop" className="w-8 h-8 rounded-full border-2 border-[#ff7e29] object-cover" alt="User" />
+              <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop" className="w-8 h-8 rounded-full border-2 border-[#ff7e29] object-cover" alt="User" />
             </div>
             <span className="text-sm font-black pr-1 tracking-wider uppercase">Trusted by 10k+ Travelers</span>
             <Star className="w-4 h-4 text-[#ff7e29] fill-[#ff7e29]" />
