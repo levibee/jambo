@@ -28,8 +28,17 @@ import {
   Plane,
   Mountain,
   ArrowRight,
-  LogOut
+  LogOut,
+  ThumbsUp
 } from "lucide-react";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 export default function ClientDashboard() {
   const [activeTab, setActiveTab] = useState("bookings");
@@ -69,10 +78,59 @@ export default function ClientDashboard() {
     { id: "ST-002", title: "Diani Beach Weekend Getaway", price: 45000, saved: "Dec 22, 2025" }
   ];
 
+  const [showRating, setShowRating] = useState(false);
+  const [rating, setRating] = useState(0);
+
   return (
     <div className="min-h-screen bg-gray-50/50">
       <Navbar />
       <main className="pt-28 pb-20 px-6 max-w-7xl mx-auto">
+        {/* Rating Prompt Dialog */}
+        <Dialog open={showRating} onOpenChange={setShowRating}>
+          <DialogContent className="sm:max-w-md rounded-[2rem] border-none p-8">
+            <DialogHeader className="items-center text-center">
+              <div className="w-20 h-20 bg-orange-50 rounded-full flex items-center justify-center mb-4">
+                <ThumbsUp className="w-10 h-10 text-[#ff7e29]" />
+              </div>
+              <DialogTitle className="text-2xl font-black">Rate Your Experience</DialogTitle>
+              <DialogDescription className="font-medium pt-2">
+                How was your recent transfer from JKIA? Your feedback helps us improve Jambo Xpress.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex justify-center gap-2 my-8">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  onClick={() => setRating(star)}
+                  className="transition-transform active:scale-95"
+                >
+                  <Star 
+                    className={`w-10 h-10 ${star <= rating ? "fill-yellow-400 text-yellow-400" : "text-gray-200"}`} 
+                  />
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-col gap-3">
+              <Button 
+                onClick={() => {
+                  toast({ title: "Feedback Received", description: "Thank you for rating your experience!" });
+                  setShowRating(false);
+                }}
+                className="w-full h-12 rounded-xl bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-black"
+              >
+                Submit Rating
+              </Button>
+              <Button 
+                variant="ghost" 
+                onClick={() => setShowRating(false)}
+                className="w-full h-12 rounded-xl text-gray-400 font-bold"
+              >
+                Maybe Later
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
           <div>
             <h1 className="text-3xl font-black tracking-tight text-gray-900">Welcome back, Traveler</h1>

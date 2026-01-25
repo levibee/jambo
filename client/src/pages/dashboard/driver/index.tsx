@@ -264,18 +264,18 @@ export default function DriverDashboard() {
                             <div className="flex gap-2 mt-4">
                               <Button 
                                 size="sm" 
-                                onClick={() => toast({ title: "Booking Accepted", description: `You accepted the booking from ${booking.client}` })}
-                                className="flex-1 bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl"
+                                onClick={() => toast({ title: "Trip Started", description: "GPS tracking is now active." })}
+                                className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl"
                               >
-                                Accept
+                                Start Trip
                               </Button>
                               <Button 
                                 size="sm" 
-                                variant="outline" 
-                                onClick={() => toast({ title: "Booking Details", description: `Viewing details for booking ${booking.id}` })}
+                                variant="destructive"
+                                onClick={() => toast({ title: "Trip Ended", description: "A rating prompt has been sent to the client." })}
                                 className="flex-1 font-bold rounded-xl"
                               >
-                                Details
+                                End Trip
                               </Button>
                             </div>
                           </div>
