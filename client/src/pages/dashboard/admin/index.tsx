@@ -1328,100 +1328,19 @@ function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: 
   )
 }
 
-function LiveMonitoringTab() {
-  const { toast } = useToast()
-  
-  return (
-    <div className="space-y-6">
-      <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h2 className="text-2xl font-black text-gray-900">Live Vehicle Tracking</h2>
-            <p className="text-sm text-gray-500 font-medium">Real-time GPS monitoring of active rides</p>
-          </div>
-          <Badge className="bg-green-100 text-green-700 border-none font-black px-4 py-1.5 rounded-full">
-            4 VEHICLES ACTIVE
-          </Badge>
-        </div>
-        
-        <div className="w-full h-[600px] bg-gray-100 rounded-[2rem] relative overflow-hidden border border-gray-200">
-          <div className="absolute inset-0 opacity-20">
-            <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path d="M0,20 Q20,10 40,20 T80,10 T100,20" fill="none" stroke="black" strokeWidth="0.5" />
-              <path d="M10,0 Q20,30 10,60 T20,100" fill="none" stroke="black" strokeWidth="0.5" />
-              <path d="M0,80 Q50,70 100,80" fill="none" stroke="black" strokeWidth="0.5" />
-            </svg>
-          </div>
-          
-          {[
-            { x: '45%', y: '30%', plate: 'KDD 123X', driver: 'James K.' },
-            { x: '60%', y: '55%', plate: 'KDE 456Y', driver: 'Sarah W.' },
-            { x: '25%', y: '70%', plate: 'KCA 789Z', driver: 'Michael O.' },
-            { x: '75%', y: '40%', plate: 'KBT 222W', driver: 'Grace L.' }
-          ].map((v, i) => (
-            <motion.div 
-              key={i}
-              className="absolute z-10"
-              style={{ left: v.x, top: v.y }}
-              animate={{ scale: [1, 1.1, 1] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            >
-              <div className="relative group cursor-pointer">
-                <div className="bg-[#ff7e29] p-3 rounded-full shadow-lg shadow-orange-500/50">
-                  <Car className="w-5 h-5 text-white" />
-                </div>
-                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-white px-3 py-2 rounded-xl shadow-xl border border-gray-100 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                  <p className="text-xs font-black text-gray-900">{v.plate}</p>
-                  <p className="text-[10px] text-gray-500">{v.driver}</p>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-          
-          <div className="absolute bottom-6 right-6 flex flex-col gap-2">
-            <Button size="icon" className="bg-white hover:bg-gray-50 text-gray-900 rounded-xl shadow-lg border border-gray-100"><Plus className="w-4 h-4" /></Button>
-            <Button size="icon" className="bg-white hover:bg-gray-50 text-gray-900 rounded-xl shadow-lg border border-gray-100"><ArrowRight className="w-4 h-4 rotate-90" /></Button>
-          </div>
-        </div>
-      </Card>
-
-      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-xl font-black">Live Virtual Experiences</CardTitle>
-            <p className="text-xs text-gray-400">Monitor active virtual safari streams and sessions</p>
-          </div>
-          <Badge variant="destructive" className="animate-pulse">2 ACTIVE STREAMS</Badge>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {[
-            { id: 1, host: "Guide David", title: "Maasai Mara Live Safari", viewers: 452, duration: "45:12", status: "High Quality" },
-            { id: 2, host: "Chef Maria", title: "Live Swahili Cooking", viewers: 124, duration: "12:05", status: "High Quality" },
-          ].map(s => (
-            <div key={s.id} className="p-4 bg-gray-50 rounded-xl flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-10 bg-black rounded-lg flex items-center justify-center relative overflow-hidden group cursor-pointer">
-                   <div className="absolute inset-0 bg-gradient-to-tr from-red-600/20 to-transparent animate-pulse" />
-                   <Play className="w-4 h-4 text-white relative z-10" />
-                </div>
-                <div>
-                  <p className="font-bold text-sm">{s.title}</p>
-                  <p className="text-xs text-gray-500">{s.host} • {s.viewers} viewers • {s.duration}</p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" className="rounded-xl" onClick={() => toast({ title: "Opening Stream", description: `Loading ${s.title}...` })}>Watch</Button>
-                <Button size="sm" variant="destructive" className="rounded-xl" onClick={() => toast({ title: "Session Terminated", description: `${s.title} has been ended.`, variant: "destructive" })}>Kill</Button>
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
-
 function PartnerManagementTab() {
+  const { toast } = useToast()
+  const partners = [
+    { id: 1, name: "Premium Fleet Ltd", vehicles: 12, drivers: 15, monthlyRevenue: 450000, dues: 85000 },
+    { id: 2, name: "Safari Wheels Co", vehicles: 8, drivers: 10, monthlyRevenue: 320000, dues: 42000 },
+  ]
+
+  const vehicles = [
+    { id: 1, model: "Toyota Land Cruiser", plate: "KDD 123X", partner: "Premium Fleet Ltd", assignedDriver: "James K.", status: "Active" },
+    { id: 2, model: "Land Rover Defender", plate: "KDE 456Y", partner: "Premium Fleet Ltd", assignedDriver: "None", status: "Maintenance" },
+    { id: 3, model: "Nissan Patrol", plate: "KCA 789Z", partner: "Safari Wheels Co", assignedDriver: "Michael O.", status: "Active" },
+  ]
+
   return (
     <div className="space-y-8">
       {/* Partner Overview */}
