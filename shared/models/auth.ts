@@ -23,9 +23,13 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   password: varchar("password"),
   authProvider: varchar("auth_provider").default("local"),
+  role: varchar("role").default("client"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+export const USER_ROLES = ["client", "driver", "host", "admin"] as const;
+export type UserRole = typeof USER_ROLES[number];
 
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;

@@ -1177,6 +1177,72 @@ export async function registerRoutes(
     }
   });
 
+  // User management endpoints
+  app.get("/api/admin/users", isAdmin, async (req: any, res) => {
+    try {
+      const allUsers = await db.select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        profileImageUrl: users.profileImageUrl,
+        authProvider: users.authProvider,
+        role: users.role,
+        createdAt: users.createdAt,
+      }).from(users).orderBy(desc(users.createdAt));
+      
+      const stats = {
+        total: allUsers.length,
+        admins: allUsers.filter(u => u.role === 'admin').length,
+        hosts: allUsers.filter(u => u.role === 'host').length,
+        drivers: allUsers.filter(u => u.role === 'driver').length,
+        clients: allUsers.filter(u => u.role === 'client' || !u.role).length,
+      };
+      
+      res.json({ users: allUsers, stats });
+    } catch (error: any) {
+      console.error("Users fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.patch("/api/admin/users/:id/role", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { role } = req.body;
+      
+      const validRoles = ['client', 'driver', 'host', 'admin'];
+      if (!validRoles.includes(role)) {
+        return res.status(400).json({ error: "Invalid role. Must be one of: client, driver, host, admin" });
+      }
+      
+      // Prevent self-demotion from admin
+      if (req.user.id === id && role !== 'admin') {
+        return res.status(400).json({ error: "Cannot remove your own admin privileges" });
+      }
+      
+      const [updatedUser] = await db.update(users)
+        .set({ role, updatedAt: new Date() })
+        .where(eq(users.id, id))
+        .returning({
+          id: users.id,
+          email: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          role: users.role,
+        });
+      
+      if (!updatedUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      res.json({ user: updatedUser, message: "Role updated successfully" });
+    } catch (error: any) {
+      console.error("Role update error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   app.get("/api/admin/subscriptions", isAuthenticated, async (req, res) => {
     try {
       const allSubs = await db.select().from(subscriptions)

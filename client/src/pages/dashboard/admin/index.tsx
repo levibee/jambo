@@ -324,46 +324,221 @@ function PartnerManagementTab() {
   )
 }
 
+interface AdminUser {
+  id: string;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  profileImageUrl: string | null;
+  authProvider: string | null;
+  role: string | null;
+  createdAt: string | null;
+}
+
+interface UserStats {
+  total: number;
+  admins: number;
+  hosts: number;
+  drivers: number;
+  clients: number;
+}
+
 function RoleManagementTab() {
-  const roles = [
-    { id: 1, name: "Super Admin", users: 2, permissions: ["Full Access"] },
-    { id: 2, name: "Fleet Manager", users: 3, permissions: ["Vehicles", "Drivers"] },
-    { id: 3, name: "Finance Admin", users: 1, permissions: ["Payouts", "Reports"] },
-  ];
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+
+  const { data, isLoading } = useQuery<{ users: AdminUser[]; stats: UserStats }>({
+    queryKey: ['admin-users'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/users');
+      if (!res.ok) throw new Error('Failed to fetch users');
+      return res.json();
+    }
+  });
+
+  const updateRoleMutation = useMutation({
+    mutationFn: async ({ userId, role }: { userId: string; role: string }) => {
+      const res = await fetch(`/api/admin/users/${userId}/role`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role })
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to update role');
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast({ title: "Role Updated", description: "User role has been updated successfully." });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Update Failed", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const filteredUsers = data?.users?.filter(user => {
+    const matchesSearch = 
+      (user.email?.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (user.firstName?.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (user.lastName?.toLowerCase().includes(searchTerm.toLowerCase()));
+    const matchesRole = roleFilter === "all" || (user.role || 'client') === roleFilter;
+    return matchesSearch && matchesRole;
+  }) || [];
+
+  const getRoleBadgeColor = (role: string | null) => {
+    switch (role) {
+      case 'admin': return 'bg-red-100 text-red-700';
+      case 'host': return 'bg-purple-100 text-purple-700';
+      case 'driver': return 'bg-blue-100 text-blue-700';
+      default: return 'bg-gray-100 text-gray-700';
+    }
+  };
+
+  const getRoleIcon = (role: string | null) => {
+    switch (role) {
+      case 'admin': return <ShieldCheck className="w-4 h-4" />;
+      case 'host': return <Building className="w-4 h-4" />;
+      case 'driver': return <Car className="w-4 h-4" />;
+      default: return <Users className="w-4 h-4" />;
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-2xl font-black text-gray-900">Role Managed Accounts</h2>
-          <p className="text-sm text-gray-500">Create and manage administrative access</p>
+          <p className="text-sm text-gray-500">Assign and manage user roles across the platform</p>
         </div>
-        <Button className="bg-[#ff7e29] rounded-xl font-bold">
-          <Plus className="w-4 h-4 mr-2" /> Create Account
-        </Button>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6">
-        {roles.map((role) => (
-          <Card key={role.id} className="border-none shadow-sm rounded-2xl bg-white">
-            <CardHeader>
-              <div className="flex justify-between items-center mb-2">
-                <ShieldCheck className="w-8 h-8 text-[#ff7e29]" />
-                <Badge className="bg-orange-50 text-[#ff7e29] border-none">{role.users} Users</Badge>
-              </div>
-              <CardTitle className="text-xl font-black">{role.name}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap gap-2 mb-6">
-                {role.permissions.map((p, i) => (
-                  <Badge key={i} variant="secondary" className="bg-gray-100 text-gray-600 border-none text-[10px]">{p}</Badge>
-                ))}
-              </div>
-              <Button variant="outline" className="w-full rounded-xl font-bold">Manage Role</Button>
-            </CardContent>
-          </Card>
-        ))}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <Card className="p-4 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Users</p>
+          <p className="text-2xl font-black text-gray-900">{data?.stats.total || 0}</p>
+        </Card>
+        <Card className="p-4 border-none shadow-sm bg-red-50 rounded-2xl">
+          <p className="text-[10px] font-black text-red-600 uppercase tracking-widest">Admins</p>
+          <p className="text-2xl font-black text-red-700">{data?.stats.admins || 0}</p>
+        </Card>
+        <Card className="p-4 border-none shadow-sm bg-purple-50 rounded-2xl">
+          <p className="text-[10px] font-black text-purple-600 uppercase tracking-widest">Hosts</p>
+          <p className="text-2xl font-black text-purple-700">{data?.stats.hosts || 0}</p>
+        </Card>
+        <Card className="p-4 border-none shadow-sm bg-blue-50 rounded-2xl">
+          <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Drivers</p>
+          <p className="text-2xl font-black text-blue-700">{data?.stats.drivers || 0}</p>
+        </Card>
+        <Card className="p-4 border-none shadow-sm bg-gray-50 rounded-2xl">
+          <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest">Clients</p>
+          <p className="text-2xl font-black text-gray-700">{data?.stats.clients || 0}</p>
+        </Card>
       </div>
+
+      <Card className="border-none shadow-sm rounded-2xl bg-white">
+        <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap">
+          <CardTitle className="text-lg font-black">All Users</CardTitle>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Input 
+                placeholder="Search users..." 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 w-[200px] rounded-xl"
+                data-testid="input-search-users"
+              />
+            </div>
+            <Select value={roleFilter} onValueChange={setRoleFilter}>
+              <SelectTrigger className="w-[130px] rounded-xl" data-testid="select-role-filter">
+                <SelectValue placeholder="All roles" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Roles</SelectItem>
+                <SelectItem value="admin">Admins</SelectItem>
+                <SelectItem value="host">Hosts</SelectItem>
+                <SelectItem value="driver">Drivers</SelectItem>
+                <SelectItem value="client">Clients</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {filteredUsers.length === 0 ? (
+              <div className="py-12 text-center text-gray-500">
+                <Users className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No users found</p>
+                <p className="text-sm">Try adjusting your search or filters</p>
+              </div>
+            ) : (
+              filteredUsers.map((user) => (
+                <div 
+                  key={user.id} 
+                  className="p-4 rounded-2xl border border-gray-100 hover:border-gray-200 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  data-testid={`user-row-${user.id}`}
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#ff7e29] to-[#ff9a5a] flex items-center justify-center text-white font-bold">
+                      {user.firstName?.[0] || user.email?.[0]?.toUpperCase() || '?'}
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-900">
+                        {user.firstName && user.lastName 
+                          ? `${user.firstName} ${user.lastName}` 
+                          : user.email || 'Unknown User'}
+                      </p>
+                      <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                        <span>{user.email || 'No email'}</span>
+                        <span>•</span>
+                        <span className="capitalize">{user.authProvider || 'local'}</span>
+                        <span>•</span>
+                        <span>{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <Badge className={`${getRoleBadgeColor(user.role)} border-none font-bold`}>
+                      {getRoleIcon(user.role)}
+                      <span className="ml-1 capitalize">{user.role || 'client'}</span>
+                    </Badge>
+                    <Select 
+                      value={user.role || 'client'}
+                      onValueChange={(role) => updateRoleMutation.mutate({ userId: user.id, role })}
+                      disabled={updateRoleMutation.isPending}
+                    >
+                      <SelectTrigger 
+                        className="w-[130px] h-9 rounded-xl text-xs" 
+                        data-testid={`select-role-${user.id}`}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="client">Client</SelectItem>
+                        <SelectItem value="driver">Driver</SelectItem>
+                        <SelectItem value="host">Host</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
