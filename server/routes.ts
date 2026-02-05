@@ -24,6 +24,9 @@ import {
   experiences,
   users,
   virtualExperienceViewers,
+  virtualAccessPurchases,
+  hostPromotions,
+  upgradeSuggestions,
   insertTransferBookingSchema,
   insertSafariBookingSchema,
   insertExperienceBookingSchema,
@@ -383,6 +386,304 @@ export async function registerRoutes(
         db.select().from(experienceBookings).where(eq(experienceBookings.userId, userId)),
       ]);
       res.json({ transfers, safaris, experiences });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // User Dashboard Summary Endpoint
+  app.get("/api/dashboard/summary", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const now = new Date();
+      
+      // Get all bookings
+      const [transfers, safaris, experiences, virtualAccess, userSubs] = await Promise.all([
+        db.select().from(transferBookings).where(eq(transferBookings.userId, userId)),
+        db.select().from(safariBookings).where(eq(safariBookings.userId, userId)),
+        db.select().from(experienceBookings).where(eq(experienceBookings.userId, userId)),
+        db.select().from(virtualAccessPurchases).where(eq(virtualAccessPurchases.userId, userId)),
+        db.select().from(userSubscriptions).where(eq(userSubscriptions.userId, userId)),
+      ]);
+
+      // Calculate upcoming bookings (status pending/confirmed, date in future)
+      const upcomingTransfers = transfers.filter(b => 
+        ['pending', 'confirmed'].includes(b.status) && new Date(b.date) >= now
+      );
+      const upcomingSafaris = safaris.filter(b => 
+        ['pending', 'confirmed'].includes(b.status) && new Date(b.startDate) >= now
+      );
+      const upcomingExperiences = experiences.filter(b => 
+        ['pending', 'confirmed'].includes(b.status) && new Date(b.date) >= now
+      );
+
+      // Count unpaid bookings
+      const unpaidCount = [
+        ...transfers.filter(b => b.paymentStatus === 'unpaid' || b.paymentStatus === 'failed'),
+        ...safaris.filter(b => b.paymentStatus === 'unpaid' || b.paymentStatus === 'failed'),
+        ...experiences.filter(b => b.paymentStatus === 'unpaid' || b.paymentStatus === 'failed'),
+      ].length;
+
+      // Active virtual access
+      const activeAccess = virtualAccess.filter(a => 
+        a.status === 'active' && a.accessEnd && new Date(a.accessEnd) > now
+      );
+
+      // Active subscriptions
+      const activeSubs = userSubs.filter(s => 
+        s.status === 'active' && s.endDate && new Date(s.endDate) > now
+      );
+
+      res.json({
+        upcomingBookings: upcomingTransfers.length + upcomingSafaris.length + upcomingExperiences.length,
+        activeAccessCount: activeAccess.length + activeSubs.length,
+        unpaidBookings: unpaidCount,
+        paymentStatus: unpaidCount > 0 ? 'action_required' : 'ok',
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // User Dashboard Bookings with Status-based CTAs
+  app.get("/api/dashboard/bookings", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const now = new Date();
+
+      const [transfers, safaris, experiences] = await Promise.all([
+        db.select().from(transferBookings)
+          .where(eq(transferBookings.userId, userId))
+          .orderBy(desc(transferBookings.createdAt)),
+        db.select().from(safariBookings)
+          .where(eq(safariBookings.userId, userId))
+          .orderBy(desc(safariBookings.createdAt)),
+        db.select().from(experienceBookings)
+          .where(eq(experienceBookings.userId, userId))
+          .orderBy(desc(experienceBookings.createdAt)),
+      ]);
+
+      // Add CTA logic to each booking
+      const processBooking = (booking: any, type: string, dateField: string) => {
+        const bookingDate = new Date(booking[dateField]);
+        const isUpcoming = bookingDate > now;
+        const isPaid = booking.paymentStatus === 'paid' || booking.paymentStatus === 'completed';
+        const isFailed = booking.paymentStatus === 'failed';
+        const isUnpaid = booking.paymentStatus === 'unpaid' || booking.paymentStatus === 'pending';
+
+        let cta = 'view';
+        let ctaLabel = 'View Booking';
+        
+        if (isFailed) {
+          cta = 'retry';
+          ctaLabel = 'Retry Payment';
+        } else if (isUnpaid && isUpcoming) {
+          cta = 'pay';
+          ctaLabel = 'Pay Now';
+        } else if (isPaid && isUpcoming) {
+          cta = 'whatsapp';
+          ctaLabel = 'WhatsApp Reminder';
+        } else if (isPaid) {
+          cta = 'view';
+          ctaLabel = 'View Booking';
+        }
+
+        return {
+          ...booking,
+          bookingType: type,
+          cta,
+          ctaLabel,
+          isUpcoming,
+        };
+      };
+
+      const allBookings = [
+        ...transfers.map(b => processBooking(b, 'transfer', 'date')),
+        ...safaris.map(b => processBooking(b, 'safari', 'startDate')),
+        ...experiences.map(b => processBooking(b, 'experience', 'date')),
+      ].sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime());
+
+      res.json({ bookings: allBookings });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Virtual Experience Access with Expiry Logic
+  app.get("/api/dashboard/virtual-access", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const now = new Date();
+
+      const [purchases, subs] = await Promise.all([
+        db.select().from(virtualAccessPurchases)
+          .where(eq(virtualAccessPurchases.userId, userId))
+          .orderBy(desc(virtualAccessPurchases.createdAt)),
+        db.select().from(userSubscriptions)
+          .where(eq(userSubscriptions.userId, userId))
+          .orderBy(desc(userSubscriptions.createdAt)),
+      ]);
+
+      const accessItems = purchases.map(p => {
+        const endDate = p.accessEnd ? new Date(p.accessEnd) : null;
+        const daysRemaining = endDate ? Math.ceil((endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)) : 0;
+        const isExpired = endDate && endDate < now;
+
+        let cta = 'watch';
+        let ctaLabel = 'Continue Watching';
+        
+        if (isExpired) {
+          cta = 'renew';
+          ctaLabel = 'Renew Now';
+        } else if (daysRemaining <= 7 && daysRemaining > 0) {
+          cta = 'renew_highlight';
+          ctaLabel = 'Renew Access';
+        }
+
+        return {
+          ...p,
+          daysRemaining,
+          isExpired,
+          cta,
+          ctaLabel,
+        };
+      });
+
+      const subscriptionItems = subs.map(s => {
+        const endDate = s.endDate ? new Date(s.endDate) : null;
+        const daysRemaining = endDate ? Math.ceil((endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)) : 0;
+        const isExpired = endDate && endDate < now;
+
+        let cta = 'watch';
+        let ctaLabel = 'Continue Watching';
+        
+        if (isExpired) {
+          cta = 'renew';
+          ctaLabel = 'Renew Now';
+        } else if (daysRemaining <= 7 && daysRemaining > 0) {
+          cta = 'renew_highlight';
+          ctaLabel = 'Renew Access';
+        }
+
+        return {
+          ...s,
+          accessType: 'subscription',
+          daysRemaining,
+          isExpired,
+          cta,
+          ctaLabel,
+        };
+      });
+
+      res.json({ 
+        purchases: accessItems,
+        subscriptions: subscriptionItems,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Payment Retry Endpoint
+  app.post("/api/payments/retry", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { bookingId, bookingType, paymentMethod } = req.body;
+
+      if (!bookingId || !bookingType) {
+        return res.status(400).json({ error: "Booking ID and type are required" });
+      }
+
+      let booking;
+      let table: any;
+      let idColumn: any;
+      let userColumn: any;
+
+      if (bookingType === 'transfer') {
+        table = transferBookings;
+        idColumn = transferBookings.id;
+        userColumn = transferBookings.userId;
+      } else if (bookingType === 'safari') {
+        table = safariBookings;
+        idColumn = safariBookings.id;
+        userColumn = safariBookings.userId;
+      } else if (bookingType === 'experience') {
+        table = experienceBookings;
+        idColumn = experienceBookings.id;
+        userColumn = experienceBookings.userId;
+      } else {
+        return res.status(400).json({ error: "Invalid booking type" });
+      }
+
+      // Get the booking
+      const [existingBooking] = await db.select().from(table)
+        .where(and(eq(idColumn, bookingId), eq(userColumn, userId)));
+
+      if (!existingBooking) {
+        return res.status(404).json({ error: "Booking not found" });
+      }
+
+      // Update payment status to pending for retry
+      const [updated] = await db.update(table)
+        .set({ 
+          paymentStatus: 'pending',
+          paymentMethod: paymentMethod || existingBooking.paymentMethod,
+        })
+        .where(eq(idColumn, bookingId))
+        .returning();
+
+      // Create a new payment transaction for the retry
+      await db.insert(paymentTransactions).values({
+        userId,
+        type: `${bookingType}_booking`,
+        referenceId: bookingId,
+        amount: existingBooking.estimatedPrice || existingBooking.totalPrice || 0,
+        currency: 'KES',
+        paymentMethod: paymentMethod || existingBooking.paymentMethod || 'pending',
+        status: 'pending',
+      });
+
+      res.json({ success: true, booking: updated, message: "Payment retry initiated" });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Update payment status (for webhook simulation/testing)
+  app.post("/api/payments/confirm", isAuthenticated, async (req: any, res) => {
+    try {
+      const { bookingId, bookingType, paymentReference } = req.body;
+
+      if (!bookingId || !bookingType) {
+        return res.status(400).json({ error: "Booking ID and type are required" });
+      }
+
+      let table: any;
+      let idColumn: any;
+
+      if (bookingType === 'transfer') {
+        table = transferBookings;
+        idColumn = transferBookings.id;
+      } else if (bookingType === 'safari') {
+        table = safariBookings;
+        idColumn = safariBookings.id;
+      } else if (bookingType === 'experience') {
+        table = experienceBookings;
+        idColumn = experienceBookings.id;
+      } else {
+        return res.status(400).json({ error: "Invalid booking type" });
+      }
+
+      const [updated] = await db.update(table)
+        .set({ 
+          paymentStatus: 'paid',
+          paymentReference: paymentReference,
+          status: 'confirmed',
+        })
+        .where(eq(idColumn, bookingId))
+        .returning();
+
+      res.json({ success: true, booking: updated });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }

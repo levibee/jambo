@@ -535,3 +535,81 @@ export const insertVehicleSchema = createInsertSchema(vehicles).omit({
 
 export type InsertVehicle = z.infer<typeof insertVehicleSchema>;
 export type Vehicle = typeof vehicles.$inferSelect;
+
+export const virtualAccessPurchases = pgTable("virtual_access_purchases", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  experienceId: varchar("experience_id"),
+  sessionId: varchar("session_id"),
+  accessType: varchar("access_type").notNull().default("one_time"),
+  subscriptionId: varchar("subscription_id"),
+  amount: integer("amount").notNull(),
+  currency: varchar("currency").notNull().default("KES"),
+  paymentMethod: varchar("payment_method"),
+  paymentStatus: varchar("payment_status").notNull().default("pending"),
+  paymentReference: varchar("payment_reference"),
+  accessStart: timestamp("access_start"),
+  accessEnd: timestamp("access_end"),
+  status: varchar("status").notNull().default("active"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertVirtualAccessPurchaseSchema = createInsertSchema(virtualAccessPurchases).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertVirtualAccessPurchase = z.infer<typeof insertVirtualAccessPurchaseSchema>;
+export type VirtualAccessPurchase = typeof virtualAccessPurchases.$inferSelect;
+
+export const hostPromotions = pgTable("host_promotions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  hostId: varchar("host_id").notNull(),
+  experienceId: varchar("experience_id"),
+  promotionType: varchar("promotion_type").notNull().default("one_time"),
+  planName: varchar("plan_name"),
+  amount: integer("amount").notNull(),
+  currency: varchar("currency").notNull().default("KES"),
+  paymentMethod: varchar("payment_method"),
+  paymentStatus: varchar("payment_status").notNull().default("pending"),
+  paymentReference: varchar("payment_reference"),
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  status: varchar("status").notNull().default("pending"),
+  viewsGained: integer("views_gained").default(0),
+  bookingsGained: integer("bookings_gained").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertHostPromotionSchema = createInsertSchema(hostPromotions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertHostPromotion = z.infer<typeof insertHostPromotionSchema>;
+export type HostPromotion = typeof hostPromotions.$inferSelect;
+
+export const upgradeSuggestions = pgTable("upgrade_suggestions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  suggestionType: varchar("suggestion_type").notNull(),
+  targetId: varchar("target_id"),
+  targetType: varchar("target_type"),
+  shown: boolean("shown").default(false),
+  dismissed: boolean("dismissed").default(false),
+  clicked: boolean("clicked").default(false),
+  converted: boolean("converted").default(false),
+  shownAt: timestamp("shown_at"),
+  dismissedAt: timestamp("dismissed_at"),
+  convertedAt: timestamp("converted_at"),
+  cooldownUntil: timestamp("cooldown_until"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertUpgradeSuggestionSchema = createInsertSchema(upgradeSuggestions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertUpgradeSuggestion = z.infer<typeof insertUpgradeSuggestionSchema>;
+export type UpgradeSuggestion = typeof upgradeSuggestions.$inferSelect;
