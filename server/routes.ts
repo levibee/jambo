@@ -3832,7 +3832,7 @@ export async function registerRoutes(
   });
 
   // Get all referrals for admin
-  app.get("/api/admin/referrals", isAuthenticated, async (req, res) => {
+  app.get("/api/admin/referrals", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const allReferrals = await db.select().from(referrals)
         .orderBy(desc(referrals.createdAt));
@@ -3856,7 +3856,7 @@ export async function registerRoutes(
   });
 
   // Update referral settings (admin)
-  app.put("/api/admin/referral-settings", isAuthenticated, async (req, res) => {
+  app.put("/api/admin/referral-settings", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const { referrerReward, referredReward, requireBooking, minimumBookingAmount, expiryDays, isActive } = req.body;
       
@@ -3986,7 +3986,7 @@ export async function registerRoutes(
   });
 
   // Admin: Get all loyalty data
-  app.get("/api/admin/loyalty", isAuthenticated, async (req, res) => {
+  app.get("/api/admin/loyalty", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const allPoints = await db.select().from(loyaltyPoints)
         .orderBy(desc(loyaltyPoints.lifetimePoints));
@@ -4017,7 +4017,7 @@ export async function registerRoutes(
   });
 
   // Admin: Update loyalty settings
-  app.put("/api/admin/loyalty-settings", isAuthenticated, async (req, res) => {
+  app.put("/api/admin/loyalty-settings", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const { pointsPerDollar, bronzeThreshold, silverThreshold, goldThreshold, platinumThreshold, signupBonus, birthdayBonus, isActive } = req.body;
       
@@ -4040,7 +4040,7 @@ export async function registerRoutes(
   });
 
   // Admin: Create/Update reward
-  app.post("/api/admin/loyalty/rewards", isAuthenticated, async (req, res) => {
+  app.post("/api/admin/loyalty/rewards", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const { id, name, description, pointsCost, rewardType, rewardValue, category, isActive, stockLimit } = req.body;
       
@@ -4061,7 +4061,7 @@ export async function registerRoutes(
   });
 
   // Admin: Give points to user
-  app.post("/api/admin/loyalty/award-points", isAuthenticated, async (req, res) => {
+  app.post("/api/admin/loyalty/award-points", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const { userId, points, description } = req.body;
       

@@ -48,6 +48,8 @@ Preferred communication style: Simple, everyday language.
 -   **Client Dashboard**: Real-time booking management with status-based CTAs (View/Retry Payment/Pay Now/WhatsApp Reminder), summary bar showing upcoming bookings count, active virtual access count, and unpaid bookings alert. Includes upgrade suggestions based on user behavior.
 -   **Host Dashboard**: Promotion management with ROI tracking (views gained, bookings gained, estimated revenue, ROI percentage). Summary stats for active promotions.
 -   **Upgrade Suggestions Engine**: Contextual upgrade prompts based on user booking history with 7-day cooldown after dismissal. Tracks shown/clicked/converted states for analytics.
+-   **Referral System**: Users receive unique referral codes and earn points for successful referrals. Admin configurable settings for referrer/referred rewards, expiry days, and status tracking. API endpoints: `/api/referrals/my-code`, `/api/admin/referrals`, `/api/admin/referral-settings`.
+-   **Loyalty Points Program**: Tier-based system (Bronze/Silver/Gold/Platinum) with points earned per dollar spent. Rewards catalog for point redemption, admin can award bonus points. Schema includes loyaltyPoints, loyaltyTransactions, loyaltyRewards, loyaltySettings tables.
 
 ### Project Structure
 -   `client/`: React frontend
@@ -75,3 +77,11 @@ Preferred communication style: Simple, everyday language.
 - Virtual experiences page now checks subscription status and gates content accordingly
 - Pricing page displays live products from Stripe with monthly/yearly billing toggle
 - Free users see 2-minute preview with paywall; subscribers get full access
+
+### Referral and Loyalty Systems (Latest)
+- Added referral system with unique user codes, referrer/referred rewards, and admin management
+- Built loyalty points program with Bronze/Silver/Gold/Platinum tiers based on lifetime points
+- Admin dashboard now includes Referral System and Loyalty Points tabs
+- Referral settings: configurable rewards, expiry days, and status tracking
+- Loyalty features: points per dollar, tier thresholds, rewards catalog, bonus point awarding
+- Mobile-responsive safaris page with collapsible filter drawer using Sheet component
