@@ -1,5 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 import { db } from "./db";
 import bcrypt from "bcryptjs";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
@@ -101,12 +104,57 @@ function getSuggestionLink(type: string): string {
   return links[type] || '/';
 }
 
+// Configure multer for file uploads
+const uploadsDir = path.join(process.cwd(), 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, uploadsDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type. Only JPEG, PNG, GIF, WebP and PDF are allowed.'));
+    }
+  }
+});
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   await setupAuth(app);
   registerAuthRoutes(app);
+
+  // Serve uploaded files
+  app.use('/uploads', (await import('express')).default.static(uploadsDir));
+
+  // File upload endpoint
+  app.post("/api/upload", isAuthenticated, upload.single('file'), async (req: any, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ success: false, error: 'No file uploaded' });
+      }
+      const fileUrl = `/uploads/${req.file.filename}`;
+      res.json({ success: true, url: fileUrl, filename: req.file.filename });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
 
   // Email/password registration
   app.post("/api/auth/register", async (req: any, res) => {
@@ -1810,6 +1858,7 @@ export async function registerRoutes(
         email: users.email,
         firstName: users.firstName,
         lastName: users.lastName,
+        phone: users.phone,
         profileImageUrl: users.profileImageUrl,
         authProvider: users.authProvider,
         role: users.role,
@@ -2280,6 +2329,86 @@ export async function registerRoutes(
         .returning();
       
       res.json({ success: true, request, message: 'Your request has been submitted for admin approval' });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  // Host document upload
+  app.post("/api/host/documents", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { documentType, documentUrl } = req.body;
+      
+      // Update host with document URL based on type
+      const updateData: any = {};
+      if (documentType === 'profile_photo') {
+        updateData.profilePhoto = documentUrl;
+        // Also update user profile image
+        await db.update(users).set({ profileImageUrl: documentUrl }).where(eq(users.id, userId));
+      } else if (documentType === 'national_id') {
+        updateData.nationalIdUrl = documentUrl;
+      } else if (documentType === 'host_certificate') {
+        updateData.certificateUrl = documentUrl;
+      }
+      
+      if (Object.keys(updateData).length > 0) {
+        await db.update(hosts).set(updateData).where(eq(hosts.userId, userId));
+      }
+      
+      res.json({ success: true, documentType, documentUrl });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  // Driver document upload
+  app.post("/api/driver/documents", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { documentType, documentUrl } = req.body;
+      
+      const updateData: any = {};
+      if (documentType === 'profile_photo') {
+        updateData.profilePhoto = documentUrl;
+        await db.update(users).set({ profileImageUrl: documentUrl }).where(eq(users.id, userId));
+      } else if (documentType === 'national_id') {
+        updateData.nationalIdUrl = documentUrl;
+      } else if (documentType === 'driver_license') {
+        updateData.licenseUrl = documentUrl;
+      } else if (documentType === 'psv_badge') {
+        updateData.psvBadgeUrl = documentUrl;
+      } else if (documentType === 'good_conduct') {
+        updateData.goodConductUrl = documentUrl;
+      } else if (documentType === 'insurance') {
+        updateData.insuranceUrl = documentUrl;
+      }
+      
+      if (Object.keys(updateData).length > 0) {
+        await db.update(drivers).set(updateData).where(eq(drivers.userId, userId));
+      }
+      
+      res.json({ success: true, documentType, documentUrl });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  // User profile update (for profile picture and phone)
+  app.patch("/api/user/profile", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { phone, profileImageUrl } = req.body;
+      
+      const updateData: any = {};
+      if (phone !== undefined) updateData.phone = phone;
+      if (profileImageUrl !== undefined) updateData.profileImageUrl = profileImageUrl;
+      
+      if (Object.keys(updateData).length > 0) {
+        await db.update(users).set(updateData).where(eq(users.id, userId));
+      }
+      
+      res.json({ success: true, message: 'Profile updated' });
     } catch (error: any) {
       res.status(400).json({ success: false, error: error.message });
     }

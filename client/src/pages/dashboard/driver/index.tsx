@@ -48,11 +48,43 @@ export default function DriverDashboard() {
   const [isOnline, setIsOnline] = useState(true)
   const [acceptingRides, setAcceptingRides] = useState(true)
   const { toast } = useToast();
+  const [uploadingDoc, setUploadingDoc] = useState<string | null>(null);
+  const [uploadedDocs, setUploadedDocs] = useState<{[key: string]: string}>({});
+
+  const handleDocumentUpload = async (docType: string, file: File) => {
+    setUploadingDoc(docType);
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      const data = await res.json();
+      setUploadedDocs(prev => ({ ...prev, [docType]: data.url }));
+      
+      await fetch('/api/driver/documents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ documentType: docType, documentUrl: data.url }),
+        credentials: 'include'
+      });
+      
+      toast({ title: "Document Uploaded", description: `${docType.replace(/_/g, ' ')} uploaded successfully.` });
+    } catch (error) {
+      toast({ title: "Upload Failed", description: "Could not upload document. Please try again.", variant: "destructive" });
+    } finally {
+      setUploadingDoc(null);
+    }
+  };
 
   const handleUploadDocument = () => {
     toast({
       title: "Upload Document",
-      description: "Opening file picker for document upload...",
+      description: "Click on a specific document to upload it.",
     });
   };
 
@@ -86,12 +118,12 @@ export default function DriverDashboard() {
   ]
 
   const documents = [
-    { name: "National ID", status: "Valid", expiry: null, icon: CreditCard },
-    { name: "Driver License", status: "Valid", expiry: "Jun 2026", icon: Car },
-    { name: "PSV Badge", status: "Valid", expiry: "Aug 2026", icon: BadgeCheck },
-    { name: "Good Conduct", status: "Valid", expiry: "Dec 2026", icon: Shield },
-    { name: "Insurance", status: "Expiring Soon", expiry: "Feb 2026", icon: FileText },
-    { name: "Profile Photo", status: "Valid", expiry: null, icon: Camera }
+    { name: "Profile Photo", key: "profile_photo", status: "Valid", expiry: null, icon: Camera, accept: "image/*" },
+    { name: "National ID", key: "national_id", status: "Valid", expiry: null, icon: CreditCard, accept: "image/*,application/pdf" },
+    { name: "Driver License", key: "driver_license", status: "Valid", expiry: "Jun 2026", icon: Car, accept: "image/*,application/pdf" },
+    { name: "PSV Badge", key: "psv_badge", status: "Valid", expiry: "Aug 2026", icon: BadgeCheck, accept: "image/*,application/pdf" },
+    { name: "Good Conduct", key: "good_conduct", status: "Valid", expiry: "Dec 2026", icon: Shield, accept: "image/*,application/pdf" },
+    { name: "Insurance", key: "insurance", status: "Expiring Soon", expiry: "Feb 2026", icon: FileText, accept: "image/*,application/pdf" }
   ]
 
   const upcomingBookings = [
@@ -369,19 +401,24 @@ export default function DriverDashboard() {
                     <h1 className="text-3xl font-bold">My Documents</h1>
                     <p className="text-gray-500">Manage your verification documents</p>
                   </div>
-                  <Button onClick={handleUploadDocument} className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl">
-                    <Upload className="w-4 h-4 mr-2" /> Upload Document
-                  </Button>
                 </div>
 
                 <Card className="border-none shadow-sm rounded-2xl">
                   <CardContent className="p-6 space-y-4">
                     {documents.map((doc, i) => (
-                      <div key={i} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors">
+                      <div key={i} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors" data-testid={`doc-row-${doc.key}`}>
                         <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-sm">
-                            <doc.icon className="w-6 h-6 text-gray-500" />
-                          </div>
+                          {uploadedDocs[doc.key] && doc.key === 'profile_photo' ? (
+                            <img src={uploadedDocs[doc.key]} alt={doc.name} className="w-12 h-12 rounded-xl object-cover" />
+                          ) : uploadedDocs[doc.key] ? (
+                            <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center shadow-sm">
+                              <CheckCircle className="w-6 h-6 text-green-600" />
+                            </div>
+                          ) : (
+                            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-sm">
+                              <doc.icon className="w-6 h-6 text-gray-500" />
+                            </div>
+                          )}
                           <div>
                             <p className="font-bold text-gray-900">{doc.name}</p>
                             {doc.expiry && (
@@ -390,12 +427,30 @@ export default function DriverDashboard() {
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
-                          <Badge className={`${doc.status === 'Valid' ? 'bg-green-50 text-green-600' : 'bg-yellow-50 text-yellow-600'} border-none font-bold`}>
-                            {doc.status}
+                          <Badge className={`${uploadedDocs[doc.key] ? 'bg-green-50 text-green-600' : doc.status === 'Valid' ? 'bg-green-50 text-green-600' : 'bg-yellow-50 text-yellow-600'} border-none font-bold`}>
+                            {uploadedDocs[doc.key] ? 'Uploaded' : doc.status}
                           </Badge>
-                          <Button onClick={handleUploadDocument} variant="ghost" size="sm" className="text-[#ff7e29] font-bold rounded-xl">
-                            Update
-                          </Button>
+                          <label className="cursor-pointer">
+                            <input 
+                              type="file" 
+                              accept={doc.accept}
+                              className="hidden" 
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleDocumentUpload(doc.key, file);
+                              }}
+                              data-testid={`input-upload-${doc.key}`}
+                            />
+                            {uploadingDoc === doc.key ? (
+                              <span className="inline-flex items-center gap-1 px-3 py-1.5 text-sm text-[#ff7e29] font-bold">
+                                <Clock className="w-4 h-4 animate-spin" /> Uploading...
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-3 py-1.5 text-sm text-[#ff7e29] font-bold rounded-xl hover:bg-[#ff7e29]/10">
+                                <Upload className="w-4 h-4" /> {uploadedDocs[doc.key] ? 'Replace' : 'Upload'}
+                              </span>
+                            )}
+                          </label>
                         </div>
                       </div>
                     ))}
@@ -408,9 +463,20 @@ export default function DriverDashboard() {
                     <div>
                       <h3 className="font-bold text-lg text-yellow-800">Document Expiring Soon</h3>
                       <p className="text-sm text-yellow-700">Your Insurance document expires in February 2026. Please upload a renewed copy to avoid service interruption.</p>
-                      <Button onClick={handleUploadDocument} className="mt-4 bg-yellow-600 hover:bg-yellow-700 text-white font-bold rounded-xl">
-                        <Upload className="w-4 h-4 mr-2" /> Update Insurance
-                      </Button>
+                      <label className="cursor-pointer inline-block">
+                        <input 
+                          type="file" 
+                          accept="image/*,application/pdf"
+                          className="hidden" 
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleDocumentUpload('insurance', file);
+                          }}
+                        />
+                        <span className="inline-flex items-center gap-2 mt-4 px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold rounded-xl">
+                          <Upload className="w-4 h-4" /> Update Insurance
+                        </span>
+                      </label>
                     </div>
                   </CardContent>
                 </Card>

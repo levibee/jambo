@@ -78,7 +78,8 @@ import {
   Minimize2,
   MessageCircle,
   Send as SendIcon,
-  ShieldAlert
+  ShieldAlert,
+  Upload
 } from "lucide-react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from 'recharts';
 import {
@@ -2679,10 +2680,39 @@ function VehicleTypesTab() {
   const queryClient = useQueryClient();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [editingType, setEditingType] = useState<any>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageUrl, setImageUrl] = useState<string>('');
 
   const { data, isLoading } = useQuery<{ vehicleTypes: any[] }>({
     queryKey: ['admin-vehicle-types']
   });
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setUploadingImage(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      const data = await res.json();
+      setImageUrl(data.url);
+      setImagePreview(data.url);
+      toast({ title: "Image Uploaded", description: "Vehicle type image uploaded successfully." });
+    } catch (error) {
+      toast({ title: "Upload Failed", description: "Could not upload image. Please try again.", variant: "destructive" });
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const addMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -2760,8 +2790,10 @@ function VehicleTypesTab() {
                 basePrice: parseInt(formData.get('basePrice') as string || '0'),
                 capacity: parseInt(formData.get('capacity') as string || '4'),
                 luggageCapacity: parseInt(formData.get('luggageCapacity') as string || '2'),
-                imageUrl: formData.get('imageUrl'),
+                imageUrl: imageUrl,
               });
+              setImageUrl('');
+              setImagePreview(null);
             }} className="space-y-4 pt-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -2788,10 +2820,34 @@ function VehicleTypesTab() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Image URL</Label>
-                <Input name="imageUrl" placeholder="https://..." data-testid="input-vehicle-type-image" />
+                <Label>Vehicle Image</Label>
+                <div className="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center">
+                  {imagePreview ? (
+                    <div className="relative">
+                      <img src={imagePreview} alt="Preview" className="w-full h-32 object-cover rounded-lg mb-2" />
+                      <Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => { setImagePreview(null); setImageUrl(''); }}>
+                        Remove
+                      </Button>
+                    </div>
+                  ) : (
+                    <label className="cursor-pointer block">
+                      <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" data-testid="input-vehicle-type-image" />
+                      <div className="py-4">
+                        {uploadingImage ? (
+                          <Loader2 className="w-8 h-8 mx-auto animate-spin text-gray-400" />
+                        ) : (
+                          <>
+                            <Upload className="w-8 h-8 mx-auto text-gray-400 mb-2" />
+                            <p className="text-sm text-gray-500">Click to upload image</p>
+                            <p className="text-xs text-gray-400">JPG, PNG, WebP up to 10MB</p>
+                          </>
+                        )}
+                      </div>
+                    </label>
+                  )}
+                </div>
               </div>
-              <Button type="submit" className="w-full bg-[#ff7e29]" disabled={addMutation.isPending} data-testid="button-save-vehicle-type">
+              <Button type="submit" className="w-full bg-[#ff7e29]" disabled={addMutation.isPending || uploadingImage} data-testid="button-save-vehicle-type">
                 {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                 Save Vehicle Type
               </Button>
@@ -3799,55 +3855,112 @@ function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: 
 
 function UserManagementTab() {
   const { toast } = useToast()
+  const queryClient = useQueryClient()
   const [searchQuery, setSearchQuery] = useState("")
-  const users = [
-    { id: 1, name: "Alice Johnson", email: "alice@example.com", role: "Client", status: "Active", spend: "$1,240" },
-    { id: 2, name: "Driver Mike", email: "mike@jambo.com", role: "Driver", status: "Active", rating: "4.9" },
-    { id: 3, name: "Host Sarah", email: "sarah@guide.com", role: "Host", status: "Active", experiences: 8 },
-  ]
 
-  const handleManageProfile = (name: string) => {
-    toast({ title: "Profile Manager", description: `Opening profile for ${name}...` })
+  const { data, isLoading } = useQuery<{ users: any[], stats: any }>({
+    queryKey: ['admin-users']
+  });
+
+  const filteredUsers = data?.users?.filter(u => {
+    const name = `${u.firstName || ''} ${u.lastName || ''}`.toLowerCase();
+    const query = searchQuery.toLowerCase();
+    return name.includes(query) || (u.email || '').toLowerCase().includes(query) || (u.phone || '').includes(query);
+  }) || [];
+
+  const handleManageProfile = (user: any) => {
+    toast({ title: "Profile Manager", description: `Opening profile for ${user.firstName || 'User'}...` })
+  }
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" /></div>;
   }
 
   return (
     <Card className="border-none shadow-sm rounded-[2rem] bg-white">
       <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <CardTitle className="text-xl font-black">User Directory</CardTitle>
+        <div>
+          <CardTitle className="text-xl font-black">User Directory</CardTitle>
+          <p className="text-xs text-gray-400 mt-1">
+            {data?.stats?.total || 0} total users • {data?.stats?.admins || 0} admins • {data?.stats?.hosts || 0} hosts • {data?.stats?.drivers || 0} drivers
+          </p>
+        </div>
         <div className="flex gap-2">
           <Input 
-            placeholder="Search by name, email, or ID..." 
+            placeholder="Search by name, email, or phone..." 
             className="h-9 w-64 rounded-xl" 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            data-testid="input-user-search"
           />
           <Button size="sm" variant="outline" className="rounded-xl"><Filter className="w-4 h-4 mr-2" /> Filters</Button>
-          <Button size="sm" className="rounded-xl"><Search className="w-4 h-4" /></Button>
         </div>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-gray-500 border-b"><th className="pb-4 text-left font-black uppercase tracking-widest text-[10px]">User</th><th className="pb-4 text-left font-black uppercase tracking-widest text-[10px]">Role</th><th className="pb-4 text-left font-black uppercase tracking-widest text-[10px]">Metrics</th><th className="pb-4 text-left font-black uppercase tracking-widest text-[10px]">Status</th><th className="pb-4 text-right font-black uppercase tracking-widest text-[10px]">Actions</th></tr></thead>
+            <thead>
+              <tr className="text-gray-500 border-b">
+                <th className="pb-4 text-left font-black uppercase tracking-widest text-[10px]">User</th>
+                <th className="pb-4 text-left font-black uppercase tracking-widest text-[10px]">Phone</th>
+                <th className="pb-4 text-left font-black uppercase tracking-widest text-[10px]">Role</th>
+                <th className="pb-4 text-left font-black uppercase tracking-widest text-[10px]">Joined</th>
+                <th className="pb-4 text-right font-black uppercase tracking-widest text-[10px]">Actions</th>
+              </tr>
+            </thead>
             <tbody className="divide-y">
-              {users.map(u => (
-                <tr key={u.id} className="group hover:bg-gray-50/50">
+              {filteredUsers.map((u: any) => (
+                <tr key={u.id} className="group hover:bg-gray-50/50" data-testid={`row-user-${u.id}`}>
                   <td className="py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-xs text-gray-500">{u.name[0]}</div>
-                      <div><p className="font-bold">{u.name}</p><p className="text-xs text-gray-400">{u.email}</p></div>
+                      {u.profileImageUrl ? (
+                        <img src={u.profileImageUrl} alt="" className="w-8 h-8 rounded-full object-cover" />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-xs text-gray-500">
+                          {(u.firstName || u.email || 'U')[0].toUpperCase()}
+                        </div>
+                      )}
+                      <div>
+                        <p className="font-bold">{u.firstName || ''} {u.lastName || ''}</p>
+                        <p className="text-xs text-gray-400">{u.email}</p>
+                      </div>
                     </div>
                   </td>
-                  <td className="py-4"><Badge variant="outline">{u.role}</Badge></td>
-                  <td className="py-4 text-xs text-gray-600">
-                    {u.role === 'Client' && `Total Spend: ${u.spend}`}
-                    {u.role === 'Driver' && `Rating: ${u.rating} ⭐`}
-                    {u.role === 'Host' && `${u.experiences} Experiences`}
+                  <td className="py-4">
+                    <div className="flex items-center gap-1 text-gray-600">
+                      <Phone className="w-3 h-3" />
+                      <span className="text-xs">{u.phone || 'Not provided'}</span>
+                    </div>
                   </td>
-                  <td className="py-4"><Badge className="bg-green-100 text-green-700 border-green-200">Active</Badge></td>
-                  <td className="py-4 text-right"><Button variant="ghost" size="sm" onClick={() => handleManageProfile(u.name)}>Manage Profile</Button></td>
+                  <td className="py-4">
+                    <Badge variant="outline" className={
+                      u.role === 'admin' ? 'border-purple-200 text-purple-700' :
+                      u.role === 'host' ? 'border-blue-200 text-blue-700' :
+                      u.role === 'driver' ? 'border-orange-200 text-orange-700' :
+                      'border-gray-200 text-gray-600'
+                    }>
+                      {(u.role || 'client').charAt(0).toUpperCase() + (u.role || 'client').slice(1)}
+                    </Badge>
+                  </td>
+                  <td className="py-4 text-xs text-gray-500">
+                    {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : 'N/A'}
+                  </td>
+                  <td className="py-4 text-right">
+                    <Button variant="ghost" size="sm" onClick={() => handleManageProfile(u)} data-testid={`button-manage-${u.id}`}>
+                      Manage
+                    </Button>
+                  </td>
                 </tr>
               ))}
+              {filteredUsers.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-gray-500">
+                    <Users className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                    <p className="font-bold">No users found</p>
+                    <p className="text-sm">Try a different search term</p>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

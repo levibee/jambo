@@ -817,6 +817,40 @@ function HostProfileTab({ toast }: { toast: any }) {
     specialization: ''
   })
   const [contactRequest, setContactRequest] = useState({ field: '', value: '' })
+  const [uploadingDoc, setUploadingDoc] = useState<string | null>(null)
+  const [documents, setDocuments] = useState<{[key: string]: string}>({})
+
+  const handleDocumentUpload = async (docType: string, file: File) => {
+    setUploadingDoc(docType);
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      const data = await res.json();
+      setDocuments(prev => ({ ...prev, [docType]: data.url }));
+      
+      // Save document to backend
+      await fetch('/api/host/documents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ documentType: docType, documentUrl: data.url }),
+        credentials: 'include'
+      });
+      
+      queryClient.invalidateQueries({ queryKey: ['host-profile'] });
+      toast({ title: "Document Uploaded", description: `${docType} uploaded successfully.` });
+    } catch (error) {
+      toast({ title: "Upload Failed", description: "Could not upload document. Please try again.", variant: "destructive" });
+    } finally {
+      setUploadingDoc(null);
+    }
+  };
 
   const { data, isLoading } = useQuery<{ exists: boolean; host: HostProfile | null }>({
     queryKey: ['host-profile'],
@@ -1027,22 +1061,60 @@ function HostProfileTab({ toast }: { toast: any }) {
         <CardContent>
           <div className="grid md:grid-cols-3 gap-4">
             {[
-              { name: "Profile Photo", icon: User, required: true },
-              { name: "National ID / Passport", icon: CreditCard, required: true },
-              { name: "Host Certificate (Optional)", icon: Shield, required: false }
+              { name: "Profile Photo", key: "profile_photo", icon: User, required: true, accept: "image/*" },
+              { name: "National ID / Passport", key: "national_id", icon: CreditCard, required: true, accept: "image/*,application/pdf" },
+              { name: "Host Certificate", key: "host_certificate", icon: Shield, required: false, accept: "image/*,application/pdf" }
             ].map((doc, i) => (
-              <div key={i} className="p-4 border-2 border-dashed border-gray-200 rounded-xl text-center hover:border-[#ff7e29] transition-colors cursor-pointer">
-                <doc.icon className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-                <p className="font-bold text-sm text-gray-700">{doc.name}</p>
-                <p className="text-xs text-gray-400 mt-1">{doc.required ? 'Required' : 'Optional'}</p>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="mt-2 text-[#ff7e29]"
-                  onClick={() => toast({ title: "Upload Document", description: "Opening file picker..." })}
-                >
-                  <Upload className="w-4 h-4 mr-1" /> Upload
-                </Button>
+              <div key={i} className="p-4 border-2 border-dashed border-gray-200 rounded-xl text-center hover:border-[#ff7e29] transition-colors">
+                {documents[doc.key] ? (
+                  <div className="space-y-2">
+                    {doc.accept.includes('image') && doc.key === 'profile_photo' ? (
+                      <img src={documents[doc.key]} alt={doc.name} className="w-16 h-16 mx-auto rounded-full object-cover" />
+                    ) : (
+                      <div className="w-16 h-16 mx-auto bg-green-100 rounded-full flex items-center justify-center">
+                        <CheckCircle2 className="w-8 h-8 text-green-600" />
+                      </div>
+                    )}
+                    <p className="font-bold text-sm text-green-700">{doc.name}</p>
+                    <p className="text-xs text-green-600">Uploaded</p>
+                    <label className="cursor-pointer">
+                      <input 
+                        type="file" 
+                        accept={doc.accept}
+                        className="hidden" 
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleDocumentUpload(doc.key, file);
+                        }}
+                        data-testid={`input-upload-${doc.key}`}
+                      />
+                      <span className="text-xs text-[#ff7e29] font-bold">Replace</span>
+                    </label>
+                  </div>
+                ) : (
+                  <label className="cursor-pointer block">
+                    <input 
+                      type="file" 
+                      accept={doc.accept}
+                      className="hidden" 
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleDocumentUpload(doc.key, file);
+                      }}
+                      data-testid={`input-upload-${doc.key}`}
+                    />
+                    {uploadingDoc === doc.key ? (
+                      <Loader2 className="w-8 h-8 mx-auto mb-2 animate-spin text-[#ff7e29]" />
+                    ) : (
+                      <doc.icon className="w-8 h-8 mx-auto mb-2 text-gray-400" />
+                    )}
+                    <p className="font-bold text-sm text-gray-700">{doc.name}</p>
+                    <p className="text-xs text-gray-400 mt-1">{doc.required ? 'Required' : 'Optional'}</p>
+                    <span className="inline-flex items-center gap-1 mt-2 text-sm text-[#ff7e29] font-bold">
+                      <Upload className="w-4 h-4" /> Upload
+                    </span>
+                  </label>
+                )}
               </div>
             ))}
           </div>
