@@ -2263,17 +2263,18 @@ export async function registerRoutes(
         return res.status(400).json({ success: false, error: "This booking is not available for claiming" });
       }
       
-      // Assign the driver
+      // Assign the driver atomically - check both driverId AND status in one update
       const [updated] = await db.update(transferBookings)
         .set({ driverId, status: 'assigned' })
         .where(and(
           eq(transferBookings.id, id),
-          sql`${transferBookings.driverId} IS NULL`
+          sql`${transferBookings.driverId} IS NULL`,
+          eq(transferBookings.status, 'confirmed')
         ))
         .returning();
       
       if (!updated) {
-        return res.status(400).json({ success: false, error: "Could not claim booking - it may have been taken" });
+        return res.status(400).json({ success: false, error: "This booking is no longer available" });
       }
       
       // Notify admin
@@ -2312,16 +2313,18 @@ export async function registerRoutes(
         return res.status(400).json({ success: false, error: "This booking is not available" });
       }
       
+      // Assign atomically - check both driverId AND status
       const [updated] = await db.update(experienceBookings)
         .set({ driverId, status: 'assigned' })
         .where(and(
           eq(experienceBookings.id, id),
-          sql`${experienceBookings.driverId} IS NULL`
+          sql`${experienceBookings.driverId} IS NULL`,
+          eq(experienceBookings.status, 'confirmed')
         ))
         .returning();
       
       if (!updated) {
-        return res.status(400).json({ success: false, error: "Could not claim booking" });
+        return res.status(400).json({ success: false, error: "This booking is no longer available" });
       }
       
       await db.insert(adminNotifications).values({
