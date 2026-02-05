@@ -193,8 +193,38 @@ export const experiences = pgTable("experiences", {
   promotionExpiry: timestamp("promotion_expiry"),
   status: varchar("status").notNull().default("pending"),
   verified: boolean("verified").default(false),
+  isVirtual: boolean("is_virtual").default(false),
+  isLive: boolean("is_live").default(false),
+  streamUrl: varchar("stream_url"),
+  rankingPosition: integer("ranking_position").default(0),
+  placementFee: integer("placement_fee").default(0),
+  placementExpiresAt: timestamp("placement_expires_at"),
+  viewerCount: integer("viewer_count").default(0),
+  totalViews: integer("total_views").default(0),
+  scheduledAt: timestamp("scheduled_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+export const virtualExperienceViewers = pgTable("virtual_experience_viewers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  experienceId: varchar("experience_id").notNull(),
+  sessionId: varchar("session_id").notNull(),
+  userId: varchar("user_id"),
+  country: varchar("country"),
+  city: varchar("city"),
+  countryCode: varchar("country_code"),
+  joinedAt: timestamp("joined_at").defaultNow(),
+  leftAt: timestamp("left_at"),
+  watchDuration: integer("watch_duration").default(0),
+});
+
+export const insertVirtualExperienceViewerSchema = createInsertSchema(virtualExperienceViewers).omit({
+  id: true,
+  joinedAt: true,
+});
+
+export type InsertVirtualExperienceViewer = z.infer<typeof insertVirtualExperienceViewerSchema>;
+export type VirtualExperienceViewer = typeof virtualExperienceViewers.$inferSelect;
 
 export const insertExperienceSchema = createInsertSchema(experiences).omit({
   id: true,

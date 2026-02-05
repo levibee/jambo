@@ -23,6 +23,7 @@ import {
   safariCustomRequests,
   experiences,
   users,
+  virtualExperienceViewers,
   insertTransferBookingSchema,
   insertSafariBookingSchema,
   insertExperienceBookingSchema,
@@ -1260,6 +1261,303 @@ export async function registerRoutes(
         }
       });
     } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Virtual Experiences API endpoints
+  app.get("/api/admin/virtual-experiences", isAdmin, async (req: any, res) => {
+    try {
+      const allExperiences = await db.select().from(experiences)
+        .where(eq(experiences.isVirtual, true))
+        .orderBy(desc(experiences.rankingPosition), desc(experiences.createdAt));
+      
+      const liveExperiences = allExperiences.filter(e => e.isLive);
+      const scheduledExperiences = allExperiences.filter(e => e.scheduledAt && !e.isLive);
+      
+      // Get viewer stats for live experiences
+      const experienceIds = liveExperiences.map(e => e.id);
+      let viewersByExperience: Record<string, number> = {};
+      
+      if (experienceIds.length > 0) {
+        const viewers = await db.select({
+          experienceId: virtualExperienceViewers.experienceId,
+          count: sql<number>`count(*)`
+        })
+        .from(virtualExperienceViewers)
+        .where(sql`${virtualExperienceViewers.experienceId} IN (${sql.join(experienceIds.map(id => sql`${id}`), sql`,`)}) AND ${virtualExperienceViewers.leftAt} IS NULL`)
+        .groupBy(virtualExperienceViewers.experienceId);
+        
+        viewers.forEach(v => {
+          viewersByExperience[v.experienceId] = Number(v.count);
+        });
+      }
+      
+      res.json({
+        experiences: allExperiences,
+        liveExperiences: liveExperiences.map(e => ({
+          ...e,
+          currentViewers: viewersByExperience[e.id] || e.viewerCount || 0
+        })),
+        scheduledExperiences,
+        stats: {
+          total: allExperiences.length,
+          live: liveExperiences.length,
+          scheduled: scheduledExperiences.length,
+          totalViewers: liveExperiences.reduce((sum, e) => sum + (viewersByExperience[e.id] || e.viewerCount || 0), 0)
+        }
+      });
+    } catch (error: any) {
+      console.error("Virtual experiences error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/admin/virtual-experiences/:id/analytics", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      
+      const viewers = await db.select().from(virtualExperienceViewers)
+        .where(eq(virtualExperienceViewers.experienceId, id));
+      
+      // Group by country
+      const countryStats: Record<string, { count: number; name: string }> = {};
+      viewers.forEach(v => {
+        const country = v.country || 'Unknown';
+        if (!countryStats[country]) {
+          countryStats[country] = { count: 0, name: country };
+        }
+        countryStats[country].count++;
+      });
+      
+      const locationData = Object.values(countryStats).sort((a, b) => b.count - a.count);
+      const totalWatchTime = viewers.reduce((sum, v) => sum + (v.watchDuration || 0), 0);
+      const uniqueViewers = new Set(viewers.map(v => v.userId || v.sessionId)).size;
+      const currentViewers = viewers.filter(v => !v.leftAt).length;
+      
+      res.json({
+        locationData,
+        stats: {
+          totalViews: viewers.length,
+          uniqueViewers,
+          currentViewers,
+          totalWatchTime,
+          avgWatchTime: viewers.length > 0 ? Math.round(totalWatchTime / viewers.length) : 0,
+          countries: Object.keys(countryStats).length
+        }
+      });
+    } catch (error: any) {
+      console.error("Virtual experience analytics error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.patch("/api/admin/virtual-experiences/:id", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      const [updated] = await db.update(experiences)
+        .set(updates)
+        .where(eq(experiences.id, id))
+        .returning();
+      
+      res.json({ experience: updated });
+    } catch (error: any) {
+      console.error("Virtual experience update error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/virtual-experiences/:id/go-live", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { streamUrl } = req.body;
+      
+      const [updated] = await db.update(experiences)
+        .set({ isLive: true, streamUrl: streamUrl || null })
+        .where(eq(experiences.id, id))
+        .returning();
+      
+      res.json({ experience: updated, message: "Experience is now live" });
+    } catch (error: any) {
+      console.error("Go live error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/virtual-experiences/:id/end-stream", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      
+      const [updated] = await db.update(experiences)
+        .set({ isLive: false })
+        .where(eq(experiences.id, id))
+        .returning();
+      
+      // Mark all current viewers as left
+      await db.update(virtualExperienceViewers)
+        .set({ leftAt: new Date() })
+        .where(and(
+          eq(virtualExperienceViewers.experienceId, id),
+          sql`${virtualExperienceViewers.leftAt} IS NULL`
+        ));
+      
+      res.json({ experience: updated, message: "Stream ended" });
+    } catch (error: any) {
+      console.error("End stream error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/virtual-experiences/:id/update-ranking", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { rankingPosition, placementFee, placementExpiresAt } = req.body;
+      
+      const [updated] = await db.update(experiences)
+        .set({ 
+          rankingPosition, 
+          placementFee,
+          placementExpiresAt: placementExpiresAt ? new Date(placementExpiresAt) : null,
+          isPromoted: rankingPosition > 0
+        })
+        .where(eq(experiences.id, id))
+        .returning();
+      
+      res.json({ experience: updated, message: "Ranking updated" });
+    } catch (error: any) {
+      console.error("Update ranking error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Public virtual experience endpoints
+  app.get("/api/virtual-experiences", async (req, res) => {
+    try {
+      const allExperiences = await db.select().from(experiences)
+        .where(eq(experiences.isVirtual, true))
+        .orderBy(desc(experiences.rankingPosition), desc(experiences.createdAt));
+      
+      res.json({ experiences: allExperiences });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/virtual-experiences/live", async (req, res) => {
+    try {
+      const liveExperiences = await db.select().from(experiences)
+        .where(and(eq(experiences.isVirtual, true), eq(experiences.isLive, true)))
+        .orderBy(desc(experiences.rankingPosition));
+      
+      res.json({ experiences: liveExperiences });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/virtual-experiences/:id/join", async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { sessionId, country, city, countryCode } = req.body;
+      const userId = req.user?.id || null;
+      
+      const [viewer] = await db.insert(virtualExperienceViewers).values({
+        experienceId: id,
+        sessionId: sessionId || `anon-${Date.now()}`,
+        userId,
+        country,
+        city,
+        countryCode
+      }).returning();
+      
+      // Increment viewer count
+      await db.update(experiences)
+        .set({ 
+          viewerCount: sql`${experiences.viewerCount} + 1`,
+          totalViews: sql`${experiences.totalViews} + 1`
+        })
+        .where(eq(experiences.id, id));
+      
+      res.json({ viewer, message: "Joined stream" });
+    } catch (error: any) {
+      console.error("Join stream error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/virtual-experiences/:id/leave", async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { sessionId, watchDuration } = req.body;
+      
+      await db.update(virtualExperienceViewers)
+        .set({ leftAt: new Date(), watchDuration: watchDuration || 0 })
+        .where(and(
+          eq(virtualExperienceViewers.experienceId, id),
+          eq(virtualExperienceViewers.sessionId, sessionId)
+        ));
+      
+      // Decrement viewer count
+      await db.update(experiences)
+        .set({ viewerCount: sql`GREATEST(${experiences.viewerCount} - 1, 0)` })
+        .where(eq(experiences.id, id));
+      
+      res.json({ message: "Left stream" });
+    } catch (error: any) {
+      console.error("Leave stream error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get aggregate analytics for all virtual experiences
+  app.get("/api/admin/virtual-experiences/analytics", isAdmin, async (req: any, res) => {
+    try {
+      const allViewers = await db.select().from(virtualExperienceViewers);
+      
+      // Group by country for pie chart
+      const countryStats: Record<string, { count: number; name: string; code: string }> = {};
+      allViewers.forEach(v => {
+        const country = v.country || 'Unknown';
+        const code = v.countryCode || 'XX';
+        if (!countryStats[country]) {
+          countryStats[country] = { count: 0, name: country, code };
+        }
+        countryStats[country].count++;
+      });
+      
+      const locationData = Object.values(countryStats).sort((a, b) => b.count - a.count);
+      const totalWatchTime = allViewers.reduce((sum, v) => sum + (v.watchDuration || 0), 0);
+      const uniqueViewers = new Set(allViewers.map(v => v.userId || v.sessionId)).size;
+      const currentViewers = allViewers.filter(v => !v.leftAt).length;
+      
+      // Get all virtual experiences stats
+      const allExperiences = await db.select().from(experiences)
+        .where(eq(experiences.isVirtual, true));
+      
+      const liveCount = allExperiences.filter(e => e.isLive).length;
+      const totalViews = allExperiences.reduce((sum, e) => sum + (e.totalViews || 0), 0);
+      
+      res.json({
+        locationData,
+        stats: {
+          totalExperiences: allExperiences.length,
+          liveNow: liveCount,
+          totalViews,
+          uniqueViewers,
+          currentViewers,
+          totalWatchTime,
+          avgWatchTime: allViewers.length > 0 ? Math.round(totalWatchTime / allViewers.length) : 0,
+          countries: Object.keys(countryStats).length
+        },
+        topExperiences: allExperiences
+          .sort((a, b) => (b.totalViews || 0) - (a.totalViews || 0))
+          .slice(0, 5)
+          .map(e => ({ id: e.id, title: e.title, views: e.totalViews, isLive: e.isLive }))
+      });
+    } catch (error: any) {
+      console.error("Virtual analytics error:", error);
       res.status(500).json({ error: error.message });
     }
   });
