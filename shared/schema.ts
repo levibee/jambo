@@ -100,6 +100,7 @@ export const experienceBookings = pgTable("experience_bookings", {
   includesExperience: boolean("includes_experience").default(false),
   hostId: varchar("host_id"),
   driverId: varchar("driver_id"),
+  driverName: varchar("driver_name"),
   status: varchar("status").notNull().default("pending"),
   paymentMethod: varchar("payment_method"),
   paymentStatus: varchar("payment_status").default("pending"),

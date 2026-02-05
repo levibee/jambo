@@ -33,7 +33,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Core Features
 -   **Booking System**: Supports airport transfers, safaris, and various local experiences.
--   **Authentication**: Integrated with Replit Auth for secure user management across multiple providers (Google, GitHub, Apple, Email). Role-based access control for Admin, Host, Driver, and Client dashboards.
+-   **Authentication**: Supports email/password registration and Google sign-in. Role-based access control for Admin, Host, Driver, and Client dashboards. Passwords are securely hashed using bcrypt.
 -   **Payout System**: Tracks and manages earnings for hosts and drivers with commission calculations.
 -   **Verification System**: Admin-controlled workflow for approving host and driver applications, including document review and profile change requests.
 -   **CMS**: Administrative content management for safaris, experiences, transfers, and fleet.
