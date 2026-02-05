@@ -85,6 +85,17 @@ interface VirtualAccessItem {
   ctaLabel: string;
 }
 
+interface UpgradeSuggestion {
+  id: string;
+  type: string;
+  targetType: string;
+  shown: boolean;
+  title: string;
+  description: string;
+  ctaText: string;
+  ctaLink: string;
+}
+
 export default function ClientDashboard() {
   const [activeTab, setActiveTab] = useState("bookings");
   const [, setLocation] = useLocation();
@@ -103,6 +114,28 @@ export default function ClientDashboard() {
   // Fetch virtual access
   const { data: virtualAccessData, isLoading: virtualLoading } = useQuery<{ accessItems: VirtualAccessItem[] }>({
     queryKey: ['/api/dashboard/virtual-access'],
+  });
+
+  // Fetch upgrade suggestions
+  const { data: suggestionsData } = useQuery<{ suggestions: UpgradeSuggestion[] }>({
+    queryKey: ['/api/upgrade-suggestions'],
+  });
+
+  // Dismiss suggestion mutation
+  const dismissSuggestionMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest('POST', `/api/upgrade-suggestions/${id}/dismiss`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/upgrade-suggestions'] });
+    },
+  });
+
+  // Click suggestion mutation
+  const clickSuggestionMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest('POST', `/api/upgrade-suggestions/${id}/click`, {});
+    },
   });
 
   // Payment retry mutation
@@ -289,6 +322,48 @@ export default function ClientDashboard() {
             )}
           </div>
         </div>
+
+        {/* Upgrade Suggestions */}
+        {suggestionsData?.suggestions && suggestionsData.suggestions.length > 0 && (
+          <div className="mb-8 space-y-4">
+            {suggestionsData.suggestions.slice(0, 2).map((suggestion) => (
+              <Card key={suggestion.id} className="border-none shadow-sm rounded-2xl bg-gradient-to-r from-orange-50 to-yellow-50 overflow-hidden">
+                <CardContent className="p-6 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center">
+                      {suggestion.targetType === 'safari' && <Mountain className="w-6 h-6 text-orange-600" />}
+                      {suggestion.targetType === 'virtual' && <Video className="w-6 h-6 text-purple-600" />}
+                      {suggestion.targetType === 'subscription' && <Star className="w-6 h-6 text-yellow-600" />}
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-gray-900">{suggestion.title}</h3>
+                      <p className="text-sm text-gray-600">{suggestion.description}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button 
+                      onClick={() => {
+                        clickSuggestionMutation.mutate(suggestion.id);
+                        setLocation(suggestion.ctaLink);
+                      }}
+                      className="bg-orange-500 hover:bg-orange-600 rounded-xl"
+                    >
+                      {suggestion.ctaText}
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon"
+                      className="rounded-xl"
+                      onClick={() => dismissSuggestionMutation.mutate(suggestion.id)}
+                    >
+                      <ChevronRight className="w-5 h-5 rotate-90" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
 
         <div className="flex flex-col lg:flex-row gap-8">
           <aside className="w-full lg:w-64 space-y-2">

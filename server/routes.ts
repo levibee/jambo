@@ -48,6 +48,43 @@ import {
 import { eq, desc, sql, count, and, gte, lte, or } from "drizzle-orm";
 import { setupAuth, registerAuthRoutes, isAuthenticated, isAdmin } from "./replit_integrations/auth";
 
+// Helper functions for upgrade suggestions
+function getSuggestionTitle(type: string): string {
+  const titles: Record<string, string> = {
+    'try_safari': 'Discover Kenya\'s Wildlife',
+    'try_virtual': 'Experience Virtual Safaris',
+    'premium_membership': 'Upgrade to Premium',
+  };
+  return titles[type] || 'Special Offer';
+}
+
+function getSuggestionDescription(type: string): string {
+  const descriptions: Record<string, string> = {
+    'try_safari': 'Based on your travel history, we think you\'d love our curated safari experiences across Kenya\'s national parks.',
+    'try_virtual': 'Can\'t travel right now? Join live virtual safaris and explore Kenya from anywhere in the world.',
+    'premium_membership': 'You\'ve been a loyal traveler! Unlock exclusive discounts, priority booking, and VIP experiences.',
+  };
+  return descriptions[type] || 'Explore more of what Jambo Xpress has to offer.';
+}
+
+function getSuggestionCTA(type: string): string {
+  const ctas: Record<string, string> = {
+    'try_safari': 'Browse Safaris',
+    'try_virtual': 'Watch Now',
+    'premium_membership': 'Go Premium',
+  };
+  return ctas[type] || 'Learn More';
+}
+
+function getSuggestionLink(type: string): string {
+  const links: Record<string, string> = {
+    'try_safari': '/safaris',
+    'try_virtual': '/virtual-experiences',
+    'premium_membership': '/pricing',
+  };
+  return links[type] || '/';
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -575,7 +612,11 @@ export async function registerRoutes(
         };
       });
 
+      // Combine purchases and subscriptions into a single accessItems array
+      const allAccessItems = [...accessItems, ...subscriptionItems];
+      
       res.json({ 
+        accessItems: allAccessItems,
         purchases: accessItems,
         subscriptions: subscriptionItems,
       });
@@ -774,6 +815,182 @@ export async function registerRoutes(
       }).returning();
 
       res.json({ success: true, promotion });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Upgrade Suggestions Engine with 7-day cooldown
+  app.get("/api/upgrade-suggestions", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const now = new Date();
+
+      // Get existing suggestions that are not in cooldown
+      const existingSuggestions = await db.select().from(upgradeSuggestions)
+        .where(eq(upgradeSuggestions.userId, userId))
+        .orderBy(desc(upgradeSuggestions.createdAt));
+
+      // Filter out dismissed suggestions still in cooldown
+      const activeSuggestions = existingSuggestions.filter(s => {
+        if (s.dismissed && s.cooldownUntil) {
+          return now > new Date(s.cooldownUntil);
+        }
+        return !s.dismissed;
+      });
+
+      // Get user's booking and activity data to generate contextual suggestions
+      const [transfers, safaris, experiences, virtualAccess] = await Promise.all([
+        db.select().from(transferBookings).where(eq(transferBookings.userId, userId)),
+        db.select().from(safariBookings).where(eq(safariBookings.userId, userId)),
+        db.select().from(experienceBookings).where(eq(experienceBookings.userId, userId)),
+        db.select().from(virtualAccessPurchases).where(eq(virtualAccessPurchases.userId, userId)),
+      ]);
+
+      // Generate new suggestions based on user behavior
+      const newSuggestions: any[] = [];
+
+      // If user has transfers but no safaris, suggest safari upgrade
+      if (transfers.length > 0 && safaris.length === 0) {
+        const alreadySuggested = activeSuggestions.find(s => s.suggestionType === 'try_safari');
+        if (!alreadySuggested) {
+          newSuggestions.push({
+            userId,
+            suggestionType: 'try_safari',
+            targetType: 'safari',
+            shown: false,
+            dismissed: false,
+          });
+        }
+      }
+
+      // If user has safaris but no virtual access, suggest virtual experience
+      if (safaris.length > 0 && virtualAccess.length === 0) {
+        const alreadySuggested = activeSuggestions.find(s => s.suggestionType === 'try_virtual');
+        if (!alreadySuggested) {
+          newSuggestions.push({
+            userId,
+            suggestionType: 'try_virtual',
+            targetType: 'virtual',
+            shown: false,
+            dismissed: false,
+          });
+        }
+      }
+
+      // If user has completed 3+ bookings, suggest premium membership
+      const totalBookings = transfers.length + safaris.length + experiences.length;
+      if (totalBookings >= 3) {
+        const alreadySuggested = activeSuggestions.find(s => s.suggestionType === 'premium_membership');
+        if (!alreadySuggested) {
+          newSuggestions.push({
+            userId,
+            suggestionType: 'premium_membership',
+            targetType: 'subscription',
+            shown: false,
+            dismissed: false,
+          });
+        }
+      }
+
+      // Insert new suggestions
+      let insertedSuggestions: any[] = [];
+      if (newSuggestions.length > 0) {
+        insertedSuggestions = await db.insert(upgradeSuggestions).values(newSuggestions).returning();
+      }
+
+      // Combine and return all active suggestions
+      const allSuggestions = [...activeSuggestions, ...insertedSuggestions];
+
+      // Format suggestions with UI-friendly labels
+      const formattedSuggestions = allSuggestions.map(s => ({
+        id: s.id,
+        type: s.suggestionType,
+        targetType: s.targetType,
+        shown: s.shown,
+        title: getSuggestionTitle(s.suggestionType),
+        description: getSuggestionDescription(s.suggestionType),
+        ctaText: getSuggestionCTA(s.suggestionType),
+        ctaLink: getSuggestionLink(s.suggestionType),
+      }));
+
+      res.json({ suggestions: formattedSuggestions });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Mark suggestion as shown
+  app.post("/api/upgrade-suggestions/:id/shown", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user?.claims?.sub;
+
+      const [updated] = await db.update(upgradeSuggestions)
+        .set({ shown: true, shownAt: new Date() })
+        .where(and(eq(upgradeSuggestions.id, id), eq(upgradeSuggestions.userId, userId)))
+        .returning();
+
+      res.json({ success: true, suggestion: updated });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Dismiss suggestion with 7-day cooldown
+  app.post("/api/upgrade-suggestions/:id/dismiss", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user?.claims?.sub;
+
+      const cooldownDays = 7;
+      const cooldownUntil = new Date();
+      cooldownUntil.setDate(cooldownUntil.getDate() + cooldownDays);
+
+      const [updated] = await db.update(upgradeSuggestions)
+        .set({ 
+          dismissed: true, 
+          dismissedAt: new Date(),
+          cooldownUntil,
+        })
+        .where(and(eq(upgradeSuggestions.id, id), eq(upgradeSuggestions.userId, userId)))
+        .returning();
+
+      res.json({ success: true, suggestion: updated, cooldownDays });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Mark suggestion as clicked
+  app.post("/api/upgrade-suggestions/:id/click", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user?.claims?.sub;
+
+      const [updated] = await db.update(upgradeSuggestions)
+        .set({ clicked: true })
+        .where(and(eq(upgradeSuggestions.id, id), eq(upgradeSuggestions.userId, userId)))
+        .returning();
+
+      res.json({ success: true, suggestion: updated });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Mark suggestion as converted (user completed upgrade)
+  app.post("/api/upgrade-suggestions/:id/convert", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user?.claims?.sub;
+
+      const [updated] = await db.update(upgradeSuggestions)
+        .set({ converted: true, convertedAt: new Date() })
+        .where(and(eq(upgradeSuggestions.id, id), eq(upgradeSuggestions.userId, userId)))
+        .returning();
+
+      res.json({ success: true, suggestion: updated });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }

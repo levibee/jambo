@@ -41,9 +41,12 @@ Preferred communication style: Simple, everyday language.
 -   **Trip Lifecycle Management**: Full trip tracking with driver start/end controls, GPS tracking activation, admin remote trip termination, and client rating prompts upon completion.
 -   **Admin Tools**: Comprehensive dashboards for managing bookings, users, payouts, fleet, content, and active transfer monitoring. Includes role management for assigning user roles (Client, Driver, Host, Admin). Sidebar navigation includes notification badges showing pending items count for tabs requiring attention (experience approvals, incoming transfers, etc.).
 -   **Analytics & Reporting**: Financial reports with date range filtering, revenue breakdown by service type, CSV export and PDF export for financial transactions and payouts. Reports include gross/paid/pending revenue, booking status summaries, and commission tracking. Individual booking receipts can be exported as PDF.
--   **Virtual Experiences**: Dedicated pages with immersive UI, live stats, chat, and paywall functionality for virtual safaris.
+-   **Virtual Experiences**: Dedicated pages with immersive UI, live stats, chat, and paywall functionality for virtual safaris. Client dashboard includes virtual access panel with expiry logic (>7 days → Continue, 1-7 days → Renew highlight, Expired → Renew Now).
 -   **Safari Customization Requests**: Users can submit custom safari requests which are saved to the database and trigger admin notifications.
 -   **Progressive Web App (PWA)**: Installable mobile app experience with offline caching, app icons, and service worker support via vite-plugin-pwa.
+-   **Client Dashboard**: Real-time booking management with status-based CTAs (View/Retry Payment/Pay Now/WhatsApp Reminder), summary bar showing upcoming bookings count, active virtual access count, and unpaid bookings alert. Includes upgrade suggestions based on user behavior.
+-   **Host Dashboard**: Promotion management with ROI tracking (views gained, bookings gained, estimated revenue, ROI percentage). Summary stats for active promotions.
+-   **Upgrade Suggestions Engine**: Contextual upgrade prompts based on user booking history with 7-day cooldown after dismissal. Tracks shown/clicked/converted states for analytics.
 
 ### Project Structure
 -   `client/`: React frontend

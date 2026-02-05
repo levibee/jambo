@@ -102,12 +102,7 @@ export default function HostDashboard() {
   const [showAddExperience, setShowAddExperience] = useState(false);
   
   const { data: hostExperiences = [], isLoading: experiencesLoading } = useQuery<any[]>({
-    queryKey: ['host-experiences'],
-    queryFn: async () => {
-      const res = await fetch('/api/host/experiences');
-      if (!res.ok) throw new Error('Failed to fetch experiences');
-      return res.json();
-    }
+    queryKey: ['/api/host/experiences'],
   });
 
   // Fetch host promotions with ROI data
@@ -126,7 +121,7 @@ export default function HostDashboard() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['host-experiences'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/host/experiences'] });
       setShowAddExperience(false);
       toast({ title: "Submitted", description: "Experience sent for admin verification" });
     }
