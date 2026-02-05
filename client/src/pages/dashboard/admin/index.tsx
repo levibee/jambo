@@ -986,6 +986,24 @@ export default function AdminDashboard() {
     }
   });
 
+  const { data: pendingExperienceCount = 0 } = useQuery<number>({
+    queryKey: ['admin-pending-experience-count'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/experiences/pending');
+      if (!res.ok) return 0;
+      const data = await res.json();
+      return Array.isArray(data) ? data.length : 0;
+    }
+  });
+
+  const notificationCounts: Record<string, number> = {
+    'experience-approvals': pendingExperienceCount,
+    'transfers': analytics?.pendingTransfers || 0,
+    'profile-requests': 0,
+    'disputes': 0,
+    'moderation': 0,
+  };
+
   const handleSystemRefresh = () => {
     refetchAnalytics();
     queryClient.invalidateQueries({ queryKey: ['admin-transfers'] });
@@ -1102,7 +1120,7 @@ export default function AdminDashboard() {
                         <button
                           key={item.value}
                           onClick={() => setActiveTab(item.value)}
-                          className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all ${
+                          className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all relative ${
                             activeTab === item.value 
                               ? "bg-[#ff7e29]/10 text-[#ff7e29] font-bold" 
                               : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
@@ -1110,6 +1128,11 @@ export default function AdminDashboard() {
                         >
                           <item.icon className={`w-4 h-4 ${activeTab === item.value ? "text-[#ff7e29]" : "text-gray-400"}`} />
                           <span className="text-sm">{item.label}</span>
+                          {notificationCounts[item.value] > 0 && (
+                            <span className="ml-auto flex items-center justify-center min-w-5 h-5 px-1.5 text-[10px] font-bold bg-red-500 text-white rounded-full">
+                              {notificationCounts[item.value]}
+                            </span>
+                          )}
                         </button>
                       )
                     ))}
