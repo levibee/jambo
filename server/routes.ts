@@ -1732,6 +1732,18 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/host/experiences", isAuthenticated, async (req: any, res) => {
+    try {
+      const hostId = req.user?.claims?.sub;
+      const hostExperiences = await db.select().from(experiences)
+        .where(eq(experiences.hostId, hostId))
+        .orderBy(desc(experiences.createdAt));
+      res.json(hostExperiences);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   app.get("/api/admin/user-subscriptions", isAuthenticated, async (req, res) => {
     try {
       const allSubs = await db.select().from(userSubscriptions).orderBy(desc(userSubscriptions.createdAt));

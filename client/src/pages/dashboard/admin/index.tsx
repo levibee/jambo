@@ -1042,6 +1042,7 @@ export default function AdminDashboard() {
       { icon: CheckCircle2, label: "Experience Verification", value: "experience-verification" },
       { icon: Car, label: "Driver Verification", value: "driver-verification" },
       { icon: AlertCircle, label: "Profile Requests", value: "profile-requests" },
+      { icon: Star, label: "Experience Approvals", value: "experience-approvals" },
       { icon: Flag, label: "Moderation", value: "moderation" },
       { icon: Gavel, label: "Disputes", value: "disputes" },
     ]},
@@ -1142,6 +1143,7 @@ export default function AdminDashboard() {
                   {activeTab === "transfers" && <TransferManagementTab />}
                   {activeTab === "driver-tracking" && <DriverTrackingTab />}
                   {activeTab === "profile-requests" && <ProfileRequestsTab />}
+                  {activeTab === "experience-approvals" && <ExperienceApprovalsTab />}
                   {activeTab === "moderation" && <ModerationTab />}
                   {activeTab === "disputes" && <DisputeResolutionTab />}
                   {activeTab === "subscriptions" && <SubscriptionsManagementTab />}
@@ -4288,6 +4290,166 @@ function ProfileRequestsTab() {
                       <p className="text-xs font-bold text-red-600">Admin Note: {request.adminNote}</p>
                     </div>
                   )}
+                </div>
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+interface PendingExperience {
+  id: string;
+  hostId: string;
+  title: string;
+  description: string;
+  location: string;
+  priceUsd: number;
+  duration: string | null;
+  thumbnailUrl: string | null;
+  status: string;
+  createdAt: string;
+}
+
+function ExperienceApprovalsTab() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: pendingExperiences = [], isLoading } = useQuery<PendingExperience[]>({
+    queryKey: ['admin-pending-experiences'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/experiences/pending');
+      if (!res.ok) throw new Error('Failed to fetch pending experiences');
+      return res.json();
+    }
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/admin/experiences/${id}/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'approved' })
+      });
+      if (!res.ok) throw new Error('Failed to approve experience');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-experiences'] });
+      toast({ title: "Experience Approved", description: "The experience is now live on the platform." });
+    }
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/admin/experiences/${id}/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'rejected' })
+      });
+      if (!res.ok) throw new Error('Failed to reject experience');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-experiences'] });
+      toast({ title: "Experience Rejected", description: "The experience has been rejected." });
+    }
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Experience Approvals</h2>
+          <p className="text-sm text-gray-500">Review and approve host-submitted experiences</p>
+        </div>
+        <Badge className="bg-amber-100 text-amber-800 border-none font-bold">
+          {pendingExperiences.length} Pending
+        </Badge>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <Card className="p-5 border-none shadow-sm bg-amber-50 rounded-2xl">
+          <p className="text-[10px] font-black text-amber-600 uppercase tracking-widest">Pending Review</p>
+          <p className="text-3xl font-black text-amber-700">{pendingExperiences.length}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Action Required</p>
+          <p className="text-sm text-gray-600 mt-2">Review host-submitted physical experiences before they go live</p>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-2xl bg-white">
+        <CardHeader>
+          <CardTitle className="text-lg font-black flex items-center gap-2">
+            <Star className="w-6 h-6 text-amber-500" /> Pending Experience Submissions
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {pendingExperiences.length === 0 ? (
+              <div className="py-12 text-center text-gray-500">
+                <CheckCircle2 className="w-12 h-12 mx-auto mb-4 text-green-300" />
+                <p className="font-bold">All Caught Up!</p>
+                <p className="text-sm">No pending experience submissions to review</p>
+              </div>
+            ) : (
+              pendingExperiences.map((exp) => (
+                <div key={exp.id} className="p-4 rounded-2xl border border-gray-100 hover:border-gray-200 transition-all">
+                  <div className="flex flex-col md:flex-row gap-4">
+                    <div 
+                      className="w-full md:w-40 h-24 rounded-xl bg-gray-100 bg-cover bg-center shrink-0"
+                      style={{ backgroundImage: exp.thumbnailUrl ? `url(${exp.thumbnailUrl})` : undefined }}
+                    />
+                    <div className="flex-1">
+                      <div className="flex items-start justify-between mb-2">
+                        <div>
+                          <h3 className="font-bold text-gray-900">{exp.title}</h3>
+                          <p className="text-sm text-gray-500 flex items-center gap-1">
+                            <MapPin className="w-3 h-3" /> {exp.location}
+                          </p>
+                        </div>
+                        <Badge className="bg-yellow-100 text-yellow-800 border-none">Pending</Badge>
+                      </div>
+                      <p className="text-sm text-gray-600 line-clamp-2 mb-3">{exp.description}</p>
+                      <div className="flex flex-wrap items-center gap-4 text-sm">
+                        <span className="font-bold text-[#ff7e29]">KES {exp.priceUsd?.toLocaleString()}</span>
+                        {exp.duration && <span className="text-gray-400">{exp.duration}</span>}
+                        <span className="text-xs text-gray-400">Host: {exp.hostId.slice(0, 10)}...</span>
+                      </div>
+                    </div>
+                    <div className="flex md:flex-col gap-2 shrink-0">
+                      <Button 
+                        size="sm" 
+                        className="rounded-xl bg-green-600 hover:bg-green-700 flex-1 md:flex-none"
+                        onClick={() => approveMutation.mutate(exp.id)}
+                        disabled={approveMutation.isPending}
+                        data-testid={`button-approve-${exp.id}`}
+                      >
+                        <Check className="w-4 h-4 mr-1" /> Approve
+                      </Button>
+                      <Button 
+                        variant="outline"
+                        size="sm" 
+                        className="rounded-xl text-red-500 border-red-200 hover:bg-red-50 flex-1 md:flex-none"
+                        onClick={() => rejectMutation.mutate(exp.id)}
+                        disabled={rejectMutation.isPending}
+                        data-testid={`button-reject-${exp.id}`}
+                      >
+                        <X className="w-4 h-4 mr-1" /> Reject
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               ))
             )}

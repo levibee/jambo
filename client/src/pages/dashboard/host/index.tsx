@@ -75,6 +75,16 @@ export default function HostDashboard() {
 
   const queryClient = useQueryClient();
   const [showAddExperience, setShowAddExperience] = useState(false);
+  
+  const { data: hostExperiences = [], isLoading: experiencesLoading } = useQuery<any[]>({
+    queryKey: ['host-experiences'],
+    queryFn: async () => {
+      const res = await fetch('/api/host/experiences');
+      if (!res.ok) throw new Error('Failed to fetch experiences');
+      return res.json();
+    }
+  });
+
   const addExperienceMutation = useMutation({
     mutationFn: async (data: any) => {
       const res = await fetch('/api/experiences', {
@@ -487,19 +497,64 @@ export default function HostDashboard() {
                 </div>
 
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {/* Real experiences from query would go here */}
-                  <Card className="border-none shadow-sm rounded-2xl overflow-hidden opacity-60">
-                    <div className="aspect-video bg-gray-100 flex items-center justify-center text-gray-400">
-                      <MapPin className="w-12 h-12" />
+                  {experiencesLoading ? (
+                    <div className="col-span-full flex justify-center py-12">
+                      <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
                     </div>
-                    <CardContent className="p-6">
-                      <div className="flex justify-between items-start mb-2">
-                        <h3 className="font-bold">Pending Approval</h3>
-                        <Badge variant="outline">Verification Pending</Badge>
-                      </div>
-                      <p className="text-sm text-gray-500">Maasai Village Cultural Tour</p>
-                    </CardContent>
-                  </Card>
+                  ) : hostExperiences.length === 0 ? (
+                    <Card className="col-span-full border-none shadow-sm rounded-2xl p-12 text-center">
+                      <MapPin className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                      <h3 className="font-bold text-gray-900 mb-2">No experiences yet</h3>
+                      <p className="text-sm text-gray-500 mb-6">Create your first experience and start earning</p>
+                      <Button onClick={() => setShowAddExperience(true)} className="bg-[#ff7e29] rounded-xl">
+                        <Plus className="w-4 h-4 mr-2" /> Add Experience
+                      </Button>
+                    </Card>
+                  ) : (
+                    hostExperiences.map((exp: any) => (
+                      <Card key={exp.id} className={`border-none shadow-sm rounded-2xl overflow-hidden ${exp.status === 'pending' ? 'opacity-80' : ''}`}>
+                        <div 
+                          className="aspect-video bg-gray-100 bg-cover bg-center relative"
+                          style={{ backgroundImage: exp.thumbnailUrl ? `url(${exp.thumbnailUrl})` : undefined }}
+                        >
+                          {!exp.thumbnailUrl && (
+                            <div className="absolute inset-0 flex items-center justify-center text-gray-400">
+                              <MapPin className="w-12 h-12" />
+                            </div>
+                          )}
+                          <div className="absolute top-3 right-3">
+                            <Badge className={
+                              exp.status === 'approved' ? 'bg-green-500 text-white border-none' :
+                              exp.status === 'rejected' ? 'bg-red-500 text-white border-none' :
+                              'bg-yellow-500 text-white border-none'
+                            }>
+                              {exp.status === 'approved' ? 'Live' : exp.status === 'rejected' ? 'Rejected' : 'Pending'}
+                            </Badge>
+                          </div>
+                        </div>
+                        <CardContent className="p-6">
+                          <div className="flex justify-between items-start mb-2">
+                            <h3 className="font-bold text-gray-900">{exp.title}</h3>
+                          </div>
+                          <p className="text-sm text-gray-500 mb-3">{exp.location}</p>
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-[#ff7e29]">KES {exp.priceUsd?.toLocaleString()}</span>
+                            <span className="text-xs text-gray-400">{exp.duration}</span>
+                          </div>
+                          {exp.status === 'pending' && (
+                            <p className="text-xs text-yellow-600 mt-3 flex items-center gap-1">
+                              <AlertCircle className="w-3 h-3" /> Awaiting admin approval
+                            </p>
+                          )}
+                          {exp.status === 'rejected' && (
+                            <p className="text-xs text-red-600 mt-3 flex items-center gap-1">
+                              <AlertCircle className="w-3 h-3" /> Not approved - contact support
+                            </p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    ))
+                  )}
                 </div>
 
                 <Card className="border-none shadow-sm rounded-2xl">
