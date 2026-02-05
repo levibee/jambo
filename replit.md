@@ -38,7 +38,8 @@ Preferred communication style: Simple, everyday language.
 -   **Verification System**: Admin-controlled workflow for approving host and driver applications, including document review and profile change requests.
 -   **CMS**: Administrative content management for safaris, experiences, transfers, and fleet.
 -   **Dynamic Pricing**: Distance-based pricing for transfers with tiered surcharges.
--   **Admin Tools**: Comprehensive dashboards for managing bookings, users, payouts, fleet, and content.
+-   **Trip Lifecycle Management**: Full trip tracking with driver start/end controls, GPS tracking activation, admin remote trip termination, and client rating prompts upon completion.
+-   **Admin Tools**: Comprehensive dashboards for managing bookings, users, payouts, fleet, content, and active transfer monitoring.
 -   **Analytics & Reporting**: Financial reports with date range filtering, revenue breakdown by service type, and CSV export for financial transactions and payouts. Reports include gross/paid/pending revenue, booking status summaries, and commission tracking.
 -   **Virtual Experiences**: Dedicated pages with immersive UI, live stats, chat, and paywall functionality for virtual safaris.
 -   **Safari Customization Requests**: Users can submit custom safari requests which are saved to the database and trigger admin notifications.

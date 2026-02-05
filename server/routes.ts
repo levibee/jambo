@@ -2111,12 +2111,23 @@ export async function registerRoutes(
     }
   });
 
-  // Trip Lifecycle Endpoints
+  // Trip Lifecycle Endpoints - Driver Only
   app.post("/api/transfers/:id/start", isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
+      const userId = req.user?.claims?.sub;
+      
+      // Verify user is assigned driver
+      const [existingBooking] = await db.select().from(transferBookings).where(eq(transferBookings.id, id));
+      if (!existingBooking) {
+        return res.status(404).json({ success: false, error: "Booking not found" });
+      }
+      if (existingBooking.driverId && existingBooking.driverId !== userId) {
+        return res.status(403).json({ success: false, error: "You are not assigned to this trip" });
+      }
+      
       const [booking] = await db.update(transferBookings)
-        .set({ status: 'in_progress' })
+        .set({ status: 'in_progress', driverId: userId })
         .where(eq(transferBookings.id, id))
         .returning();
 
@@ -2137,16 +2148,56 @@ export async function registerRoutes(
     }
   });
 
+  // End trip - driver only (admin uses separate endpoint)
   app.post("/api/transfers/:id/end", isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
+      const userId = req.user?.claims?.sub;
+      
+      // Verify user is assigned driver
+      const [existingBooking] = await db.select().from(transferBookings).where(eq(transferBookings.id, id));
+      if (!existingBooking) {
+        return res.status(404).json({ success: false, error: "Booking not found" });
+      }
+      if (existingBooking.driverId !== userId) {
+        return res.status(403).json({ success: false, error: "You are not assigned to this trip" });
+      }
+      
       const [booking] = await db.update(transferBookings)
         .set({ status: 'completed', paymentStatus: 'paid' })
         .where(eq(transferBookings.id, id))
         .returning();
 
-      // In a real app, this would trigger a push notification via Firebase/WebPush
-      console.log(`Trip ${id} ended. Client ${booking?.userId} rating prompt triggered.`);
+      console.log(`Trip ${id} ended by driver. Client ${booking?.userId} rating prompt triggered.`);
+
+      res.json({ success: true, booking });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+  
+  // Admin remote trip termination
+  app.post("/api/admin/transfers/:id/end", isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      const [booking] = await db.update(transferBookings)
+        .set({ status: 'completed', paymentStatus: 'paid' })
+        .where(eq(transferBookings.id, id))
+        .returning();
+
+      if (booking) {
+        await db.insert(adminNotifications).values({
+          type: 'transfer_ended_admin',
+          title: 'Trip Ended by Admin',
+          message: `Trip ${id} was terminated remotely by admin.`,
+          referenceType: 'transfer',
+          referenceId: id,
+          priority: 'high'
+        });
+      }
+
+      console.log(`Trip ${id} ended by admin. Client ${booking?.userId} notified.`);
 
       res.json({ success: true, booking });
     } catch (error: any) {

@@ -574,7 +574,7 @@ function TransferManagementTab() {
 
   const endTripMutation = useMutation({
     mutationFn: async (tripId: string) => {
-      const res = await fetch(`/api/transfers/${tripId}/end`, { method: 'POST' });
+      const res = await fetch(`/api/admin/transfers/${tripId}/end`, { method: 'POST' });
       if (!res.ok) throw new Error('Failed to end trip');
       return res.json();
     },
