@@ -1762,6 +1762,34 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/admin/experiences", isAuthenticated, async (req: any, res) => {
+    try {
+      const experienceData = insertExperienceSchema.parse({
+        ...req.body,
+        hostId: req.body.hostId || 'admin',
+        priceUsd: parseInt(req.body.priceUsd),
+        status: 'approved',
+        verified: true
+      });
+      const [experience] = await db.insert(experiences).values(experienceData).returning();
+      res.json({ success: true, experience });
+    } catch (error: any) {
+      console.error("Admin add experience error:", error);
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/experiences/approved", async (req, res) => {
+    try {
+      const approvedExperiences = await db.select().from(experiences)
+        .where(eq(experiences.status, "approved"))
+        .orderBy(desc(experiences.createdAt));
+      res.json(approvedExperiences);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   app.post("/api/admin/experiences/:id/verify", isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;

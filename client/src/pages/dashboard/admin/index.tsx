@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
+import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/hooks/use-toast"
 import { useLocation } from "wouter"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
@@ -68,7 +69,8 @@ import {
   Volume2,
   VolumeX,
   Wifi,
-  StopCircle
+  StopCircle,
+  Star
 } from "lucide-react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from 'recharts';
 import {
@@ -4316,6 +4318,7 @@ interface PendingExperience {
 function ExperienceApprovalsTab() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [showAddExperience, setShowAddExperience] = useState(false);
 
   const { data: pendingExperiences = [], isLoading } = useQuery<PendingExperience[]>({
     queryKey: ['admin-pending-experiences'],
@@ -4358,6 +4361,23 @@ function ExperienceApprovalsTab() {
     }
   });
 
+  const addExperienceMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/admin/experiences', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, status: 'approved', verified: true })
+      });
+      if (!res.ok) throw new Error('Failed to add experience');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-experiences'] });
+      setShowAddExperience(false);
+      toast({ title: "Experience Added", description: "The experience is now live on the platform." });
+    }
+  });
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -4373,9 +4393,70 @@ function ExperienceApprovalsTab() {
           <h2 className="text-2xl font-black text-gray-900">Experience Approvals</h2>
           <p className="text-sm text-gray-500">Review and approve host-submitted experiences</p>
         </div>
-        <Badge className="bg-amber-100 text-amber-800 border-none font-bold">
-          {pendingExperiences.length} Pending
-        </Badge>
+        <div className="flex items-center gap-3">
+          <Badge className="bg-amber-100 text-amber-800 border-none font-bold">
+            {pendingExperiences.length} Pending
+          </Badge>
+          <Dialog open={showAddExperience} onOpenChange={setShowAddExperience}>
+            <DialogTrigger asChild>
+              <Button className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold" data-testid="button-add-experience">
+                <Plus className="w-4 h-4 mr-2" /> Add Experience
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Add New Experience</DialogTitle>
+                <DialogDescription>Create a new experience that will be immediately live on the platform.</DialogDescription>
+              </DialogHeader>
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                addExperienceMutation.mutate({
+                  title: formData.get('title'),
+                  location: formData.get('location'),
+                  priceUsd: parseInt(formData.get('priceUsd') as string),
+                  duration: formData.get('duration'),
+                  description: formData.get('description'),
+                  thumbnailUrl: formData.get('thumbnailUrl'),
+                  hostId: 'admin'
+                });
+              }} className="space-y-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Title</Label>
+                    <Input name="title" placeholder="e.g. Maasai Mara Walking Safari" required data-testid="input-title" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Location</Label>
+                    <Input name="location" placeholder="e.g. Narok, Kenya" required data-testid="input-location" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Price (KES)</Label>
+                    <Input name="priceUsd" type="number" placeholder="5000" required data-testid="input-price" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Duration</Label>
+                    <Input name="duration" placeholder="e.g. 4 hours" required data-testid="input-duration" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Description</Label>
+                  <Textarea name="description" placeholder="Describe what guests will experience..." className="h-24" required data-testid="input-description" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Thumbnail Image URL</Label>
+                  <Input name="thumbnailUrl" placeholder="https://..." data-testid="input-thumbnail" />
+                </div>
+                <Button type="submit" className="w-full bg-[#ff7e29] h-12 rounded-xl" disabled={addExperienceMutation.isPending} data-testid="button-submit-experience">
+                  {addExperienceMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  Add Experience
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
