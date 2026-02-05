@@ -55,7 +55,7 @@ Preferred communication style: Simple, everyday language.
 
 -   **Database**: PostgreSQL
 -   **ORM Utilities**: Drizzle Kit (for migrations)
--   **Authentication**: Replit Auth
+-   **Authentication**: Email/password with bcrypt hashing, Google OAuth
 -   **UI Libraries**: Radix UI, Lucide React (icons), Embla Carousel, Vaul (drawer)
 -   **Development Tools**: Vite, Replit Plugins (Cartographer, dev banner, runtime error overlay), Meta Images Plugin
 -   **Fonts**: Outfit, DM Sans (Google Fonts)
