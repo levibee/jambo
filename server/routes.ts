@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "./db";
 import bcrypt from "bcryptjs";
+import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import { 
   transferBookings, 
   safariBookings, 
@@ -3574,6 +3575,218 @@ export async function registerRoutes(
       res.json({ success: true, booking: updated });
     } catch (error: any) {
       res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // ===== STRIPE SUBSCRIPTION ENDPOINTS =====
+  
+  // Get Stripe publishable key for frontend
+  app.get("/api/stripe/config", async (req, res) => {
+    try {
+      const publishableKey = await getStripePublishableKey();
+      res.json({ publishableKey });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to get Stripe config" });
+    }
+  });
+
+  // Get subscription products from Stripe
+  app.get("/api/stripe/products", async (req, res) => {
+    try {
+      // Query products from stripe schema (synced by stripe-replit-sync)
+      const result = await db.execute(sql`
+        SELECT 
+          p.id as product_id,
+          p.name as product_name,
+          p.description as product_description,
+          p.active as product_active,
+          p.metadata as product_metadata,
+          pr.id as price_id,
+          pr.unit_amount,
+          pr.currency,
+          pr.recurring,
+          pr.active as price_active
+        FROM stripe.products p
+        LEFT JOIN stripe.prices pr ON pr.product = p.id AND pr.active = true
+        WHERE p.active = true
+        ORDER BY p.name, pr.unit_amount
+      `);
+      
+      // Group prices by product
+      const productsMap = new Map();
+      for (const row of result.rows as any[]) {
+        if (!productsMap.has(row.product_id)) {
+          productsMap.set(row.product_id, {
+            id: row.product_id,
+            name: row.product_name,
+            description: row.product_description,
+            active: row.product_active,
+            metadata: row.product_metadata,
+            prices: []
+          });
+        }
+        if (row.price_id) {
+          productsMap.get(row.product_id).prices.push({
+            id: row.price_id,
+            unit_amount: row.unit_amount,
+            currency: row.currency,
+            recurring: row.recurring,
+            active: row.price_active,
+          });
+        }
+      }
+      
+      res.json({ products: Array.from(productsMap.values()) });
+    } catch (error: any) {
+      console.error("Error fetching Stripe products:", error);
+      res.json({ products: [] });
+    }
+  });
+
+  // Create Stripe checkout session for subscription
+  app.post("/api/stripe/create-checkout-session", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { priceId } = req.body;
+
+      if (!priceId) {
+        return res.status(400).json({ error: "Price ID is required" });
+      }
+
+      // Get user
+      const [user] = await db.select().from(users).where(eq(users.id, userId));
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const stripe = await getUncachableStripeClient();
+
+      // Create or get Stripe customer
+      let customerId = user.stripeCustomerId;
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user.email || undefined,
+          metadata: { userId: user.id },
+        });
+        customerId = customer.id;
+        
+        // Save customer ID to user
+        await db.update(users).set({
+          stripeCustomerId: customerId,
+          updatedAt: new Date(),
+        }).where(eq(users.id, userId));
+      }
+
+      // Create checkout session
+      const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
+      const session = await stripe.checkout.sessions.create({
+        customer: customerId,
+        payment_method_types: ['card'],
+        line_items: [{ price: priceId, quantity: 1 }],
+        mode: 'subscription',
+        success_url: `${baseUrl}/subscription/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}/pricing`,
+        metadata: { userId: user.id },
+      });
+
+      res.json({ url: session.url, sessionId: session.id });
+    } catch (error: any) {
+      console.error("Checkout session error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get user's current subscription status
+  app.get("/api/stripe/subscription-status", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      const [user] = await db.select().from(users).where(eq(users.id, userId));
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Check if subscription is expired
+      let isActive = user.subscriptionStatus === 'active' || user.subscriptionStatus === 'trialing';
+      if (user.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) < new Date()) {
+        isActive = false;
+      }
+
+      res.json({
+        subscriptionStatus: user.subscriptionStatus || 'none',
+        accessLevel: user.accessLevel || 'free',
+        subscriptionExpiresAt: user.subscriptionExpiresAt,
+        isActive,
+        stripeSubscriptionId: user.stripeSubscriptionId,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create customer portal session for managing subscription
+  app.post("/api/stripe/create-portal-session", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      const [user] = await db.select().from(users).where(eq(users.id, userId));
+      if (!user || !user.stripeCustomerId) {
+        return res.status(400).json({ error: "No subscription found" });
+      }
+
+      const stripe = await getUncachableStripeClient();
+      const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
+      
+      const session = await stripe.billingPortal.sessions.create({
+        customer: user.stripeCustomerId,
+        return_url: `${baseUrl}/client-dashboard`,
+      });
+
+      res.json({ url: session.url });
+    } catch (error: any) {
+      console.error("Portal session error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Check if user has access to gated content
+  app.get("/api/access/check/:contentType", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { contentType } = req.params; // live_stream, experience, virtual
+      
+      const [user] = await db.select().from(users).where(eq(users.id, userId));
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Check subscription status
+      const isSubscribed = user.subscriptionStatus === 'active' || user.subscriptionStatus === 'trialing';
+      const isExpired = user.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) < new Date();
+      
+      // Determine access based on content type and access level
+      let hasAccess = false;
+      const accessLevel = user.accessLevel || 'free';
+      
+      if (isSubscribed && !isExpired) {
+        if (accessLevel === 'premium') {
+          // Premium has access to everything
+          hasAccess = true;
+        } else if (accessLevel === 'basic') {
+          // Basic has access to limited content
+          hasAccess = contentType !== 'premium_live_stream';
+        }
+      }
+
+      res.json({
+        hasAccess,
+        accessLevel,
+        subscriptionStatus: user.subscriptionStatus,
+        requiresUpgrade: !hasAccess,
+        upgradeUrl: '/pricing',
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
     }
   });
 

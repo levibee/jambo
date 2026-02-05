@@ -28,6 +28,8 @@ import DriverDashboard from "@/pages/dashboard/driver/index";
 import HostDashboard from "@/pages/dashboard/host/index";
 import ClientDashboard from "@/pages/dashboard/client/index";
 import PartnerDashboard from "@/pages/dashboard/partner/index";
+import PricingPage from "@/pages/pricing";
+import SubscriptionSuccess from "@/pages/subscription/success";
 
 function Router() {
   return (
@@ -56,6 +58,8 @@ function Router() {
       <Route path="/host-dashboard" component={HostDashboard} />
       <Route path="/client-dashboard" component={ClientDashboard} />
       <Route path="/partner-dashboard" component={PartnerDashboard} />
+      <Route path="/pricing" component={PricingPage} />
+      <Route path="/subscription/success" component={SubscriptionSuccess} />
       <Route component={NotFound} />
     </Switch>
   );

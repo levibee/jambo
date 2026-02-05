@@ -24,6 +24,12 @@ export const users = pgTable("users", {
   password: varchar("password"),
   authProvider: varchar("auth_provider").default("local"),
   role: varchar("role").default("client"),
+  // Stripe subscription fields for gated access
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  subscriptionStatus: varchar("subscription_status").default("none"), // none, active, past_due, canceled, trialing
+  accessLevel: varchar("access_level").default("free"), // free, basic, premium
+  subscriptionExpiresAt: timestamp("subscription_expires_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

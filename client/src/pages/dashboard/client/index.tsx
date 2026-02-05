@@ -170,10 +170,7 @@ export default function ClientDashboard() {
   const handleBookNow = () => setLocation("/safaris");
   const handleExplore = () => setLocation("/safaris");
   const handleUpgrade = () => {
-    toast({
-      title: "Premium Upgrade",
-      description: "Redirecting to payment page...",
-    });
+    setLocation("/pricing");
   };
 
   const handleRetryPayment = (bookingId: string, bookingType: string) => {

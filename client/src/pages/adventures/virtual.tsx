@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
@@ -41,7 +43,15 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+interface SubscriptionStatus {
+  subscriptionStatus: string;
+  accessLevel: string;
+  subscriptionExpiresAt: string | null;
+  isActive: boolean;
+}
+
 export default function VirtualToursPage() {
+  const [, setLocation] = useLocation();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPreviewMode, setIsPreviewMode] = useState(true);
   const [timeLeft, setTimeLeft] = useState(120);
@@ -53,6 +63,22 @@ export default function VirtualToursPage() {
   const [showControls, setShowControls] = useState(true);
   const videoContainerRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+
+  // Check subscription status for access control
+  const { data: subscriptionData } = useQuery<SubscriptionStatus>({
+    queryKey: ['/api/stripe/subscription-status'],
+  });
+
+  // Determine if user has subscription access
+  const hasSubscription = subscriptionData?.isActive && 
+    (subscriptionData?.accessLevel === 'premium' || subscriptionData?.accessLevel === 'basic');
+
+  // Auto-set preview mode based on subscription
+  useEffect(() => {
+    if (hasSubscription) {
+      setIsPreviewMode(false);
+    }
+  }, [hasSubscription]);
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -68,13 +94,14 @@ export default function VirtualToursPage() {
   }, [isPlaying, isPreviewMode, timeLeft]);
 
   const handleUnlock = (type: 'subscription' | 'one-time') => {
-    setIsPreviewMode(false);
-    setShowPaywall(false);
-    setIsPlaying(true);
-    toast({
-      title: type === 'subscription' ? "Subscription Activated!" : "Access Granted!",
-      description: "Enjoy the full safari experience",
-    });
+    if (type === 'subscription') {
+      // Redirect to pricing page for subscription
+      setLocation('/pricing');
+    } else {
+      // For one-time purchase, could implement one-time payment here
+      // For now, redirect to pricing as well
+      setLocation('/pricing');
+    }
   };
 
   const handleRestartPreview = () => {
