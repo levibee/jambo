@@ -72,7 +72,13 @@ import {
   StopCircle,
   Star,
   Key,
-  Gem
+  Gem,
+  Grid2X2,
+  Grid3X3,
+  Minimize2,
+  MessageCircle,
+  Send as SendIcon,
+  ShieldAlert
 } from "lucide-react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from 'recharts';
 import {
@@ -264,6 +270,11 @@ function VirtualExperiencesMonitoringTab() {
   const queryClient = useQueryClient();
   const [selectedExperience, setSelectedExperience] = useState<VirtualExperience | null>(null);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const [gridMonitorMode, setGridMonitorMode] = useState(false);
+  const [gridSize, setGridSize] = useState<2 | 3 | 4>(2);
+  const [expandedStreamId, setExpandedStreamId] = useState<string | null>(null);
+  const [showChat, setShowChat] = useState(false);
+  const [selectedChatStream, setSelectedChatStream] = useState<string | null>(null);
 
   const { data, isLoading, refetch } = useQuery<{
     experiences: VirtualExperience[];
@@ -355,15 +366,42 @@ function VirtualExperiencesMonitoringTab() {
           <h2 className="text-2xl font-black text-gray-900">Virtual Experiences Control</h2>
           <p className="text-sm text-gray-500">Monitor and manage live virtual safaris and experiences</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="rounded-xl" onClick={() => setShowAnalytics(!showAnalytics)}>
+        <div className="flex gap-2 flex-wrap">
+          <Button 
+            variant={gridMonitorMode ? "default" : "outline"} 
+            className={`rounded-md ${gridMonitorMode ? 'bg-[#ff7e29]' : ''}`}
+            onClick={() => setGridMonitorMode(!gridMonitorMode)}
+            data-testid="button-grid-monitor"
+          >
+            <Grid2X2 className="w-4 h-4 mr-2" /> {gridMonitorMode ? 'Exit Grid' : 'Grid Monitor'}
+          </Button>
+          <Button variant="outline" className="rounded-md" onClick={() => setShowAnalytics(!showAnalytics)}>
             <PieChartIcon className="w-4 h-4 mr-2" /> {showAnalytics ? 'Hide Analytics' : 'Show Analytics'}
           </Button>
-          <Button className="bg-[#ff7e29] rounded-xl" onClick={() => refetch()}>
+          <Button className="bg-[#ff7e29] rounded-md" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-2" /> Refresh
           </Button>
         </div>
       </div>
+
+      {gridMonitorMode && (
+        <LiveStreamGridMonitor 
+          streams={data?.liveExperiences || []}
+          gridSize={gridSize}
+          setGridSize={setGridSize}
+          expandedStreamId={expandedStreamId}
+          setExpandedStreamId={setExpandedStreamId}
+          showChat={showChat}
+          setShowChat={setShowChat}
+          selectedChatStream={selectedChatStream}
+          setSelectedChatStream={setSelectedChatStream}
+          onEndStream={(id) => endStreamMutation.mutate(id)}
+          onRefresh={refetch}
+        />
+      )}
+
+      {!gridMonitorMode && (
+        <>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card className="p-4 border-none shadow-sm bg-white rounded-2xl">
@@ -655,7 +693,324 @@ function VirtualExperiencesMonitoringTab() {
           )}
         </DialogContent>
       </Dialog>
+      </>
+      )}
     </div>
+  );
+}
+
+interface LiveStreamGridMonitorProps {
+  streams: VirtualExperience[];
+  gridSize: 2 | 3 | 4;
+  setGridSize: (size: 2 | 3 | 4) => void;
+  expandedStreamId: string | null;
+  setExpandedStreamId: (id: string | null) => void;
+  showChat: boolean;
+  setShowChat: (show: boolean) => void;
+  selectedChatStream: string | null;
+  setSelectedChatStream: (id: string | null) => void;
+  onEndStream: (id: string) => void;
+  onRefresh: () => void;
+}
+
+interface ChatMessage {
+  id: string;
+  streamId: string;
+  userId: string;
+  username: string;
+  message: string;
+  timestamp: Date;
+  flagged?: boolean;
+  flagReason?: string;
+}
+
+const BLOCKED_PATTERNS = [
+  /\b\d{10,}\b/g,
+  /\+?\d{1,3}[-.\s]?\(?\d{2,3}\)?[-.\s]?\d{3,4}[-.\s]?\d{4}\b/g,
+  /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g,
+  /\b(whatsapp|telegram|signal|snapchat|instagram|facebook|twitter|tiktok)\b/gi,
+  /\b(call me|text me|dm me|message me|contact me)\b/gi,
+  /\b(nude|naked|sex|porn|xxx|nsfw)\b/gi,
+  /\b(meet up|hook up|dating|single)\b/gi,
+];
+
+function moderateMessage(message: string): { isBlocked: boolean; reason: string } {
+  for (const pattern of BLOCKED_PATTERNS) {
+    if (pattern.test(message)) {
+      pattern.lastIndex = 0;
+      if (/\d{10,}|\+?\d{1,3}[-.\s]?\(?\d{2,3}\)?[-.\s]?\d{3,4}[-.\s]?\d{4}/.test(message)) {
+        return { isBlocked: true, reason: "Phone numbers are not allowed" };
+      }
+      if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}/.test(message)) {
+        return { isBlocked: true, reason: "Email addresses are not allowed" };
+      }
+      if (/(whatsapp|telegram|signal|snapchat|instagram|facebook|twitter|tiktok)/i.test(message)) {
+        return { isBlocked: true, reason: "Social media handles are not allowed" };
+      }
+      if (/(nude|naked|sex|porn|xxx|nsfw)/i.test(message)) {
+        return { isBlocked: true, reason: "Adult content is not allowed" };
+      }
+      return { isBlocked: true, reason: "Contact sharing is not allowed" };
+    }
+  }
+  return { isBlocked: false, reason: "" };
+}
+
+function LiveStreamGridMonitor({ 
+  streams, 
+  gridSize, 
+  setGridSize, 
+  expandedStreamId, 
+  setExpandedStreamId,
+  showChat,
+  setShowChat,
+  selectedChatStream,
+  setSelectedChatStream,
+  onEndStream,
+  onRefresh 
+}: LiveStreamGridMonitorProps) {
+  const { toast } = useToast();
+  const [chatInput, setChatInput] = useState("");
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
+    { id: "1", streamId: "demo", userId: "user1", username: "Safari Fan", message: "Amazing view!", timestamp: new Date(), flagged: false },
+    { id: "2", streamId: "demo", userId: "user2", username: "Wildlife Lover", message: "Can you zoom in on that lion?", timestamp: new Date(), flagged: false },
+    { id: "3", streamId: "demo", userId: "user3", username: "First Timer", message: "This is incredible!", timestamp: new Date(), flagged: false },
+  ]);
+
+  const handleSendMessage = () => {
+    if (!chatInput.trim()) return;
+    
+    const modResult = moderateMessage(chatInput);
+    if (modResult.isBlocked) {
+      toast({ 
+        title: "Message Blocked", 
+        description: modResult.reason, 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    const newMessage: ChatMessage = {
+      id: Date.now().toString(),
+      streamId: selectedChatStream || "demo",
+      userId: "admin",
+      username: "Admin",
+      message: chatInput,
+      timestamp: new Date(),
+      flagged: false
+    };
+    
+    setChatMessages(prev => [...prev, newMessage]);
+    setChatInput("");
+  };
+
+  const handleDeleteMessage = (messageId: string) => {
+    setChatMessages(prev => prev.filter(m => m.id !== messageId));
+    toast({ title: "Message Deleted", description: "The message has been removed" });
+  };
+
+  const gridColsClass = {
+    2: "grid-cols-2",
+    3: "grid-cols-3", 
+    4: "grid-cols-4"
+  }[gridSize];
+
+  const expandedStream = expandedStreamId ? streams.find(s => s.id === expandedStreamId) : null;
+
+  return (
+    <Card className="border-none shadow-sm rounded-md bg-gray-900 overflow-hidden">
+      <div className="flex items-center justify-between p-4 bg-gray-800 border-b border-gray-700">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+            <span className="text-white font-bold text-sm">{streams.length} Live Streams</span>
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <span className="text-gray-400 text-xs mr-2">Grid Size:</span>
+          {([2, 3, 4] as const).map(size => (
+            <Button 
+              key={size}
+              size="sm"
+              variant={gridSize === size ? "default" : "ghost"}
+              className={gridSize === size ? "bg-[#ff7e29] text-white" : "text-gray-400"}
+              onClick={() => setGridSize(size)}
+              data-testid={`button-grid-${size}x${size}`}
+            >
+              {size}x{size}
+            </Button>
+          ))}
+          <div className="w-px h-6 bg-gray-600 mx-2" />
+          <Button 
+            size="sm" 
+            variant={showChat ? "default" : "ghost"}
+            className={showChat ? "bg-[#ff7e29]" : "text-gray-400"}
+            onClick={() => setShowChat(!showChat)}
+            data-testid="button-toggle-chat"
+          >
+            <MessageCircle className="w-4 h-4" />
+          </Button>
+          <Button size="sm" variant="ghost" className="text-gray-400" onClick={onRefresh} data-testid="button-refresh-grid">
+            <RefreshCw className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex">
+        <div className={`flex-1 p-2 ${showChat ? 'w-2/3' : 'w-full'}`}>
+          {expandedStream ? (
+            <div className="relative w-full aspect-video bg-black rounded-md overflow-hidden">
+              <div 
+                className="absolute inset-0 bg-cover bg-center"
+                style={{ backgroundImage: expandedStream.thumbnailUrl ? `url(${expandedStream.thumbnailUrl})` : 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)' }}
+              >
+                <div className="absolute inset-0 bg-black/30" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Play className="w-16 h-16 text-white/80" />
+                </div>
+              </div>
+              
+              <div className="absolute top-3 left-3 right-3 flex justify-between items-start z-10">
+                <Badge className="bg-red-500 text-white border-none font-bold">
+                  <Wifi className="w-3 h-3 mr-1 animate-pulse" /> LIVE
+                </Badge>
+                <Badge className="bg-black/60 backdrop-blur text-white border-none">
+                  <Users className="w-3 h-3 mr-1" /> {expandedStream.currentViewers || 0}
+                </Badge>
+              </div>
+              
+              <div className="absolute bottom-3 left-3 right-3 z-10 flex justify-between items-end">
+                <div>
+                  <p className="font-bold text-white">{expandedStream.title}</p>
+                  <p className="text-sm text-gray-300">{expandedStream.location}</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => setExpandedStreamId(null)} data-testid="button-minimize-stream">
+                    <Minimize2 className="w-4 h-4" />
+                  </Button>
+                  <Button size="sm" variant="destructive" onClick={() => onEndStream(expandedStream.id)} data-testid="button-end-expanded-stream">
+                    <StopCircle className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className={`grid ${gridColsClass} gap-2`}>
+              {streams.length === 0 ? (
+                <div className="col-span-full py-20 text-center">
+                  <Video className="w-16 h-16 mx-auto mb-4 text-gray-600" />
+                  <p className="text-gray-400 font-bold">No Live Streams</p>
+                  <p className="text-gray-500 text-sm">Live streams will appear here when hosts go live</p>
+                </div>
+              ) : (
+                streams.map(stream => (
+                  <div 
+                    key={stream.id}
+                    className="relative aspect-video bg-black rounded-md overflow-hidden group cursor-pointer"
+                    onClick={() => setExpandedStreamId(stream.id)}
+                    data-testid={`grid-stream-${stream.id}`}
+                  >
+                    <div 
+                      className="absolute inset-0 bg-cover bg-center"
+                      style={{ backgroundImage: stream.thumbnailUrl ? `url(${stream.thumbnailUrl})` : 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)' }}
+                    >
+                      <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors" />
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Maximize2 className="w-8 h-8 text-white" />
+                      </div>
+                    </div>
+                    
+                    <div className="absolute top-2 left-2 right-2 flex justify-between items-start z-10">
+                      <Badge className="bg-red-500 text-white border-none text-[10px] px-1.5 py-0.5">
+                        LIVE
+                      </Badge>
+                      <Badge className="bg-black/60 backdrop-blur text-white border-none text-[10px] px-1.5 py-0.5">
+                        {stream.currentViewers || 0}
+                      </Badge>
+                    </div>
+                    
+                    <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/80 to-transparent z-10">
+                      <p className="font-bold text-white text-xs truncate">{stream.title}</p>
+                      <p className="text-[10px] text-gray-300 truncate">{stream.location}</p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+
+        {showChat && (
+          <div className="w-1/3 border-l border-gray-700 flex flex-col bg-gray-800">
+            <div className="p-3 border-b border-gray-700 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MessageCircle className="w-4 h-4 text-[#ff7e29]" />
+                <span className="text-white font-bold text-sm">Live Chat</span>
+              </div>
+              <Badge className="bg-green-500/20 text-green-400 border-none text-xs">
+                Moderation Active
+              </Badge>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto p-3 space-y-2 max-h-[400px]">
+              {chatMessages.map(msg => (
+                <div key={msg.id} className={`p-2 rounded-md ${msg.flagged ? 'bg-red-900/30 border border-red-500/50' : 'bg-gray-700/50'}`}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs font-bold text-[#ff7e29]">{msg.username}</span>
+                    <div className="flex items-center gap-1">
+                      <span className="text-[10px] text-gray-500">
+                        {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                      <Button 
+                        size="icon" 
+                        variant="ghost" 
+                        onClick={() => handleDeleteMessage(msg.id)}
+                        data-testid={`button-delete-msg-${msg.id}`}
+                      >
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  </div>
+                  <p className="text-sm text-gray-200">{msg.message}</p>
+                  {msg.flagged && (
+                    <div className="mt-1 flex items-center gap-1 text-red-400 text-[10px]">
+                      <ShieldAlert className="w-3 h-3" />
+                      <span>{msg.flagReason}</span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            
+            <div className="p-3 border-t border-gray-700">
+              <div className="flex gap-2">
+                <Input 
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                  placeholder="Send admin message..."
+                  className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-500"
+                  data-testid="input-chat-message"
+                />
+                <Button 
+                  size="icon" 
+                  className="bg-[#ff7e29]" 
+                  onClick={handleSendMessage}
+                  data-testid="button-send-chat"
+                >
+                  <SendIcon className="w-4 h-4" />
+                </Button>
+              </div>
+              <p className="text-[10px] text-gray-500 mt-2 flex items-center gap-1">
+                <ShieldAlert className="w-3 h-3" />
+                Auto-moderation blocks contact details and adult content
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </Card>
   );
 }
 
