@@ -31,9 +31,11 @@ import {
   Heart,
   Star,
   Maximize2,
+  Minimize2,
   Settings,
   Wifi,
-  Camera
+  Camera,
+  X
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -82,6 +84,16 @@ export default function VirtualToursPage() {
     }, 3000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isFullscreen) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isFullscreen]);
 
   const upcomingExperiences = [
     { title: "Amboseli Elephant Trail Live", date: "Tomorrow, 10:00 AM", price: "9.99", image: "https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?auto=format&fit=crop&q=80", viewers: 234 },
@@ -259,12 +271,27 @@ export default function VirtualToursPage() {
                     </Badge>
                   </div>
                   <div className="flex gap-2">
-                    <button className="w-10 h-10 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-colors">
+                    <button 
+                      className="w-10 h-10 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-colors"
+                      data-testid="button-like"
+                    >
                       <Heart className="w-5 h-5 text-white" />
                     </button>
-                    <button className="w-10 h-10 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-colors">
+                    <button 
+                      className="w-10 h-10 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-colors"
+                      data-testid="button-share"
+                    >
                       <Share2 className="w-5 h-5 text-white" />
                     </button>
+                    {isFullscreen && (
+                      <button 
+                        onClick={() => setIsFullscreen(false)}
+                        className="w-10 h-10 rounded-xl bg-red-500/80 backdrop-blur-xl border border-red-400/50 flex items-center justify-center hover:bg-red-500 transition-colors"
+                        data-testid="button-exit-fullscreen"
+                      >
+                        <X className="w-5 h-5 text-white" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -287,8 +314,9 @@ export default function VirtualToursPage() {
                     <button 
                       onClick={() => setIsFullscreen(!isFullscreen)}
                       className="w-12 h-12 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-colors"
+                      data-testid="button-fullscreen"
                     >
-                      <Maximize2 className="w-5 h-5 text-white" />
+                      {isFullscreen ? <Minimize2 className="w-5 h-5 text-white" /> : <Maximize2 className="w-5 h-5 text-white" />}
                     </button>
                   </div>
                 </div>
