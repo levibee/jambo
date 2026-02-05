@@ -61,7 +61,14 @@ import {
   Check,
   X,
   ArrowRight,
-  Info
+  Info,
+  Building,
+  Video,
+  Maximize2,
+  Volume2,
+  VolumeX,
+  Wifi,
+  StopCircle
 } from "lucide-react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from 'recharts';
 import {
@@ -227,6 +234,425 @@ function LiveMonitoringTab() {
       </Card>
     </div>
   )
+}
+
+interface VirtualExperience {
+  id: string;
+  hostId: string;
+  title: string;
+  description: string;
+  location: string;
+  priceUsd: number;
+  thumbnailUrl: string | null;
+  isVirtual: boolean | null;
+  isLive: boolean | null;
+  streamUrl: string | null;
+  rankingPosition: number | null;
+  placementFee: number | null;
+  viewerCount: number | null;
+  totalViews: number | null;
+  currentViewers?: number;
+  scheduledAt: string | null;
+}
+
+function VirtualExperiencesMonitoringTab() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedExperience, setSelectedExperience] = useState<VirtualExperience | null>(null);
+  const [showAnalytics, setShowAnalytics] = useState(false);
+
+  const { data, isLoading, refetch } = useQuery<{
+    experiences: VirtualExperience[];
+    liveExperiences: VirtualExperience[];
+    scheduledExperiences: VirtualExperience[];
+    stats: { total: number; live: number; scheduled: number; totalViewers: number };
+  }>({
+    queryKey: ['admin-virtual-experiences'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/virtual-experiences');
+      if (!res.ok) throw new Error('Failed to fetch virtual experiences');
+      return res.json();
+    },
+    refetchInterval: 10000
+  });
+
+  const { data: analyticsData } = useQuery<{
+    locationData: { name: string; count: number; code?: string }[];
+    stats: { totalExperiences: number; liveNow: number; totalViews: number; uniqueViewers: number; currentViewers: number; countries: number };
+    topExperiences: { id: string; title: string; views: number; isLive: boolean }[];
+  }>({
+    queryKey: ['admin-virtual-analytics'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/virtual-experiences/analytics');
+      if (!res.ok) throw new Error('Failed to fetch analytics');
+      return res.json();
+    },
+    refetchInterval: 30000
+  });
+
+  const endStreamMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/admin/virtual-experiences/${id}/end-stream`, { method: 'POST' });
+      if (!res.ok) throw new Error('Failed to end stream');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-virtual-experiences'] });
+      toast({ title: "Stream Ended", description: "The virtual experience has been stopped." });
+    }
+  });
+
+  const goLiveMutation = useMutation({
+    mutationFn: async ({ id, streamUrl }: { id: string; streamUrl?: string }) => {
+      const res = await fetch(`/api/admin/virtual-experiences/${id}/go-live`, { 
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ streamUrl })
+      });
+      if (!res.ok) throw new Error('Failed to go live');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-virtual-experiences'] });
+      toast({ title: "Now Live!", description: "The virtual experience is now streaming." });
+    }
+  });
+
+  const updateRankingMutation = useMutation({
+    mutationFn: async ({ id, rankingPosition, placementFee }: { id: string; rankingPosition: number; placementFee: number }) => {
+      const res = await fetch(`/api/admin/virtual-experiences/${id}/update-ranking`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rankingPosition, placementFee })
+      });
+      if (!res.ok) throw new Error('Failed to update ranking');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-virtual-experiences'] });
+      toast({ title: "Ranking Updated", description: "Placement position has been updated." });
+    }
+  });
+
+  const COLORS = ['#ff7e29', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4'];
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Virtual Experiences Control</h2>
+          <p className="text-sm text-gray-500">Monitor and manage live virtual safaris and experiences</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" className="rounded-xl" onClick={() => setShowAnalytics(!showAnalytics)}>
+            <PieChartIcon className="w-4 h-4 mr-2" /> {showAnalytics ? 'Hide Analytics' : 'Show Analytics'}
+          </Button>
+          <Button className="bg-[#ff7e29] rounded-xl" onClick={() => refetch()}>
+            <RefreshCw className="w-4 h-4 mr-2" /> Refresh
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card className="p-4 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Experiences</p>
+          <p className="text-2xl font-black text-gray-900">{data?.stats.total || 0}</p>
+        </Card>
+        <Card className="p-4 border-none shadow-sm bg-red-50 rounded-2xl">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+            <p className="text-[10px] font-black text-red-600 uppercase tracking-widest">Live Now</p>
+          </div>
+          <p className="text-2xl font-black text-red-700">{data?.stats.live || 0}</p>
+        </Card>
+        <Card className="p-4 border-none shadow-sm bg-blue-50 rounded-2xl">
+          <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Current Viewers</p>
+          <p className="text-2xl font-black text-blue-700">{data?.stats.totalViewers || 0}</p>
+        </Card>
+        <Card className="p-4 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Countries</p>
+          <p className="text-2xl font-black text-green-700">{analyticsData?.stats.countries || 0}</p>
+        </Card>
+      </div>
+
+      {showAnalytics && analyticsData && (
+        <Card className="border-none shadow-sm rounded-2xl bg-white p-6">
+          <h3 className="text-lg font-black mb-4">Viewer Analytics</h3>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div>
+              <p className="text-sm font-bold text-gray-600 mb-4">Viewers by Location</p>
+              <div className="h-[250px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={analyticsData.locationData.slice(0, 8)}
+                      dataKey="count"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={80}
+                      label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
+                    >
+                      {analyticsData.locationData.slice(0, 8).map((_, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <RechartsTooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+            <div>
+              <p className="text-sm font-bold text-gray-600 mb-4">Top Experiences</p>
+              <div className="space-y-3">
+                {analyticsData.topExperiences.map((exp, i) => (
+                  <div key={exp.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                    <div className="flex items-center gap-3">
+                      <span className="w-6 h-6 rounded-full bg-[#ff7e29] text-white text-xs flex items-center justify-center font-bold">{i + 1}</span>
+                      <span className="font-medium text-sm">{exp.title}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {exp.isLive && <Badge className="bg-red-100 text-red-700 border-none text-xs">LIVE</Badge>}
+                      <span className="text-sm text-gray-500">{exp.views?.toLocaleString() || 0} views</span>
+                    </div>
+                  </div>
+                ))}
+                {analyticsData.topExperiences.length === 0 && (
+                  <p className="text-sm text-gray-400 text-center py-4">No experience data yet</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {data?.liveExperiences && data.liveExperiences.length > 0 && (
+        <Card className="border-none shadow-sm rounded-2xl bg-white">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
+              <CardTitle className="text-lg font-black">Live Streams ({data.liveExperiences.length})</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {data.liveExperiences.map((exp) => (
+                <div 
+                  key={exp.id} 
+                  className={`relative rounded-2xl overflow-hidden bg-gray-900 aspect-video cursor-pointer group ${selectedExperience?.id === exp.id ? 'ring-4 ring-[#ff7e29]' : ''}`}
+                  onClick={() => setSelectedExperience(selectedExperience?.id === exp.id ? null : exp)}
+                  data-testid={`stream-${exp.id}`}
+                >
+                  <div 
+                    className="absolute inset-0 bg-cover bg-center"
+                    style={{ backgroundImage: exp.thumbnailUrl ? `url(${exp.thumbnailUrl})` : 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)' }}
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                  </div>
+                  
+                  <div className="absolute top-3 left-3 right-3 flex justify-between items-start z-10">
+                    <Badge className="bg-red-500 text-white border-none font-bold text-xs">
+                      <Wifi className="w-3 h-3 mr-1 animate-pulse" /> LIVE
+                    </Badge>
+                    <Badge className="bg-black/60 backdrop-blur text-white border-none">
+                      <Users className="w-3 h-3 mr-1" /> {exp.currentViewers || exp.viewerCount || 0}
+                    </Badge>
+                  </div>
+                  
+                  <div className="absolute bottom-3 left-3 right-3 z-10">
+                    <p className="font-bold text-white text-sm truncate">{exp.title}</p>
+                    <p className="text-xs text-gray-300">{exp.location}</p>
+                  </div>
+                  
+                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 z-10">
+                    <div className="flex gap-2">
+                      <Button 
+                        size="sm" 
+                        variant="secondary" 
+                        className="rounded-xl"
+                        onClick={(e) => { e.stopPropagation(); setSelectedExperience(exp); }}
+                      >
+                        <Maximize2 className="w-4 h-4" />
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="destructive" 
+                        className="rounded-xl"
+                        onClick={(e) => { e.stopPropagation(); endStreamMutation.mutate(exp.id); }}
+                      >
+                        <StopCircle className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card className="border-none shadow-sm rounded-2xl bg-white">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-lg font-black">All Virtual Experiences</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {data?.experiences?.length === 0 ? (
+              <div className="py-12 text-center text-gray-500">
+                <Video className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No virtual experiences yet</p>
+                <p className="text-sm">Virtual experiences will appear here when hosts create them</p>
+              </div>
+            ) : (
+              data?.experiences?.map((exp) => (
+                <div key={exp.id} className="p-4 rounded-2xl border border-gray-100 hover:border-gray-200 transition-all">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <div 
+                        className="w-20 h-12 rounded-xl bg-cover bg-center bg-gray-100 relative overflow-hidden"
+                        style={{ backgroundImage: exp.thumbnailUrl ? `url(${exp.thumbnailUrl})` : undefined }}
+                      >
+                        {exp.isLive && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                            <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <p className="font-bold text-gray-900">{exp.title}</p>
+                        <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                          <span>{exp.location}</span>
+                          <span>•</span>
+                          <span>${exp.priceUsd}</span>
+                          <span>•</span>
+                          <span>{exp.totalViews || 0} total views</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {exp.isLive ? (
+                        <Badge className="bg-red-100 text-red-700 border-none font-bold">
+                          <Wifi className="w-3 h-3 mr-1" /> LIVE
+                        </Badge>
+                      ) : (
+                        <Badge className="bg-gray-100 text-gray-600 border-none">Offline</Badge>
+                      )}
+                      {(exp.rankingPosition || 0) > 0 && (
+                        <Badge className="bg-yellow-100 text-yellow-700 border-none font-bold">
+                          Rank #{exp.rankingPosition}
+                        </Badge>
+                      )}
+                      <div className="flex gap-2">
+                        {exp.isLive ? (
+                          <Button 
+                            size="sm" 
+                            variant="destructive" 
+                            className="rounded-xl"
+                            onClick={() => endStreamMutation.mutate(exp.id)}
+                            disabled={endStreamMutation.isPending}
+                          >
+                            <StopCircle className="w-4 h-4 mr-1" /> End
+                          </Button>
+                        ) : (
+                          <Button 
+                            size="sm" 
+                            className="rounded-xl bg-green-600 hover:bg-green-700"
+                            onClick={() => goLiveMutation.mutate({ id: exp.id })}
+                            disabled={goLiveMutation.isPending}
+                          >
+                            <Play className="w-4 h-4 mr-1" /> Go Live
+                          </Button>
+                        )}
+                        <Select 
+                          value={String(exp.rankingPosition || 0)}
+                          onValueChange={(val) => updateRankingMutation.mutate({ 
+                            id: exp.id, 
+                            rankingPosition: parseInt(val), 
+                            placementFee: parseInt(val) * 100 
+                          })}
+                        >
+                          <SelectTrigger className="w-[100px] h-9 rounded-xl text-xs">
+                            <SelectValue placeholder="Rank" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="0">No Rank</SelectItem>
+                            <SelectItem value="1">Rank #1</SelectItem>
+                            <SelectItem value="2">Rank #2</SelectItem>
+                            <SelectItem value="3">Rank #3</SelectItem>
+                            <SelectItem value="5">Rank #5</SelectItem>
+                            <SelectItem value="10">Rank #10</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={!!selectedExperience} onOpenChange={() => setSelectedExperience(null)}>
+        <DialogContent className="max-w-4xl p-0 bg-gray-900 border-none overflow-hidden">
+          {selectedExperience && (
+            <div className="relative aspect-video">
+              <div 
+                className="absolute inset-0 bg-cover bg-center"
+                style={{ backgroundImage: selectedExperience.thumbnailUrl ? `url(${selectedExperience.thumbnailUrl})` : 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)' }}
+              >
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+              </div>
+              
+              <div className="absolute top-4 left-4 right-4 flex justify-between z-10">
+                <Badge className="bg-red-500 text-white border-none font-bold">
+                  <Wifi className="w-3 h-3 mr-1 animate-pulse" /> LIVE
+                </Badge>
+                <div className="flex gap-2">
+                  <Badge className="bg-black/60 backdrop-blur text-white border-none">
+                    <Users className="w-3 h-3 mr-1" /> {selectedExperience.currentViewers || selectedExperience.viewerCount || 0} watching
+                  </Badge>
+                  <Badge className="bg-black/60 backdrop-blur text-white border-none">
+                    <Globe className="w-3 h-3 mr-1" /> {analyticsData?.stats.countries || 0} countries
+                  </Badge>
+                </div>
+              </div>
+              
+              <div className="absolute inset-0 flex items-center justify-center z-10">
+                <div className="text-center">
+                  <div className="w-20 h-20 border-4 border-orange-500/30 border-t-orange-500 rounded-full animate-spin mb-4 mx-auto" />
+                  <p className="text-white font-bold text-lg">{selectedExperience.title}</p>
+                  <p className="text-gray-400 text-sm">{selectedExperience.location}</p>
+                </div>
+              </div>
+              
+              <div className="absolute bottom-4 left-4 right-4 flex justify-between items-end z-10">
+                <div className="text-white">
+                  <p className="font-black text-xl">{selectedExperience.title}</p>
+                  <p className="text-gray-300 text-sm">{selectedExperience.location} • ${selectedExperience.priceUsd}</p>
+                </div>
+                <Button 
+                  variant="destructive" 
+                  className="rounded-xl"
+                  onClick={() => { endStreamMutation.mutate(selectedExperience.id); setSelectedExperience(null); }}
+                >
+                  <StopCircle className="w-4 h-4 mr-2" /> End Stream
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
 
 function PartnerManagementTab() {
@@ -594,6 +1020,7 @@ export default function AdminDashboard() {
       { icon: Car, label: "Incoming Transfers", value: "transfers" },
       { icon: MapPin, label: "Driver Tracking", value: "driver-tracking" },
       { icon: Radio, label: "Live Monitoring", value: "streams" },
+      { icon: Video, label: "Virtual Experiences", value: "virtual-experiences" },
       { icon: Users, label: "Partner Management", value: "partners" },
       { icon: ShieldCheck, label: "Fleet & Verification", value: "fleet", link: "/admin/fleet" },
       { icon: DollarSign, label: "Commissions", value: "commissions", link: "/admin/commissions" },
@@ -710,6 +1137,7 @@ export default function AdminDashboard() {
                   {activeTab === "overview" && <OverviewTab stats={stats} revenueData={revenueData} analytics={analytics} loading={analyticsLoading} />}
                   {activeTab === "streams" && <LiveMonitoringTab />}
                   {activeTab === "monitoring" && <LiveMonitoringTab />}
+                  {activeTab === "virtual-experiences" && <VirtualExperiencesMonitoringTab />}
                   {activeTab === "users" && <UserManagementTab />}
                   {activeTab === "transfers" && <TransferManagementTab />}
                   {activeTab === "driver-tracking" && <DriverTrackingTab />}
