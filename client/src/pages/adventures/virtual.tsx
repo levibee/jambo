@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -16,15 +16,11 @@ import {
   Users, 
   MessageSquare, 
   Clock, 
-  Shield, 
   Share2,
   Send,
-  Sparkles,
-  Zap,
   Calendar,
   CreditCard,
   History,
-  CheckCircle2,
   Crown,
   Globe,
   Video,
@@ -35,7 +31,13 @@ import {
   Settings,
   Wifi,
   Camera,
-  X
+  X,
+  ThumbsUp,
+  ThumbsDown,
+  MoreHorizontal,
+  Bell,
+  ChevronRight,
+  Pause
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -46,7 +48,10 @@ export default function VirtualToursPage() {
   const [isMuted, setIsMuted] = useState(true);
   const [showPaywall, setShowPaywall] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isTheaterMode, setIsTheaterMode] = useState(false);
   const [viewerCount, setViewerCount] = useState(1243);
+  const [showControls, setShowControls] = useState(true);
+  const videoContainerRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -78,6 +83,30 @@ export default function VirtualToursPage() {
     setIsPlaying(true);
   };
 
+  const toggleFullscreen = async () => {
+    if (!videoContainerRef.current) return;
+    
+    try {
+      if (!document.fullscreenElement) {
+        await videoContainerRef.current.requestFullscreen();
+        setIsFullscreen(true);
+      } else {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    } catch (err) {
+      console.error("Fullscreen error:", err);
+    }
+  };
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
   useEffect(() => {
     const interval = setInterval(() => {
       setViewerCount(prev => prev + Math.floor(Math.random() * 5) - 2);
@@ -86,14 +115,25 @@ export default function VirtualToursPage() {
   }, []);
 
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isFullscreen) {
-        setIsFullscreen(false);
-      }
+    let timeout: NodeJS.Timeout;
+    const handleMouseMove = () => {
+      setShowControls(true);
+      clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        if (isPlaying) setShowControls(false);
+      }, 3000);
     };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [isFullscreen]);
+    
+    if (videoContainerRef.current) {
+      videoContainerRef.current.addEventListener('mousemove', handleMouseMove);
+    }
+    return () => {
+      if (videoContainerRef.current) {
+        videoContainerRef.current.removeEventListener('mousemove', handleMouseMove);
+      }
+      clearTimeout(timeout);
+    };
+  }, [isPlaying]);
 
   const upcomingExperiences = [
     { title: "Amboseli Elephant Trail Live", date: "Tomorrow, 10:00 AM", price: "9.99", image: "https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?auto=format&fit=crop&q=80", viewers: 234 },
@@ -108,80 +148,35 @@ export default function VirtualToursPage() {
   ];
 
   const liveStats = [
-    { icon: Users, label: "Viewers", value: viewerCount.toLocaleString(), color: "text-blue-500" },
-    { icon: Globe, label: "Countries", value: "42", color: "text-green-500" },
-    { icon: Heart, label: "Reactions", value: "2.4k", color: "text-red-500" },
-    { icon: Share2, label: "Shares", value: "156", color: "text-purple-500" }
+    { icon: Users, label: "Watching", value: viewerCount.toLocaleString(), color: "text-red-500" },
+    { icon: Globe, label: "Countries", value: "42", color: "text-blue-500" },
+    { icon: Heart, label: "Likes", value: "2.4k", color: "text-pink-500" },
+    { icon: Share2, label: "Shares", value: "156", color: "text-green-500" }
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950 text-white selection:bg-orange-500 selection:text-white">
+    <div className="min-h-screen bg-white dark:bg-gray-950">
       <Navbar />
       
-      <main className="pt-28 pb-20">
-        <div className="relative mb-8 px-6">
-          <div className="absolute inset-0 bg-gradient-to-r from-orange-600/20 via-transparent to-orange-600/10 blur-3xl pointer-events-none" />
-          
-          <div className="max-w-7xl mx-auto relative z-10">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-center mb-12"
-            >
-              <Badge className="bg-red-500/20 text-red-400 border-red-500/30 mb-6 px-6 py-2 rounded-full font-black tracking-widest uppercase text-xs animate-pulse">
-                <Wifi className="w-3 h-3 mr-2 inline animate-pulse" /> Live Now
-              </Badge>
-              <h1 className="text-5xl md:text-7xl lg:text-8xl font-heading font-black tracking-tight leading-none mb-6">
-                <span className="bg-gradient-to-r from-white via-orange-200 to-orange-400 bg-clip-text text-transparent">Maasai Mara</span>
-                <br />
-                <span className="text-orange-500 font-thin italic">Sunset Safari</span>
-              </h1>
-              <p className="text-xl text-gray-400 font-medium max-w-2xl mx-auto leading-relaxed">
-                Experience the wild through our cinematic 4K live stream. Interact with expert guides in real-time as the African sun sets over the savanna.
-              </p>
-            </motion.div>
-
-            <div className="grid lg:grid-cols-4 gap-4 mb-8">
-              {liveStats.map((stat, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.1 }}
-                  className="bg-white/5 backdrop-blur-xl rounded-2xl p-4 border border-white/10 flex items-center gap-4"
-                >
-                  <div className={`w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center ${stat.color}`}>
-                    <stat.icon className="w-6 h-6" />
+      <main className={`pt-20 ${isTheaterMode ? 'bg-black' : ''}`}>
+        <div className={`${isTheaterMode ? 'max-w-full px-0' : 'max-w-7xl mx-auto px-4 lg:px-6'}`}>
+          <div className={`grid ${isTheaterMode ? 'grid-cols-1' : 'lg:grid-cols-3'} gap-6 pt-4`}>
+            <div className={`${isTheaterMode ? 'col-span-1' : 'lg:col-span-2'}`}>
+              <div 
+                ref={videoContainerRef}
+                className={`relative rounded-xl overflow-hidden bg-black group ${isTheaterMode ? 'aspect-[21/9]' : 'aspect-video'} ${isFullscreen ? 'rounded-none' : ''}`}
+                onMouseEnter={() => setShowControls(true)}
+              >
+                <div className="absolute inset-0 bg-black">
+                  <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&q=80')] bg-cover bg-center">
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30" />
                   </div>
-                  <div>
-                    <p className="text-2xl font-black">{stat.value}</p>
-                    <p className="text-xs text-gray-500 font-bold uppercase tracking-widest">{stat.label}</p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </div>
+                </div>
 
-        <div className="px-6 max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-4 gap-6 mb-16">
-            <motion.div 
-              className="lg:col-span-3"
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5 }}
-            >
-      <div className={`relative rounded-[2rem] overflow-hidden bg-black shadow-2xl shadow-orange-500/10 group border border-white/10 ${isFullscreen ? 'fixed inset-0 z-[100] m-0 rounded-none' : 'aspect-video'}`}>
-        <div className="absolute inset-0 bg-black">
-          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&q=80')] bg-cover bg-center">
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40" />
-          </div>
-        </div>
-
-                <div className="absolute inset-0 flex items-center justify-center">
+                <div className="absolute inset-0 flex items-center justify-center z-10">
                   {!isPlaying ? (
                     <motion.div 
-                      className="text-center z-20"
+                      className="text-center"
                       initial={{ scale: 0.9, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                     >
@@ -189,26 +184,18 @@ export default function VirtualToursPage() {
                         whileHover={{ scale: 1.1 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={() => setIsPlaying(true)}
-                        className="w-28 h-28 rounded-full bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center shadow-2xl shadow-orange-500/40 mb-8 mx-auto ring-4 ring-white/20 ring-offset-4 ring-offset-black/50"
+                        className="w-20 h-20 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-2xl mb-4 mx-auto transition-colors"
+                        data-testid="button-play"
                       >
-                        <Play className="w-12 h-12 text-white fill-white ml-2" />
+                        <Play className="w-8 h-8 text-black fill-black ml-1" />
                       </motion.button>
-                      <h3 className="text-3xl font-black text-white mb-2">Ready to explore?</h3>
-                      <p className="text-gray-400 font-bold">Start your 2-minute free preview</p>
-                      <div className="flex items-center justify-center gap-6 mt-8">
-                        <Badge className="bg-white/10 border-white/20 text-white px-4 py-2 rounded-full">
-                          <Camera className="w-4 h-4 mr-2" /> 4K Ultra HD
-                        </Badge>
-                        <Badge className="bg-white/10 border-white/20 text-white px-4 py-2 rounded-full">
-                          <Volume2 className="w-4 h-4 mr-2" /> Spatial Audio
-                        </Badge>
-                      </div>
+                      <p className="text-white font-medium text-sm">Click to start 2-min preview</p>
                     </motion.div>
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
                       <div className="text-center">
-                        <div className="w-20 h-20 border-4 border-orange-500/30 border-t-orange-500 rounded-full animate-spin mb-6 mx-auto" />
-                        <p className="text-gray-400 font-black tracking-widest uppercase text-sm">Connecting to Safari...</p>
+                        <div className="w-16 h-16 border-4 border-white/30 border-t-white rounded-full animate-spin mb-4 mx-auto" />
+                        <p className="text-white/80 font-medium text-sm">Connecting to live stream...</p>
                       </div>
                     </div>
                   )}
@@ -219,319 +206,363 @@ export default function VirtualToursPage() {
                     <motion.div 
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      className="absolute inset-0 z-50 bg-black/95 backdrop-blur-2xl flex items-center justify-center p-8 text-center"
+                      className="absolute inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-6 text-center"
                     >
-                      <div className="max-w-lg">
-                        <motion.div 
-                          className="w-24 h-24 rounded-[2rem] bg-gradient-to-br from-orange-500/20 to-orange-600/20 flex items-center justify-center mx-auto mb-8 border border-orange-500/30"
-                          animate={{ scale: [1, 1.05, 1] }}
-                          transition={{ repeat: Infinity, duration: 2 }}
-                        >
-                          <Lock className="w-12 h-12 text-orange-500" />
-                        </motion.div>
-                        <h2 className="text-4xl md:text-5xl font-black text-white mb-6 tracking-tight">Preview Complete</h2>
-                        <p className="text-gray-400 font-bold mb-10 leading-relaxed text-lg">
-                          Unlock unlimited access to all live safaris, past recordings, and exclusive behind-the-scenes content.
+                      <div className="max-w-md">
+                        <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-6">
+                          <Lock className="w-8 h-8 text-white" />
+                        </div>
+                        <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">Preview Complete</h2>
+                        <p className="text-gray-400 mb-8 text-sm">
+                          Unlock unlimited access to all live safaris, recordings, and exclusive content.
                         </p>
-                        <div className="grid gap-4">
+                        <div className="space-y-3">
                           <Button 
                             onClick={() => handleUnlock('subscription')}
-                            className="h-16 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-xl font-black shadow-xl shadow-orange-500/30 text-white border-none"
+                            className="w-full h-12 rounded-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold border-none"
                           >
-                            <Crown className="w-5 h-5 mr-2" /> Subscribe $29/mo
+                            <Crown className="w-4 h-4 mr-2" /> Subscribe $29/mo
                           </Button>
                           <Button 
                             variant="outline" 
                             onClick={() => handleUnlock('one-time')} 
-                            className="h-16 rounded-2xl border-white/20 bg-white/5 hover:bg-white/10 font-black text-xl text-white"
+                            className="w-full h-12 rounded-full border-white/20 bg-white/5 hover:bg-white/10 font-bold text-white"
                           >
-                            <CreditCard className="w-5 h-5 mr-2" /> Pay Once $9.99
+                            <CreditCard className="w-4 h-4 mr-2" /> Pay Once $9.99
                           </Button>
                         </div>
                         <button 
                           onClick={handleRestartPreview}
-                          className="text-gray-500 text-sm mt-6 font-medium hover:text-gray-300 transition-colors"
+                          className="text-gray-500 text-xs mt-6 font-medium hover:text-gray-300 transition-colors"
                         >
-                          Restart 2-minute preview instead
+                          Restart preview instead
                         </button>
-                        <p className="text-gray-600 text-xs mt-2 font-medium">7-day money-back guarantee</p>
                       </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
 
-                <div className="absolute top-6 left-6 right-6 flex justify-between z-30">
-                  <div className="flex gap-3">
-                    <Badge className="bg-red-500 text-white border-none px-4 py-2 rounded-full font-black text-xs tracking-widest shadow-lg shadow-red-500/30">
-                      <span className="w-2 h-2 bg-white rounded-full mr-2 inline-block animate-pulse" />
-                      LIVE 4K
-                    </Badge>
-                    <Badge className="bg-black/60 backdrop-blur-xl border-white/10 text-white px-4 py-2 rounded-full font-bold">
-                      <Users className="w-4 h-4 mr-2 inline" /> {viewerCount.toLocaleString()}
-                    </Badge>
-                  </div>
-                  <div className="flex gap-2">
-                    <button 
-                      className="w-10 h-10 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-colors"
-                      data-testid="button-like"
+                <AnimatePresence>
+                  {showControls && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="absolute inset-0 z-20 pointer-events-none"
                     >
-                      <Heart className="w-5 h-5 text-white" />
-                    </button>
-                    <button 
-                      className="w-10 h-10 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-colors"
-                      data-testid="button-share"
-                    >
-                      <Share2 className="w-5 h-5 text-white" />
-                    </button>
-                    {isFullscreen && (
-                      <button 
-                        onClick={() => setIsFullscreen(false)}
-                        className="w-10 h-10 rounded-xl bg-red-500/80 backdrop-blur-xl border border-red-400/50 flex items-center justify-center hover:bg-red-500 transition-colors"
-                        data-testid="button-exit-fullscreen"
-                      >
-                        <X className="w-5 h-5 text-white" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between z-30">
-                  <div className="flex items-center gap-4">
-                    <button onClick={() => setIsMuted(!isMuted)} className="w-12 h-12 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-colors">
-                      {isMuted ? <VolumeX className="w-5 h-5 text-red-400" /> : <Volume2 className="w-5 h-5 text-white" />}
-                    </button>
-                    {isPreviewMode && isPlaying && (
-                      <div className="bg-black/60 backdrop-blur-xl rounded-xl px-4 py-2 border border-white/10">
-                        <span className="text-[10px] font-black uppercase text-orange-400 tracking-widest block">Preview</span>
-                        <span className="text-2xl font-black tabular-nums text-white">{Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}</span>
+                      <div className="absolute top-4 left-4 right-4 flex justify-between items-start pointer-events-auto">
+                        <div className="flex gap-2">
+                          <Badge className="bg-red-600 text-white border-none px-3 py-1.5 rounded-md font-semibold text-xs shadow-lg">
+                            <span className="w-2 h-2 bg-white rounded-full mr-2 inline-block animate-pulse" />
+                            LIVE
+                          </Badge>
+                          <Badge className="bg-black/60 backdrop-blur-sm border-none text-white px-3 py-1.5 rounded-md font-medium text-xs">
+                            <Users className="w-3 h-3 mr-1.5" /> {viewerCount.toLocaleString()}
+                          </Badge>
+                        </div>
+                        <div className="flex gap-2">
+                          <button 
+                            className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center hover:bg-black/80 transition-colors"
+                            data-testid="button-like-video"
+                          >
+                            <Heart className="w-4 h-4 text-white" />
+                          </button>
+                          <button 
+                            className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center hover:bg-black/80 transition-colors"
+                            data-testid="button-share-video"
+                          >
+                            <Share2 className="w-4 h-4 text-white" />
+                          </button>
+                        </div>
                       </div>
-                    )}
+
+                      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pointer-events-auto">
+                        <div className="h-1 bg-white/20 rounded-full mb-4 overflow-hidden">
+                          <div className="h-full bg-red-600 rounded-full w-1/3 relative">
+                            <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-red-600 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <button 
+                              onClick={() => setIsPlaying(!isPlaying)}
+                              className="w-10 h-10 flex items-center justify-center hover:bg-white/10 rounded-full transition-colors"
+                              data-testid="button-play-pause"
+                            >
+                              {isPlaying ? <Pause className="w-5 h-5 text-white" /> : <Play className="w-5 h-5 text-white fill-white" />}
+                            </button>
+                            <button 
+                              onClick={() => setIsMuted(!isMuted)} 
+                              className="w-10 h-10 flex items-center justify-center hover:bg-white/10 rounded-full transition-colors"
+                              data-testid="button-mute"
+                            >
+                              {isMuted ? <VolumeX className="w-5 h-5 text-white" /> : <Volume2 className="w-5 h-5 text-white" />}
+                            </button>
+                            {isPreviewMode && isPlaying && (
+                              <div className="flex items-center gap-2 text-white text-sm font-medium">
+                                <span>{Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}</span>
+                                <span className="text-white/50">/</span>
+                                <span className="text-white/50">2:00</span>
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <button 
+                              onClick={() => setIsTheaterMode(!isTheaterMode)}
+                              className="w-10 h-10 flex items-center justify-center hover:bg-white/10 rounded-full transition-colors"
+                              data-testid="button-theater"
+                            >
+                              <Settings className="w-5 h-5 text-white" />
+                            </button>
+                            <button 
+                              onClick={toggleFullscreen}
+                              className="w-10 h-10 flex items-center justify-center hover:bg-white/10 rounded-full transition-colors"
+                              data-testid="button-fullscreen"
+                            >
+                              {isFullscreen ? <Minimize2 className="w-5 h-5 text-white" /> : <Maximize2 className="w-5 h-5 text-white" />}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <div className="py-4">
+                <h1 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+                  Maasai Mara Sunset Safari - Live Wildlife Experience
+                </h1>
+                <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
+                  <span className="flex items-center gap-1">
+                    <Users className="w-4 h-4" /> {viewerCount.toLocaleString()} watching now
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-4 h-4" /> Started 45 min ago
+                  </span>
+                </div>
+                
+                <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100 dark:border-gray-800">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#ff7e29] to-orange-600 flex items-center justify-center text-white font-bold text-lg">
+                      JX
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-gray-900 dark:text-white">Jambo Xpress Safaris</h3>
+                      <p className="text-sm text-gray-500">12K subscribers</p>
+                    </div>
+                    <Button className="rounded-full bg-gray-900 dark:bg-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100 font-semibold ml-2">
+                      <Bell className="w-4 h-4 mr-2" /> Subscribe
+                    </Button>
                   </div>
-                  <div className="flex gap-2">
-                    <button className="w-12 h-12 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-colors">
-                      <Settings className="w-5 h-5 text-white" />
-                    </button>
-                    <button 
-                      onClick={() => setIsFullscreen(!isFullscreen)}
-                      className="w-12 h-12 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-colors"
-                      data-testid="button-fullscreen"
-                    >
-                      {isFullscreen ? <Minimize2 className="w-5 h-5 text-white" /> : <Maximize2 className="w-5 h-5 text-white" />}
-                    </button>
+                  <div className="flex items-center gap-2">
+                    <div className="flex bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                      <button className="flex items-center gap-2 px-4 py-2 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors" data-testid="button-like">
+                        <ThumbsUp className="w-4 h-4" />
+                        <span className="font-medium text-sm">2.4K</span>
+                      </button>
+                      <div className="w-px bg-gray-200 dark:bg-gray-700" />
+                      <button className="px-4 py-2 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors" data-testid="button-dislike">
+                        <ThumbsDown className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <Button variant="ghost" className="rounded-full bg-gray-100 dark:bg-gray-800">
+                      <Share2 className="w-4 h-4 mr-2" /> Share
+                    </Button>
+                    <Button variant="ghost" size="icon" className="rounded-full bg-gray-100 dark:bg-gray-800">
+                      <MoreHorizontal className="w-4 h-4" />
+                    </Button>
                   </div>
                 </div>
 
-                <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/10">
-                  <div className="h-full bg-gradient-to-r from-orange-500 to-orange-600 w-1/3 animate-pulse" />
+                <Card className="mt-4 bg-gray-50 dark:bg-gray-900 border-none rounded-xl">
+                  <CardContent className="p-4">
+                    <div className="flex flex-wrap gap-4 mb-3">
+                      {liveStats.map((stat, i) => (
+                        <div key={i} className="flex items-center gap-2">
+                          <stat.icon className={`w-4 h-4 ${stat.color}`} />
+                          <span className="font-bold text-gray-900 dark:text-white">{stat.value}</span>
+                          <span className="text-gray-500 text-sm">{stat.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
+                      Experience the wild through our cinematic 4K live stream. Watch as our expert guides take you on a sunset safari through the Maasai Mara, home to the Big Five and the Great Migration.
+                    </p>
+                    <button className="text-sm font-semibold text-gray-900 dark:text-white mt-2">Show more</button>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="space-y-4 pb-8">
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                  <History className="w-5 h-5" /> Watch Again
+                </h2>
+                <div className="grid gap-4">
+                  {pastExperiences.map((exp, i) => (
+                    <div key={i} className="flex gap-4 group cursor-pointer">
+                      <div className="w-40 aspect-video rounded-lg overflow-hidden shrink-0 relative bg-gray-100 dark:bg-gray-800">
+                        <img src={exp.image} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt={exp.title} />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <Play className="w-8 h-8 text-white fill-white" />
+                        </div>
+                        <Badge className="absolute bottom-2 right-2 bg-black/80 text-white border-none text-xs px-1.5 py-0.5">
+                          {exp.duration}
+                        </Badge>
+                      </div>
+                      <div className="flex-1 py-1">
+                        <h3 className="font-semibold text-gray-900 dark:text-white group-hover:text-[#ff7e29] transition-colors line-clamp-2">{exp.title}</h3>
+                        <p className="text-sm text-gray-500 mt-1">Jambo Xpress Safaris</p>
+                        <div className="flex items-center gap-3 text-xs text-gray-500 mt-1">
+                          <span>{exp.views} views</span>
+                          <span className="flex items-center gap-1">
+                            <Star className="w-3 h-3 fill-yellow-500 text-yellow-500" /> {exp.rating}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div 
-              className="lg:col-span-1"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2 }}
-            >
-              <Card className="h-full bg-gradient-to-b from-white/5 to-white/[0.02] border-white/10 rounded-[2rem] flex flex-col overflow-hidden backdrop-blur-xl">
-                <CardHeader className="p-5 border-b border-white/10 bg-white/5">
-                  <CardTitle className="text-base font-black flex items-center gap-3 text-white">
-                    <div className="w-10 h-10 rounded-xl bg-orange-500/20 flex items-center justify-center">
-                      <MessageSquare className="w-5 h-5 text-orange-500" />
-                    </div>
+            <div className={`${isTheaterMode ? 'hidden' : 'lg:col-span-1'}`}>
+              <Card className="sticky top-24 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden">
+                <CardHeader className="p-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900">
+                  <CardTitle className="text-base font-bold flex items-center gap-2">
+                    <MessageSquare className="w-5 h-5 text-[#ff7e29]" />
                     Live Chat
-                    <Badge className="ml-auto bg-green-500/20 text-green-400 border-green-500/30 text-[10px]">Active</Badge>
+                    <Badge className="ml-auto bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 border-none text-xs">
+                      {viewerCount} online
+                    </Badge>
                   </CardTitle>
                 </CardHeader>
-                <div className="flex-1 overflow-y-auto p-5 space-y-5">
+                <div className="h-[400px] overflow-y-auto p-4 space-y-4 bg-white dark:bg-gray-950">
                   {[
                     { user: "Sarah J.", msg: "The lions are waking up! Amazing!", avatar: "S", color: "bg-pink-500" },
                     { user: "Mark R.", msg: "Best quality I've ever seen", avatar: "M", color: "bg-blue-500" },
-                    { user: "Guide Peter", msg: "Moving towards the river now, watch for hippos!", isHost: true, avatar: "P", color: "bg-orange-500" },
+                    { user: "Guide Peter", msg: "Moving towards the river now, watch for hippos!", isHost: true, avatar: "P", color: "bg-[#ff7e29]" },
                     { user: "Emma L.", msg: "This is incredible!", avatar: "E", color: "bg-purple-500" },
+                    { user: "James K.", msg: "Can we get a closeup?", avatar: "J", color: "bg-green-500" },
                   ].map((chat, i) => (
                     <motion.div 
                       key={i} 
-                      className={`flex gap-3 ${chat.isHost ? 'bg-orange-500/10 -mx-5 px-5 py-3 border-l-2 border-orange-500' : ''}`}
+                      className={`flex gap-3 ${chat.isHost ? 'bg-orange-50 dark:bg-orange-900/20 -mx-4 px-4 py-3 border-l-2 border-[#ff7e29]' : ''}`}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: i * 0.1 }}
                     >
-                      <div className={`w-8 h-8 rounded-full ${chat.color} flex items-center justify-center text-white text-xs font-black shrink-0`}>
+                      <div className={`w-8 h-8 rounded-full ${chat.color} flex items-center justify-center text-white text-xs font-bold shrink-0`}>
                         {chat.avatar}
                       </div>
-                      <div>
-                        <div className={`text-xs font-black uppercase tracking-widest mb-1 ${chat.isHost ? 'text-orange-400' : 'text-gray-500'}`}>
-                          {chat.user} {chat.isHost && <Badge className="ml-2 bg-orange-500/20 text-orange-400 border-none text-[8px] px-2">HOST</Badge>}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className={`text-xs font-bold ${chat.isHost ? 'text-[#ff7e29]' : 'text-gray-700 dark:text-gray-300'}`}>
+                            {chat.user}
+                          </span>
+                          {chat.isHost && (
+                            <Badge className="bg-[#ff7e29]/10 text-[#ff7e29] border-none text-[10px] px-1.5">HOST</Badge>
+                          )}
                         </div>
-                        <p className="text-sm font-medium text-gray-300 leading-relaxed">{chat.msg}</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 break-words">{chat.msg}</p>
                       </div>
                     </motion.div>
                   ))}
                 </div>
-                <div className="p-4 bg-white/5 border-t border-white/10">
+                <div className="p-3 bg-gray-50 dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800">
                   <div className="flex gap-2">
-                    <Input placeholder="Say something..." className="h-12 rounded-xl bg-white/5 border-white/10 text-white placeholder:text-gray-500 focus-visible:ring-orange-500" />
-                    <Button size="icon" className="h-12 w-12 rounded-xl bg-orange-500 hover:bg-orange-600 text-white border-none shrink-0">
+                    <Input 
+                      placeholder="Say something..." 
+                      className="h-10 rounded-full bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-sm" 
+                      data-testid="input-chat"
+                    />
+                    <Button size="icon" className="h-10 w-10 rounded-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 shrink-0">
                       <Send className="w-4 h-4" />
                     </Button>
                   </div>
                 </div>
               </Card>
-            </motion.div>
-          </div>
 
-          <div className="grid md:grid-cols-2 gap-8 mb-16">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-            >
-              <h2 className="text-3xl font-black mb-8 flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-orange-500/20 flex items-center justify-center">
-                  <Crown className="w-6 h-6 text-orange-500" />
-                </div>
-                Choose Your Access
-              </h2>
-              <div className="space-y-4">
-                <Card className="p-6 rounded-[1.5rem] border-2 border-orange-500 bg-gradient-to-r from-orange-500/10 to-transparent hover:from-orange-500/20 transition-all cursor-pointer group">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-2xl bg-orange-500 flex items-center justify-center text-white shadow-lg shadow-orange-500/30">
-                        <Crown className="w-7 h-7" />
-                      </div>
-                      <div>
-                        <h4 className="font-black text-xl text-white">Premium Membership</h4>
-                        <p className="text-sm font-bold text-gray-400">Unlimited live & past tours</p>
-                        <div className="flex gap-2 mt-2">
-                          <Badge className="bg-white/10 border-white/10 text-gray-300 text-[10px]">Exclusive Content</Badge>
-                          <Badge className="bg-white/10 border-white/10 text-gray-300 text-[10px]">Priority Chat</Badge>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-3xl font-black text-orange-500">$29</p>
-                      <p className="text-[10px] font-black uppercase tracking-widest text-gray-500">/ Month</p>
+              <Card className="mt-6 bg-gradient-to-br from-[#ff7e29] to-orange-600 border-none rounded-xl overflow-hidden text-white">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <Crown className="w-8 h-8" />
+                    <div>
+                      <h3 className="font-bold text-lg">Go Premium</h3>
+                      <p className="text-white/80 text-sm">Unlimited safari access</p>
                     </div>
                   </div>
-                </Card>
-                <Card className="p-6 rounded-[1.5rem] border border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 transition-all cursor-pointer group">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center text-gray-400">
-                        <CreditCard className="w-7 h-7" />
-                      </div>
-                      <div>
-                        <h4 className="font-black text-xl text-white">Pay Per Session</h4>
-                        <p className="text-sm font-bold text-gray-400">Full access to this stream</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-3xl font-black text-white">$9.99</p>
-                      <p className="text-[10px] font-black uppercase tracking-widest text-gray-500">One Time</p>
+                  <ul className="space-y-2 mb-6 text-sm">
+                    <li className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                      All live streams & recordings
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                      Exclusive behind-the-scenes
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                      Priority chat access
+                    </li>
+                  </ul>
+                  <Button className="w-full bg-white text-[#ff7e29] hover:bg-white/90 font-bold rounded-full">
+                    Subscribe $29/mo
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+
+        <div className={`${isTheaterMode ? 'hidden' : ''} max-w-7xl mx-auto px-4 lg:px-6 py-12`}>
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-[#ff7e29]" />
+              Upcoming Live Streams
+            </h2>
+            <Button variant="ghost" className="text-[#ff7e29] font-semibold">
+              View All <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {upcomingExperiences.map((exp, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+              >
+                <Card className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 hover:shadow-lg transition-all group cursor-pointer bg-white dark:bg-gray-900">
+                  <div className="relative aspect-video">
+                    <img src={exp.image} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt={exp.title} />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                    <Badge className="absolute top-3 left-3 bg-white/90 dark:bg-gray-900/90 text-gray-900 dark:text-white border-none font-medium text-xs">
+                      <Calendar className="w-3 h-3 mr-1" /> {exp.date}
+                    </Badge>
+                    <Badge className="absolute top-3 right-3 bg-blue-500 text-white border-none font-medium text-xs">
+                      <Users className="w-3 h-3 mr-1" /> {exp.viewers}
+                    </Badge>
+                    <div className="absolute bottom-3 left-3 right-3">
+                      <h3 className="text-lg font-bold text-white">{exp.title}</h3>
                     </div>
                   </div>
+                  <div className="p-4 flex items-center justify-between">
+                    <Button variant="ghost" size="sm" className="text-gray-600 dark:text-gray-400 font-medium">
+                      <Bell className="w-4 h-4 mr-2" /> Remind Me
+                    </Button>
+                    <Button size="sm" className="rounded-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold">
+                      Reserve ${exp.price}
+                    </Button>
+                  </div>
                 </Card>
-              </div>
-              <p className="text-center text-gray-600 text-sm mt-6 font-medium">
-                All proceeds support local conservation and wildlife education programs
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-            >
-              <h3 className="text-3xl font-black mb-8 flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center">
-                  <History className="w-6 h-6 text-purple-500" />
-                </div>
-                Watch Again
-              </h3>
-              <div className="space-y-4">
-                {pastExperiences.map((exp, i) => (
-                  <motion.div 
-                    key={i} 
-                    className="flex gap-4 group cursor-pointer p-3 rounded-2xl hover:bg-white/5 transition-all"
-                    whileHover={{ x: 4 }}
-                  >
-                    <div className="w-28 h-20 rounded-xl overflow-hidden shrink-0 relative">
-                      <img src={exp.image} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Play className="w-8 h-8 text-white fill-white" />
-                      </div>
-                    </div>
-                    <div className="flex flex-col justify-center flex-1">
-                      <h5 className="font-black text-lg text-white group-hover:text-orange-400 transition-colors">{exp.title}</h5>
-                      <div className="flex items-center gap-4 text-xs font-bold text-gray-500 mt-1">
-                        <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {exp.views}</span>
-                        <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {exp.duration}</span>
-                        <span className="flex items-center gap-1 text-yellow-500"><Star className="w-3 h-3 fill-yellow-500" /> {exp.rating}</span>
-                      </div>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
+              </motion.div>
+            ))}
           </div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="text-3xl font-black flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center">
-                  <Calendar className="w-6 h-6 text-green-500" />
-                </div>
-                Upcoming Live Streams
-              </h2>
-              <Button variant="ghost" className="text-orange-400 font-bold hover:text-orange-300">
-                View All
-              </Button>
-            </div>
-            <div className="grid md:grid-cols-3 gap-6">
-              {upcomingExperiences.map((exp, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
-                >
-                  <Card className="overflow-hidden rounded-[1.5rem] border-white/10 bg-white/5 hover:bg-white/10 transition-all group cursor-pointer backdrop-blur-xl">
-                    <div className="relative aspect-video">
-                      <img src={exp.image} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
-                      <Badge className="absolute top-4 left-4 bg-white/20 backdrop-blur-xl text-white border-white/20 font-bold">
-                        <Calendar className="w-3 h-3 mr-1" /> {exp.date}
-                      </Badge>
-                      <Badge className="absolute top-4 right-4 bg-blue-500/80 text-white border-none font-bold">
-                        <Users className="w-3 h-3 mr-1" /> {exp.viewers} interested
-                      </Badge>
-                      <div className="absolute bottom-4 left-4 right-4">
-                        <h3 className="text-xl font-black text-white">{exp.title}</h3>
-                      </div>
-                    </div>
-                    <div className="p-5 flex items-center justify-between">
-                      <Button variant="ghost" className="text-gray-400 hover:text-orange-400 font-bold">
-                        <Calendar className="w-4 h-4 mr-2" /> Remind Me
-                      </Button>
-                      <Button className="rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black border-none">
-                        Reserve ${exp.price}
-                      </Button>
-                    </div>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
         </div>
       </main>
-      <Footer />
+      {!isTheaterMode && <Footer />}
     </div>
   );
 }
