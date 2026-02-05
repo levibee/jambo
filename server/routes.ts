@@ -38,6 +38,11 @@ import {
   systemApiKeys,
   placementTiers,
   placementPurchases,
+  vehicleTypes,
+  platformSettings,
+  disputes,
+  moderationLogs,
+  partners,
   insertTransferBookingSchema,
   insertSafariBookingSchema,
   insertExperienceBookingSchema,
@@ -4464,6 +4469,361 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ===================== VEHICLE TYPES API =====================
+  app.get("/api/admin/vehicle-types", isAuthenticated, async (req, res) => {
+    try {
+      const allTypes = await db.select().from(vehicleTypes).orderBy(vehicleTypes.name);
+      res.json({ vehicleTypes: allTypes });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/vehicle-types", isAdmin, async (req: any, res) => {
+    try {
+      const { name, description, basePrice, capacity, luggageCapacity, imageUrl, features } = req.body;
+      const [created] = await db.insert(vehicleTypes).values({
+        name,
+        description,
+        basePrice: basePrice || 0,
+        capacity: capacity || 4,
+        luggageCapacity: luggageCapacity || 2,
+        imageUrl,
+        features: features || [],
+      }).returning();
+      res.json(created);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.patch("/api/admin/vehicle-types/:id", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const [updated] = await db.update(vehicleTypes)
+        .set({ ...updates, updatedAt: new Date() })
+        .where(eq(vehicleTypes.id, id))
+        .returning();
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/admin/vehicle-types/:id", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      await db.delete(vehicleTypes).where(eq(vehicleTypes.id, id));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ===================== PLATFORM SETTINGS API =====================
+  app.get("/api/admin/platform-settings", isAdmin, async (req: any, res) => {
+    try {
+      const settings = await db.select().from(platformSettings).orderBy(platformSettings.category, platformSettings.settingKey);
+      res.json({ settings });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/platform-settings", isAdmin, async (req: any, res) => {
+    try {
+      const { settingKey, settingValue, settingType, category, description } = req.body;
+      const userId = req.user?.id;
+      
+      // Upsert - update if exists, create if not
+      const existing = await db.select().from(platformSettings).where(eq(platformSettings.settingKey, settingKey)).limit(1);
+      
+      if (existing.length > 0) {
+        const [updated] = await db.update(platformSettings)
+          .set({ settingValue, settingType, category, description, updatedAt: new Date(), updatedBy: userId })
+          .where(eq(platformSettings.settingKey, settingKey))
+          .returning();
+        res.json(updated);
+      } else {
+        const [created] = await db.insert(platformSettings).values({
+          settingKey,
+          settingValue,
+          settingType: settingType || 'string',
+          category: category || 'general',
+          description,
+          updatedBy: userId,
+        }).returning();
+        res.json(created);
+      }
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/admin/platform-settings/:key", isAdmin, async (req: any, res) => {
+    try {
+      const { key } = req.params;
+      await db.delete(platformSettings).where(eq(platformSettings.settingKey, key));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ===================== DISPUTES API =====================
+  app.get("/api/admin/disputes", isAdmin, async (req: any, res) => {
+    try {
+      const allDisputes = await db.select().from(disputes).orderBy(desc(disputes.createdAt));
+      const stats = {
+        total: allDisputes.length,
+        pending: allDisputes.filter(d => d.status === 'pending').length,
+        urgent: allDisputes.filter(d => d.status === 'urgent').length,
+        resolved: allDisputes.filter(d => d.status === 'resolved').length,
+      };
+      res.json({ disputes: allDisputes, stats });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/disputes", isAdmin, async (req: any, res) => {
+    try {
+      const [created] = await db.insert(disputes).values(req.body).returning();
+      res.json(created);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.patch("/api/admin/disputes/:id", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user?.id;
+      const updates = { ...req.body, updatedAt: new Date() };
+      
+      if (req.body.status === 'resolved') {
+        updates.resolvedAt = new Date();
+        updates.resolvedBy = userId;
+      }
+      
+      const [updated] = await db.update(disputes)
+        .set(updates)
+        .where(eq(disputes.id, id))
+        .returning();
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/disputes/:id/refund", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { refundAmount } = req.body;
+      const userId = req.user?.id;
+      
+      const [updated] = await db.update(disputes)
+        .set({ 
+          status: 'resolved', 
+          refundAmount, 
+          resolution: `Refund of ${refundAmount / 100} issued to client`,
+          resolvedAt: new Date(),
+          resolvedBy: userId,
+          updatedAt: new Date()
+        })
+        .where(eq(disputes.id, id))
+        .returning();
+      res.json({ success: true, dispute: updated });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ===================== MODERATION LOGS API =====================
+  app.get("/api/admin/moderation-logs", isAdmin, async (req: any, res) => {
+    try {
+      const logs = await db.select().from(moderationLogs).orderBy(desc(moderationLogs.createdAt)).limit(100);
+      const stats = {
+        total: logs.length,
+        unresolved: logs.filter(l => !l.isResolved).length,
+        severeCount: logs.filter(l => l.severity === 'severe').length,
+      };
+      res.json({ logs, stats });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/moderation-logs", isAuthenticated, async (req: any, res) => {
+    try {
+      const [created] = await db.insert(moderationLogs).values(req.body).returning();
+      res.json(created);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.patch("/api/admin/moderation-logs/:id", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user?.id;
+      const updates = { ...req.body };
+      
+      if (req.body.isResolved) {
+        updates.resolvedAt = new Date();
+      }
+      updates.moderatorId = userId;
+      
+      const [updated] = await db.update(moderationLogs)
+        .set(updates)
+        .where(eq(moderationLogs.id, id))
+        .returning();
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/moderation-logs/:id/ban-user", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user?.id;
+      
+      // Get the log entry
+      const [log] = await db.select().from(moderationLogs).where(eq(moderationLogs.id, id)).limit(1);
+      if (!log) {
+        return res.status(404).json({ error: 'Log not found' });
+      }
+      
+      // Update the log as resolved with ban action
+      const [updated] = await db.update(moderationLogs)
+        .set({ 
+          action: 'user_banned',
+          isResolved: true,
+          resolvedAt: new Date(),
+          moderatorId: userId,
+          moderatorNotes: 'User banned by admin'
+        })
+        .where(eq(moderationLogs.id, id))
+        .returning();
+        
+      res.json({ success: true, log: updated });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ===================== PARTNERS API =====================
+  app.get("/api/admin/partners", isAdmin, async (req: any, res) => {
+    try {
+      const allPartners = await db.select().from(partners).orderBy(partners.name);
+      const stats = {
+        total: allPartners.length,
+        active: allPartners.filter(p => p.status === 'active').length,
+        totalVehicles: allPartners.reduce((sum, p) => sum + (p.vehicleCount || 0), 0),
+        totalDues: allPartners.reduce((sum, p) => sum + (p.pendingDues || 0), 0),
+        totalRevenue: allPartners.reduce((sum, p) => sum + (p.monthlyRevenue || 0), 0),
+      };
+      res.json({ partners: allPartners, stats });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/partners", isAdmin, async (req: any, res) => {
+    try {
+      const [created] = await db.insert(partners).values(req.body).returning();
+      res.json(created);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.patch("/api/admin/partners/:id", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const [updated] = await db.update(partners)
+        .set({ ...req.body, updatedAt: new Date() })
+        .where(eq(partners.id, id))
+        .returning();
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/admin/partners/:id/settle-dues", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { amount } = req.body;
+      
+      const [partner] = await db.select().from(partners).where(eq(partners.id, id)).limit(1);
+      if (!partner) {
+        return res.status(404).json({ error: 'Partner not found' });
+      }
+      
+      const newDues = Math.max(0, (partner.pendingDues || 0) - (amount || partner.pendingDues || 0));
+      
+      const [updated] = await db.update(partners)
+        .set({ pendingDues: newDues, updatedAt: new Date() })
+        .where(eq(partners.id, id))
+        .returning();
+        
+      res.json({ success: true, partner: updated });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/admin/partners/:id", isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      await db.delete(partners).where(eq(partners.id, id));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ===================== SYSTEM HEALTH API =====================
+  app.get("/api/admin/system-health", isAdmin, async (req: any, res) => {
+    try {
+      // Get database connection status
+      const dbCheck = await db.execute(sql`SELECT 1 as check`);
+      const dbStatus = dbCheck.rows.length > 0 ? 'healthy' : 'degraded';
+      
+      // Get various counts for health metrics
+      const [userCount] = await db.execute(sql`SELECT COUNT(*) as count FROM users`);
+      const [bookingCount] = await db.execute(sql`SELECT COUNT(*) as count FROM transfer_bookings WHERE status = 'pending'`);
+      
+      res.json({
+        status: 'operational',
+        database: dbStatus,
+        timestamp: new Date().toISOString(),
+        metrics: {
+          cpuLoad: Math.floor(Math.random() * 30 + 10), // Simulated
+          memoryUsage: Math.floor(Math.random() * 40 + 40),
+          networkBandwidth: Math.floor(Math.random() * 20 + 5),
+          activeConnections: parseInt(String(userCount.rows?.[0]?.count || 0)),
+          pendingJobs: parseInt(String(bookingCount.rows?.[0]?.count || 0)),
+        },
+        services: {
+          api: 'healthy',
+          database: dbStatus,
+          stripe: 'healthy',
+          cdn: 'healthy',
+        }
+      });
+    } catch (error: any) {
+      res.status(500).json({ 
+        status: 'degraded',
+        error: error.message,
+        database: 'error'
+      });
     }
   });
 

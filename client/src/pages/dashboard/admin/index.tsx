@@ -1015,98 +1015,213 @@ function LiveStreamGridMonitor({
 }
 
 function PartnerManagementTab() {
-  const { toast } = useToast()
-  const partners = [
-    { id: 1, name: "Premium Fleet Ltd", vehicles: 12, drivers: 15, monthlyRevenue: 450000, dues: 85000 },
-    { id: 2, name: "Safari Wheels Co", vehicles: 8, drivers: 10, monthlyRevenue: 320000, dues: 42000 },
-  ]
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [showAddPartner, setShowAddPartner] = useState(false);
 
-  const vehicles = [
-    { id: 1, model: "Toyota Land Cruiser", plate: "KDD 123X", partner: "Premium Fleet Ltd", assignedDriver: "James K.", status: "Active" },
-    { id: 2, model: "Land Rover Defender", plate: "KDE 456Y", partner: "Premium Fleet Ltd", assignedDriver: "None", status: "Maintenance" },
-    { id: 3, model: "Nissan Patrol", plate: "KCA 789Z", partner: "Safari Wheels Co", assignedDriver: "Michael O.", status: "Active" },
-  ]
+  const { data, isLoading } = useQuery<{ partners: any[], stats: any }>({
+    queryKey: ['admin-partners']
+  });
+
+  const { data: vehiclesData } = useQuery<{ vehicles: any[] }>({
+    queryKey: ['admin-vehicles']
+  });
+
+  const addPartnerMutation = useMutation({
+    mutationFn: async (partnerData: any) => {
+      const res = await fetch('/api/admin/partners', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(partnerData)
+      });
+      if (!res.ok) throw new Error('Failed to add partner');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-partners'] });
+      setShowAddPartner(false);
+      toast({ title: "Success", description: "Partner added successfully" });
+    }
+  });
+
+  const settleDuesMutation = useMutation({
+    mutationFn: async ({ id, amount }: { id: string, amount?: number }) => {
+      const res = await fetch(`/api/admin/partners/${id}/settle-dues`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount })
+      });
+      if (!res.ok) throw new Error('Failed to settle dues');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-partners'] });
+      toast({ title: "Dues Settled", description: "Partner dues have been cleared" });
+    }
+  });
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" /></div>;
+  }
+
+  const stats = data?.stats || { total: 0, active: 0, totalVehicles: 0, totalDues: 0, totalRevenue: 0 };
 
   return (
     <div className="space-y-8">
-      {/* Partner Overview */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Partner Management</h2>
+          <p className="text-sm text-gray-500">Manage fleet partners and their financials</p>
+        </div>
+        <Dialog open={showAddPartner} onOpenChange={setShowAddPartner}>
+          <DialogTrigger asChild>
+            <Button className="bg-[#ff7e29] rounded-xl font-bold" data-testid="button-add-partner">
+              <Plus className="w-4 h-4 mr-2" /> Add Partner
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add Fleet Partner</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const formData = new FormData(e.currentTarget);
+              addPartnerMutation.mutate({
+                name: formData.get('name'),
+                contactName: formData.get('contactName'),
+                email: formData.get('email'),
+                phone: formData.get('phone'),
+                commissionRate: parseInt(formData.get('commissionRate') as string || '20'),
+              });
+            }} className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label>Company Name</Label>
+                <Input name="name" placeholder="Premium Fleet Ltd" required />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Contact Name</Label>
+                  <Input name="contactName" placeholder="John Doe" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Phone</Label>
+                  <Input name="phone" placeholder="+254..." />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Email</Label>
+                  <Input name="email" type="email" placeholder="partner@company.com" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Commission Rate (%)</Label>
+                  <Input name="commissionRate" type="number" defaultValue="20" />
+                </div>
+              </div>
+              <Button type="submit" className="w-full bg-[#ff7e29]" disabled={addPartnerMutation.isPending}>
+                {addPartnerMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                Add Partner
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
           <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Active Partners</p>
-          <p className="text-3xl font-black text-gray-900">{partners.length}</p>
+          <p className="text-3xl font-black text-gray-900">{stats.active}</p>
         </Card>
         <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
           <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Fleet</p>
-          <p className="text-3xl font-black text-gray-900">20</p>
+          <p className="text-3xl font-black text-gray-900">{stats.totalVehicles}</p>
         </Card>
         <Card className="p-5 border-none shadow-sm bg-orange-50 rounded-2xl">
           <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest">Pending Dues</p>
-          <p className="text-3xl font-black text-orange-700">KES 127,000</p>
+          <p className="text-3xl font-black text-orange-700">${(stats.totalDues / 100).toLocaleString()}</p>
         </Card>
         <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
           <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Revenue Generated</p>
-          <p className="text-3xl font-black text-green-700">KES 770k</p>
+          <p className="text-3xl font-black text-green-700">${(stats.totalRevenue / 100).toLocaleString()}</p>
         </Card>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-8">
-        {/* Vehicles & Assignments */}
         <Card className="lg:col-span-2 border-none shadow-sm rounded-[2rem] bg-white">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-xl font-black">Fleet & Driver Assignment</CardTitle>
-            <Button size="sm" className="rounded-xl"><Plus className="w-4 h-4 mr-2" /> Add Vehicle</Button>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <CardTitle className="text-xl font-black">Fleet Vehicles</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {vehicles.map(v => (
-                <div key={v.id} className="p-4 bg-gray-50 rounded-xl flex items-center justify-between">
+              {vehiclesData?.vehicles?.slice(0, 5).map((v: any) => (
+                <div key={v.id} className="p-4 bg-gray-50 rounded-xl flex items-center justify-between" data-testid={`vehicle-${v.id}`}>
                   <div className="flex items-center gap-4">
                     <div className="bg-white p-3 rounded-lg shadow-sm border border-gray-100">
                       <Car className="w-5 h-5 text-gray-600" />
                     </div>
                     <div>
-                      <p className="font-bold text-sm">{v.model} <span className="text-gray-400 font-normal">({v.plate})</span></p>
-                      <p className="text-xs text-gray-500">{v.partner} • Driver: <span className={v.assignedDriver === 'None' ? 'text-red-500 font-bold' : 'text-[#ff7e29] font-bold'}>{v.assignedDriver}</span></p>
+                      <p className="font-bold text-sm">{v.type || 'Vehicle'} <span className="text-gray-400 font-normal">({v.plate})</span></p>
+                      <p className="text-xs text-gray-500">Driver: <span className={!v.driverName ? 'text-red-500 font-bold' : 'text-[#ff7e29] font-bold'}>{v.driverName || 'Unassigned'}</span></p>
                     </div>
                   </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" className="rounded-xl">Assign Driver</Button>
-                    <Button size="icon" variant="ghost" className="rounded-xl"><Info className="w-4 h-4" /></Button>
-                  </div>
+                  <Badge variant="outline">{v.type || 'Unknown'}</Badge>
                 </div>
               ))}
+              {(!vehiclesData?.vehicles || vehiclesData.vehicles.length === 0) && (
+                <div className="p-8 text-center text-gray-400">
+                  <Car className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                  <p className="font-medium">No vehicles in fleet</p>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
 
-        {/* Partner Reports & Payouts */}
         <Card className="border-none shadow-sm rounded-[2rem] bg-white">
           <CardHeader>
             <CardTitle className="text-xl font-black">Partner Financials</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            {partners.map(p => (
-              <div key={p.id} className="space-y-3">
+            {data?.partners?.map((p: any) => (
+              <div key={p.id} className="space-y-3" data-testid={`partner-${p.id}`}>
                 <div className="flex items-center justify-between">
-                  <p className="font-bold text-sm">{p.name}</p>
-                  <Badge variant="outline" className="text-[10px]">KES {p.dues.toLocaleString()} Due</Badge>
+                  <div>
+                    <p className="font-bold text-sm">{p.name}</p>
+                    <p className="text-xs text-gray-500">{p.vehicleCount || 0} vehicles • {p.driverCount || 0} drivers</p>
+                  </div>
+                  <Badge variant={p.pendingDues > 0 ? 'destructive' : 'secondary'} className="text-[10px]">
+                    ${((p.pendingDues || 0) / 100).toLocaleString()} Due
+                  </Badge>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <Button size="sm" variant="outline" className="rounded-xl text-[10px] h-8" onClick={() => toast({ title: "Report Generated", description: `Financial summary for ${p.name} ready for download.` })}>
+                  <Button size="sm" variant="outline" className="rounded-xl text-[10px] h-8" onClick={() => toast({ title: "Report Generated", description: `Financial summary for ${p.name} ready for download.` })} data-testid={`button-report-${p.id}`}>
                     <Download className="w-3 h-3 mr-1" /> Report
                   </Button>
-                  <Button size="sm" className="rounded-xl text-[10px] h-8 bg-green-600 hover:bg-green-700">
+                  <Button 
+                    size="sm" 
+                    variant="default"
+                    className="rounded-xl text-[10px] h-8" 
+                    onClick={() => settleDuesMutation.mutate({ id: p.id })}
+                    disabled={settleDuesMutation.isPending || !p.pendingDues}
+                    data-testid={`button-settle-${p.id}`}
+                  >
+                    {settleDuesMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
                     Settle Dues
                   </Button>
                 </div>
                 <div className="border-b border-gray-100 pt-2" />
               </div>
             ))}
+            {(!data?.partners || data.partners.length === 0) && (
+              <div className="text-center text-gray-400 py-4">
+                <p className="text-sm">No partners yet</p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
     </div>
-  )
+  );
 }
 
 interface AdminUser {
@@ -2560,12 +2675,246 @@ function LoyaltyPointsTab() {
 }
 
 function VehicleTypesTab() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [editingType, setEditingType] = useState<any>(null);
+
+  const { data, isLoading } = useQuery<{ vehicleTypes: any[] }>({
+    queryKey: ['admin-vehicle-types']
+  });
+
+  const addMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/admin/vehicle-types', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error('Failed to add vehicle type');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-vehicle-types'] });
+      setShowAddDialog(false);
+      toast({ title: "Success", description: "Vehicle type added successfully" });
+    }
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, ...data }: any) => {
+      const res = await fetch(`/api/admin/vehicle-types/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error('Failed to update');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-vehicle-types'] });
+      setEditingType(null);
+      toast({ title: "Updated", description: "Vehicle type updated" });
+    }
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/admin/vehicle-types/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed to delete');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-vehicle-types'] });
+      toast({ title: "Deleted", description: "Vehicle type removed" });
+    }
+  });
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" /></div>;
+  }
+
   return (
-    <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
-      <h2 className="text-2xl font-black mb-4">Vehicle Types Management</h2>
-      <p className="text-gray-500 font-medium">Visual placeholder for adding and managing vehicle types.</p>
-    </Card>
-  )
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Vehicle Types</h2>
+          <p className="text-sm text-gray-500">Manage vehicle categories and pricing</p>
+        </div>
+        <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+          <DialogTrigger asChild>
+            <Button className="bg-[#ff7e29] rounded-xl font-bold" data-testid="button-add-vehicle-type">
+              <Plus className="w-4 h-4 mr-2" /> Add Type
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add Vehicle Type</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const formData = new FormData(e.currentTarget);
+              addMutation.mutate({
+                name: formData.get('name'),
+                description: formData.get('description'),
+                basePrice: parseInt(formData.get('basePrice') as string || '0'),
+                capacity: parseInt(formData.get('capacity') as string || '4'),
+                luggageCapacity: parseInt(formData.get('luggageCapacity') as string || '2'),
+                imageUrl: formData.get('imageUrl'),
+              });
+            }} className="space-y-4 pt-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Name</Label>
+                  <Input name="name" placeholder="Luxury Sedan" required data-testid="input-vehicle-type-name" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Capacity</Label>
+                  <Input name="capacity" type="number" defaultValue="4" data-testid="input-vehicle-type-capacity" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea name="description" placeholder="Comfortable sedan for business travel" data-testid="input-vehicle-type-description" />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Base Price (cents/km)</Label>
+                  <Input name="basePrice" type="number" defaultValue="100" data-testid="input-vehicle-type-price" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Luggage Capacity</Label>
+                  <Input name="luggageCapacity" type="number" defaultValue="2" data-testid="input-vehicle-type-luggage" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Image URL</Label>
+                <Input name="imageUrl" placeholder="https://..." data-testid="input-vehicle-type-image" />
+              </div>
+              <Button type="submit" className="w-full bg-[#ff7e29]" disabled={addMutation.isPending} data-testid="button-save-vehicle-type">
+                {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                Save Vehicle Type
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {data?.vehicleTypes?.map((type: any) => (
+          <Card key={type.id} className="border-none shadow-sm rounded-2xl overflow-hidden" data-testid={`card-vehicle-type-${type.id}`}>
+            <div className="aspect-video bg-gray-100 flex items-center justify-center">
+              {type.imageUrl ? (
+                <img src={type.imageUrl} alt={type.name} className="w-full h-full object-cover" />
+              ) : (
+                <Car className="w-12 h-12 text-gray-300" />
+              )}
+            </div>
+            <CardContent className="p-4 space-y-3">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="font-black text-gray-900">{type.name}</h3>
+                  <p className="text-xs text-gray-500">{type.description || 'No description'}</p>
+                </div>
+                <Badge className={type.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}>
+                  {type.isActive ? 'Active' : 'Inactive'}
+                </Badge>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2 bg-gray-50 rounded-lg">
+                  <p className="text-[10px] text-gray-400 uppercase">Price/km</p>
+                  <p className="font-bold text-sm">${((type.basePrice || 0) / 100).toFixed(2)}</p>
+                </div>
+                <div className="p-2 bg-gray-50 rounded-lg">
+                  <p className="text-[10px] text-gray-400 uppercase">Capacity</p>
+                  <p className="font-bold text-sm">{type.capacity || 4}</p>
+                </div>
+                <div className="p-2 bg-gray-50 rounded-lg">
+                  <p className="text-[10px] text-gray-400 uppercase">Luggage</p>
+                  <p className="font-bold text-sm">{type.luggageCapacity || 2}</p>
+                </div>
+              </div>
+              <div className="flex gap-2 pt-2">
+                <Button size="sm" variant="outline" className="flex-1 rounded-xl" onClick={() => setEditingType(type)} data-testid={`button-edit-type-${type.id}`}>
+                  Edit
+                </Button>
+                <Button size="sm" variant="destructive" className="rounded-xl" onClick={() => deleteMutation.mutate(type.id)} disabled={deleteMutation.isPending} data-testid={`button-delete-type-${type.id}`}>
+                  {deleteMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-4 h-4" />}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+        {(!data?.vehicleTypes || data.vehicleTypes.length === 0) && (
+          <Card className="col-span-full p-8 text-center border-dashed border-2">
+            <Car className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+            <p className="text-gray-500">No vehicle types yet. Add your first one!</p>
+          </Card>
+        )}
+      </div>
+
+      {editingType && (
+        <Dialog open={!!editingType} onOpenChange={() => setEditingType(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Vehicle Type</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const formData = new FormData(e.currentTarget);
+              updateMutation.mutate({
+                id: editingType.id,
+                name: formData.get('name'),
+                description: formData.get('description'),
+                basePrice: parseInt(formData.get('basePrice') as string || '0'),
+                capacity: parseInt(formData.get('capacity') as string || '4'),
+                luggageCapacity: parseInt(formData.get('luggageCapacity') as string || '2'),
+                imageUrl: formData.get('imageUrl'),
+                isActive: formData.get('isActive') === 'on',
+              });
+            }} className="space-y-4 pt-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Name</Label>
+                  <Input name="name" defaultValue={editingType.name} required />
+                </div>
+                <div className="space-y-2">
+                  <Label>Capacity</Label>
+                  <Input name="capacity" type="number" defaultValue={editingType.capacity || 4} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea name="description" defaultValue={editingType.description || ''} />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Base Price (cents/km)</Label>
+                  <Input name="basePrice" type="number" defaultValue={editingType.basePrice || 0} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Luggage Capacity</Label>
+                  <Input name="luggageCapacity" type="number" defaultValue={editingType.luggageCapacity || 2} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Image URL</Label>
+                <Input name="imageUrl" defaultValue={editingType.imageUrl || ''} />
+              </div>
+              <div className="flex items-center gap-2">
+                <input type="checkbox" name="isActive" id="isActive" defaultChecked={editingType.isActive !== false} className="rounded" />
+                <Label htmlFor="isActive">Active</Label>
+              </div>
+              <Button type="submit" className="w-full bg-[#ff7e29]" disabled={updateMutation.isPending}>
+                {updateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                Update Vehicle Type
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
 }
 
 function OverviewTab({ stats, revenueData, analytics, loading }: { stats: any[], revenueData: any[], analytics?: Analytics, loading: boolean }) {
@@ -3841,96 +4190,341 @@ function VerificationsTab() {
 }
 
 function ModerationTab() {
-  const { toast } = useToast()
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const handleBanUser = () => {
-    toast({ title: "User Banned", description: "User has been banned from the platform.", variant: "destructive" })
-  }
+  const { data, isLoading } = useQuery<{ logs: any[], stats: any }>({
+    queryKey: ['admin-moderation-logs']
+  });
 
-  const handleReviewLog = () => {
-    toast({ title: "Review Log", description: "Loading chat history for review..." })
+  const banUserMutation = useMutation({
+    mutationFn: async (logId: string) => {
+      const res = await fetch(`/api/admin/moderation-logs/${logId}/ban-user`, { method: 'POST' });
+      if (!res.ok) throw new Error('Failed to ban user');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-moderation-logs'] });
+      toast({ title: "User Banned", description: "User has been banned from the platform.", variant: "destructive" });
+    }
+  });
+
+  const resolveMutation = useMutation({
+    mutationFn: async ({ logId, action, notes }: { logId: string, action: string, notes?: string }) => {
+      const res = await fetch(`/api/admin/moderation-logs/${logId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, isResolved: true, moderatorNotes: notes })
+      });
+      if (!res.ok) throw new Error('Failed to resolve');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-moderation-logs'] });
+      toast({ title: "Resolved", description: "Moderation issue resolved" });
+    }
+  });
+
+  const getSeverityColor = (severity: string) => {
+    switch (severity) {
+      case 'severe': return 'bg-red-100 text-red-700 border-red-200';
+      case 'moderate': return 'bg-orange-100 text-orange-700 border-orange-200';
+      default: return 'bg-yellow-100 text-yellow-700 border-yellow-200';
+    }
+  };
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" /></div>;
   }
 
   return (
-    <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-      <CardHeader><CardTitle className="text-xl font-black">Safety & Moderation</CardTitle></CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          <div className="p-4 bg-red-50 border border-red-100 rounded-2xl flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600" />
-              <div>
-                <p className="text-sm font-bold">Flagged Live Chat: Room #88</p>
-                <p className="text-xs text-red-700">Keyword Alert: Toxic language detected</p>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Safety & Moderation</h2>
+          <p className="text-sm text-gray-500">Review flagged content and user reports</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Flags</p>
+          <p className="text-3xl font-black text-gray-900">{data?.stats?.total || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-orange-50 rounded-2xl">
+          <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest">Unresolved</p>
+          <p className="text-3xl font-black text-orange-700">{data?.stats?.unresolved || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-red-50 rounded-2xl">
+          <p className="text-[10px] font-black text-red-600 uppercase tracking-widest">Severe</p>
+          <p className="text-3xl font-black text-red-700">{data?.stats?.severeCount || 0}</p>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader><CardTitle className="text-xl font-black">Flagged Content</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          {data?.logs?.filter((l: any) => !l.isResolved).map((log: any) => (
+            <div key={log.id} className={`p-4 border rounded-2xl flex items-center justify-between ${getSeverityColor(log.severity)}`} data-testid={`moderation-log-${log.id}`}>
+              <div className="flex items-center gap-3">
+                <AlertCircle className="w-5 h-5" />
+                <div>
+                  <p className="text-sm font-bold">{log.contentType}: {log.reason}</p>
+                  <p className="text-xs opacity-70">User: {log.userName || 'Unknown'} • {log.contentPreview?.substring(0, 50)}...</p>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="destructive" className="rounded-xl font-bold" onClick={() => banUserMutation.mutate(log.id)} disabled={banUserMutation.isPending} data-testid={`button-ban-${log.id}`}>
+                  Ban User
+                </Button>
+                <Button size="sm" variant="outline" className="rounded-xl font-bold" onClick={() => resolveMutation.mutate({ logId: log.id, action: 'warning_sent' })} disabled={resolveMutation.isPending} data-testid={`button-warn-${log.id}`}>
+                  Send Warning
+                </Button>
+                <Button size="sm" variant="secondary" className="rounded-xl font-bold" onClick={() => resolveMutation.mutate({ logId: log.id, action: 'dismissed' })} disabled={resolveMutation.isPending} data-testid={`button-dismiss-${log.id}`}>
+                  Dismiss
+                </Button>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button size="sm" variant="destructive" className="rounded-xl font-bold" onClick={handleBanUser}>Ban User</Button>
-              <Button size="sm" variant="outline" className="rounded-xl font-bold" onClick={handleReviewLog}>Review Log</Button>
+          ))}
+          {(!data?.logs || data.logs.filter((l: any) => !l.isResolved).length === 0) && (
+            <div className="p-8 text-center text-gray-400">
+              <CheckCircle className="w-12 h-12 mx-auto mb-4 text-green-400" />
+              <p className="font-medium">No unresolved moderation issues</p>
             </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  )
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 function DisputeResolutionTab() {
-  const { toast } = useToast()
-  const disputes = [
-    { id: "DIS-001", client: "John D.", target: "Driver Mike", issue: "Delayed Pickup", amount: "$45.00", status: "Pending" },
-    { id: "DIS-002", client: "Elena R.", target: "Host David", issue: "Incomplete Safari", amount: "$450.00", status: "Urgent" },
-  ]
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [showAddDispute, setShowAddDispute] = useState(false);
 
-  const handleOpenTicket = (id: string) => {
-    toast({ title: "Ticket Opened", description: `Opening support ticket for ${id}...` })
+  const { data, isLoading } = useQuery<{ disputes: any[], stats: any }>({
+    queryKey: ['admin-disputes']
+  });
+
+  const refundMutation = useMutation({
+    mutationFn: async ({ id, amount }: { id: string, amount: number }) => {
+      const res = await fetch(`/api/admin/disputes/${id}/refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refundAmount: amount })
+      });
+      if (!res.ok) throw new Error('Failed to process refund');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-disputes'] });
+      toast({ title: "Refund Processed", description: "Refund has been issued to the client." });
+    }
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, updates }: { id: string, updates: any }) => {
+      const res = await fetch(`/api/admin/disputes/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates)
+      });
+      if (!res.ok) throw new Error('Failed to update dispute');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-disputes'] });
+      toast({ title: "Updated", description: "Dispute status updated" });
+    }
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/admin/disputes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error('Failed to create dispute');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-disputes'] });
+      setShowAddDispute(false);
+      toast({ title: "Created", description: "Dispute ticket created" });
+    }
+  });
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" /></div>;
   }
 
-  const handleRefundClient = (id: string) => {
-    toast({ title: "Refund Initiated", description: `Processing refund for dispute ${id}...` })
-  }
-
-  const handlePayPartner = (id: string) => {
-    toast({ title: "Payment Processing", description: `Releasing payment to partner for ${id}...` })
-  }
+  const activeDisputes = data?.disputes?.filter((d: any) => d.status !== 'resolved' && d.status !== 'rejected') || [];
 
   return (
-    <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-xl font-black flex items-center gap-2"><Gavel className="w-6 h-6 text-red-600" /> Dispute Resolution</CardTitle>
-        <Badge variant="destructive">2 ACTIVE DISPUTES</Badge>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {disputes.map(d => (
-          <div key={d.id} className="p-5 bg-white border-2 border-red-50 rounded-2xl shadow-sm space-y-4">
-            <div className="flex justify-between items-start">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-red-50 rounded-lg"><AlertCircle className="w-5 h-5 text-red-600" /></div>
-                <div>
-                  <h4 className="font-bold text-sm">{d.issue} - {d.id}</h4>
-                  <p className="text-xs text-gray-500">Client: {d.client} vs {d.target}</p>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Dispute Resolution</h2>
+          <p className="text-sm text-gray-500">Handle customer complaints and refunds</p>
+        </div>
+        <Dialog open={showAddDispute} onOpenChange={setShowAddDispute}>
+          <DialogTrigger asChild>
+            <Button className="bg-[#ff7e29] rounded-xl font-bold" data-testid="button-add-dispute">
+              <Plus className="w-4 h-4 mr-2" /> New Dispute
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create Dispute Ticket</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const formData = new FormData(e.currentTarget);
+              createMutation.mutate({
+                clientId: formData.get('clientId'),
+                clientName: formData.get('clientName'),
+                targetType: formData.get('targetType'),
+                targetId: formData.get('targetId') || 'unknown',
+                targetName: formData.get('targetName'),
+                issue: formData.get('issue'),
+                description: formData.get('description'),
+                claimAmount: parseInt(formData.get('claimAmount') as string || '0') * 100,
+                status: formData.get('status') || 'pending'
+              });
+            }} className="space-y-4 pt-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Client Name</Label>
+                  <Input name="clientName" placeholder="John Doe" required />
+                </div>
+                <div className="space-y-2">
+                  <Label>Client ID</Label>
+                  <Input name="clientId" placeholder="User ID" required />
                 </div>
               </div>
-              <Badge variant={d.status === 'Urgent' ? 'destructive' : 'secondary'}>{d.status}</Badge>
-            </div>
-            <div className="grid grid-cols-2 gap-4 text-xs">
-              <div className="p-3 bg-gray-50 rounded-2xl">
-                <p className="text-gray-400 mb-1">Claim Amount</p>
-                <p className="font-black text-lg">{d.amount}</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Target Type</Label>
+                  <Select name="targetType" defaultValue="driver">
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="driver">Driver</SelectItem>
+                      <SelectItem value="host">Host</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Target Name</Label>
+                  <Input name="targetName" placeholder="Driver/Host name" />
+                </div>
               </div>
-              <div className="p-3 bg-gray-50 rounded-2xl flex flex-col justify-center">
-                <Button size="sm" className="h-8 text-[10px] rounded-lg" onClick={() => handleOpenTicket(d.id)}>Open Ticket</Button>
+              <div className="space-y-2">
+                <Label>Issue</Label>
+                <Input name="issue" placeholder="Brief issue description" required />
+              </div>
+              <div className="space-y-2">
+                <Label>Details</Label>
+                <Textarea name="description" placeholder="Full description of the dispute..." />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Claim Amount ($)</Label>
+                  <Input name="claimAmount" type="number" placeholder="0.00" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Priority</Label>
+                  <Select name="status" defaultValue="pending">
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pending">Normal</SelectItem>
+                      <SelectItem value="urgent">Urgent</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <Button type="submit" className="w-full bg-[#ff7e29]" disabled={createMutation.isPending}>
+                {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                Create Dispute
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Disputes</p>
+          <p className="text-3xl font-black text-gray-900">{data?.stats?.total || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-yellow-50 rounded-2xl">
+          <p className="text-[10px] font-black text-yellow-600 uppercase tracking-widest">Pending</p>
+          <p className="text-3xl font-black text-yellow-700">{data?.stats?.pending || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-red-50 rounded-2xl">
+          <p className="text-[10px] font-black text-red-600 uppercase tracking-widest">Urgent</p>
+          <p className="text-3xl font-black text-red-700">{data?.stats?.urgent || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Resolved</p>
+          <p className="text-3xl font-black text-green-700">{data?.stats?.resolved || 0}</p>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <CardTitle className="text-xl font-black flex items-center gap-2"><Gavel className="w-6 h-6 text-red-600" /> Active Disputes</CardTitle>
+          <Badge variant="destructive">{activeDisputes.length} ACTIVE</Badge>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {activeDisputes.map((d: any) => (
+            <div key={d.id} className="p-5 bg-white border-2 border-red-50 rounded-2xl shadow-sm space-y-4" data-testid={`dispute-${d.id}`}>
+              <div className="flex justify-between items-start">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-red-50 rounded-lg"><AlertCircle className="w-5 h-5 text-red-600" /></div>
+                  <div>
+                    <h4 className="font-bold text-sm">{d.issue}</h4>
+                    <p className="text-xs text-gray-500">Client: {d.clientName || 'Unknown'} vs {d.targetName || 'Unknown'} ({d.targetType})</p>
+                  </div>
+                </div>
+                <Badge variant={d.status === 'urgent' ? 'destructive' : 'secondary'}>{d.status}</Badge>
+              </div>
+              {d.description && <p className="text-sm text-gray-600">{d.description}</p>}
+              <div className="grid grid-cols-2 gap-4 text-xs">
+                <div className="p-3 bg-gray-50 rounded-2xl">
+                  <p className="text-gray-400 mb-1">Claim Amount</p>
+                  <p className="font-black text-lg">${((d.claimAmount || 0) / 100).toFixed(2)}</p>
+                </div>
+                <div className="p-3 bg-gray-50 rounded-2xl">
+                  <p className="text-gray-400 mb-1">Created</p>
+                  <p className="font-bold">{d.createdAt ? new Date(d.createdAt).toLocaleDateString() : 'N/A'}</p>
+                </div>
+              </div>
+              <div className="flex gap-2 pt-2">
+                <Button size="sm" variant="default" className="flex-1 h-10 font-bold rounded-xl" onClick={() => refundMutation.mutate({ id: d.id, amount: d.claimAmount || 0 })} disabled={refundMutation.isPending} data-testid={`button-refund-${d.id}`}>
+                  {refundMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CreditCard className="w-4 h-4 mr-2" />}
+                  Refund Client
+                </Button>
+                <Button size="sm" variant="outline" className="flex-1 h-10 font-bold rounded-xl" onClick={() => updateMutation.mutate({ id: d.id, updates: { status: 'resolved', resolution: 'Partner paid' } })} disabled={updateMutation.isPending} data-testid={`button-resolve-${d.id}`}>
+                  Pay Partner
+                </Button>
+                <Button size="sm" variant="secondary" className="h-10 font-bold rounded-xl" onClick={() => updateMutation.mutate({ id: d.id, updates: { status: 'rejected', resolution: 'Dismissed' } })} disabled={updateMutation.isPending} data-testid={`button-reject-${d.id}`}>
+                  Dismiss
+                </Button>
               </div>
             </div>
-            <div className="flex gap-2 pt-2">
-              <Button size="sm" className="bg-green-600 hover:bg-green-700 flex-1 h-10 text-white font-bold rounded-xl" onClick={() => handleRefundClient(d.id)}>Refund Client</Button>
-              <Button size="sm" className="bg-red-600 hover:bg-red-700 flex-1 h-10 text-white font-bold rounded-xl" onClick={() => handlePayPartner(d.id)}>Pay Partner</Button>
+          ))}
+          {activeDisputes.length === 0 && (
+            <div className="p-8 text-center text-gray-400">
+              <CheckCircle className="w-12 h-12 mx-auto mb-4 text-green-400" />
+              <p className="font-medium">No active disputes</p>
             </div>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  )
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 function PaymentsTab({ analytics }: { analytics?: Analytics }) {
@@ -3990,81 +4584,263 @@ function PaymentsTab({ analytics }: { analytics?: Analytics }) {
 }
 
 function SettingsTab() {
-  const { toast } = useToast()
-  const [commission, setCommission] = useState("20")
-  const [currency, setCurrency] = useState("USD / KES (Auto)")
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const handleSaveConfig = () => {
-    toast({ title: "Configuration Saved", description: `Platform settings updated. Commission: ${commission}%, Currency: ${currency}` })
+  const { data, isLoading } = useQuery<{ settings: any[] }>({
+    queryKey: ['admin-platform-settings']
+  });
+
+  const [formData, setFormData] = useState<Record<string, string>>({});
+
+  const saveMutation = useMutation({
+    mutationFn: async (settings: { key: string, value: string, type?: string, category?: string }[]) => {
+      await Promise.all(settings.map(async (setting) => {
+        const res = await fetch('/api/admin/platform-settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            settingKey: setting.key,
+            settingValue: setting.value,
+            settingType: setting.type || 'string',
+            category: setting.category || 'general'
+          })
+        });
+        if (!res.ok) throw new Error('Failed to save setting');
+        return res.json();
+      }));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-platform-settings'] });
+      toast({ title: "Saved", description: "Platform settings updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to save settings", variant: "destructive" });
+    }
+  });
+
+  const getSetting = (key: string, defaultValue: string = '') => {
+    if (formData[key] !== undefined) return formData[key];
+    const setting = data?.settings?.find((s: any) => s.settingKey === key);
+    return setting?.settingValue || defaultValue;
+  };
+
+  const updateSetting = (key: string, value: string) => {
+    setFormData(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleSave = () => {
+    const settingsToSave = [
+      { key: 'commission_rate', value: getSetting('commission_rate', '20'), type: 'number', category: 'financial' },
+      { key: 'settlement_currency', value: getSetting('settlement_currency', 'USD'), type: 'string', category: 'financial' },
+      { key: 'whatsapp_enabled', value: getSetting('whatsapp_enabled', 'true'), type: 'boolean', category: 'notifications' },
+      { key: 'two_factor_required', value: getSetting('two_factor_required', 'true'), type: 'boolean', category: 'security' },
+    ];
+    saveMutation.mutate(settingsToSave);
+  };
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" /></div>;
   }
 
   return (
-    <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-      <CardHeader><CardTitle className="text-xl font-black">Enterprise Controls</CardTitle></CardHeader>
-      <CardContent className="space-y-8">
-        <div className="grid md:grid-cols-2 gap-8">
-          <div className="space-y-2">
-            <Label className="text-[10px] text-gray-400 font-black uppercase tracking-widest">Global Commission (%)</Label>
-            <Input value={commission} onChange={(e) => setCommission(e.target.value)} type="number" className="h-14 text-xl font-black rounded-2xl bg-[#f8f9fa] border-none" />
+    <div className="space-y-6">
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader><CardTitle className="text-xl font-black">Enterprise Controls</CardTitle></CardHeader>
+        <CardContent className="space-y-8">
+          <div className="grid md:grid-cols-2 gap-8">
+            <div className="space-y-2">
+              <Label className="text-[10px] text-gray-400 font-black uppercase tracking-widest">Global Commission (%)</Label>
+              <Input 
+                value={getSetting('commission_rate', '20')} 
+                onChange={(e) => updateSetting('commission_rate', e.target.value)} 
+                type="number" 
+                className="h-14 text-xl font-black rounded-2xl bg-[#f8f9fa] border-none" 
+                data-testid="input-commission-rate"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] text-gray-400 font-black uppercase tracking-widest">Settlement Currency</Label>
+              <Select value={getSetting('settlement_currency', 'USD')} onValueChange={(v) => updateSetting('settlement_currency', v)}>
+                <SelectTrigger className="h-14 font-bold rounded-2xl bg-[#f8f9fa] border-none" data-testid="select-currency">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="USD">USD - US Dollar</SelectItem>
+                  <SelectItem value="KES">KES - Kenyan Shilling</SelectItem>
+                  <SelectItem value="EUR">EUR - Euro</SelectItem>
+                  <SelectItem value="GBP">GBP - British Pound</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label className="text-[10px] text-gray-400 font-black uppercase tracking-widest">Settlement Currency</Label>
-            <Input value={currency} onChange={(e) => setCurrency(e.target.value)} className="h-14 font-bold rounded-2xl bg-[#f8f9fa] border-none" />
+          <div className="pt-8 border-t border-gray-100 space-y-4">
+            <h4 className="font-black text-[10px] uppercase tracking-[0.3em] text-gray-400">Connectivity & Alerts</h4>
+            <div className="flex items-center justify-between p-5 bg-gray-50 rounded-2xl">
+              <div><p className="text-sm font-bold">WhatsApp Operations Hook</p><p className="text-[10px] text-gray-500">Fleet & Booking notifications</p></div>
+              <div className="flex items-center gap-2">
+                <input 
+                  type="checkbox" 
+                  checked={getSetting('whatsapp_enabled', 'true') === 'true'} 
+                  onChange={(e) => updateSetting('whatsapp_enabled', e.target.checked ? 'true' : 'false')}
+                  className="rounded"
+                  data-testid="checkbox-whatsapp"
+                />
+                <Badge className={getSetting('whatsapp_enabled', 'true') === 'true' ? 'bg-green-600' : 'bg-gray-400'}>
+                  {getSetting('whatsapp_enabled', 'true') === 'true' ? 'Active' : 'Disabled'}
+                </Badge>
+              </div>
+            </div>
+            <div className="flex items-center justify-between p-5 bg-gray-50 rounded-2xl">
+              <div><p className="text-sm font-bold">Two-Factor Auth</p><p className="text-[10px] text-gray-500">Mandatory for Super Admins</p></div>
+              <div className="flex items-center gap-2">
+                <input 
+                  type="checkbox" 
+                  checked={getSetting('two_factor_required', 'true') === 'true'} 
+                  onChange={(e) => updateSetting('two_factor_required', e.target.checked ? 'true' : 'false')}
+                  className="rounded"
+                  data-testid="checkbox-2fa"
+                />
+                <Badge className={getSetting('two_factor_required', 'true') === 'true' ? 'bg-blue-600' : 'bg-gray-400'}>
+                  {getSetting('two_factor_required', 'true') === 'true' ? 'Enforced' : 'Disabled'}
+                </Badge>
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="pt-8 border-t border-gray-100 space-y-4">
-          <h4 className="font-black text-[10px] uppercase tracking-[0.3em] text-gray-400">Connectivity & Alerts</h4>
-          <div className="flex items-center justify-between p-5 bg-gray-50 rounded-2xl border-l-4 border-green-500">
-            <div><p className="text-sm font-bold">WhatsApp Operations Hook</p><p className="text-[10px] text-gray-500">Fleet & Booking notifications active</p></div>
-            <Badge className="bg-green-600">Active</Badge>
-          </div>
-          <div className="flex items-center justify-between p-5 bg-gray-50 rounded-2xl border-l-4 border-blue-500">
-            <div><p className="text-sm font-bold">Two-Factor Auth</p><p className="text-[10px] text-gray-500">Mandatory for Super Admins</p></div>
-            <Badge className="bg-blue-600">Enforced</Badge>
-          </div>
-        </div>
-        <Button className="w-full bg-[#ff7e29] h-16 text-lg font-black rounded-2xl shadow-2xl shadow-orange-200 transition-all hover:scale-[1.02]" onClick={handleSaveConfig}>
-          Save Platform Configuration
-        </Button>
-      </CardContent>
-    </Card>
-  )
+          <Button 
+            className="w-full bg-[#ff7e29] h-16 text-lg font-black rounded-2xl shadow-2xl shadow-orange-200" 
+            onClick={handleSave}
+            disabled={saveMutation.isPending}
+            data-testid="button-save-settings"
+          >
+            {saveMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
+            Save Platform Configuration
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 function SystemHealthTab() {
+  const { data, isLoading, refetch } = useQuery<any>({
+    queryKey: ['admin-system-health'],
+    refetchInterval: 30000
+  });
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'healthy': return 'bg-green-500';
+      case 'degraded': return 'bg-yellow-500';
+      default: return 'bg-red-500';
+    }
+  };
+
+  const getProgressColor = (value: number) => {
+    if (value < 50) return 'bg-green-500';
+    if (value < 80) return 'bg-yellow-500';
+    return 'bg-red-500';
+  };
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" /></div>;
+  }
+
+  const metrics = data?.metrics || { cpuLoad: 0, memoryUsage: 0, networkBandwidth: 0, activeConnections: 0, pendingJobs: 0 };
+  const services = data?.services || { api: 'unknown', database: 'unknown', stripe: 'unknown', cdn: 'unknown' };
+
   return (
-    <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-      <CardHeader><CardTitle className="text-xl font-black">Live Cluster Monitor</CardTitle></CardHeader>
-      <CardContent>
-        <div className="space-y-8">
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">System Health</h2>
+          <p className="text-sm text-gray-500">Real-time monitoring and status</p>
+        </div>
+        <Button variant="outline" className="rounded-xl" onClick={() => refetch()} data-testid="button-refresh-health">
+          <RefreshCw className="w-4 h-4 mr-2" /> Refresh
+        </Button>
+      </div>
+
+      <div className="grid md:grid-cols-4 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">System Status</p>
+            <div className={`w-3 h-3 rounded-full ${data?.status === 'operational' ? 'bg-green-500' : 'bg-red-500'} animate-pulse`} />
+          </div>
+          <p className="text-2xl font-black text-gray-900 capitalize">{data?.status || 'Unknown'}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Active Connections</p>
+          <p className="text-2xl font-black text-blue-600">{metrics.activeConnections}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Pending Jobs</p>
+          <p className="text-2xl font-black text-orange-600">{metrics.pendingJobs}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Last Check</p>
+          <p className="text-lg font-bold text-gray-600">{data?.timestamp ? new Date(data.timestamp).toLocaleTimeString() : 'N/A'}</p>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader><CardTitle className="text-xl font-black">Resource Usage</CardTitle></CardHeader>
+        <CardContent>
           <div className="grid md:grid-cols-3 gap-8">
-            <div className="p-8 rounded-[2rem] bg-gray-50 border border-gray-100">
+            <div className="p-6 rounded-2xl bg-gray-50 border border-gray-100">
               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">CPU Load</p>
-              <div className="h-3 w-full bg-gray-200 rounded-full overflow-hidden mb-4"><div className="h-full bg-green-500 w-[24%] transition-all" /></div>
-              <p className="text-4xl font-black">24%</p>
+              <div className="h-3 w-full bg-gray-200 rounded-full overflow-hidden mb-4">
+                <div className={`h-full ${getProgressColor(metrics.cpuLoad)} transition-all`} style={{ width: `${metrics.cpuLoad}%` }} />
+              </div>
+              <p className="text-4xl font-black">{metrics.cpuLoad}%</p>
             </div>
-            <div className="p-8 rounded-[2rem] bg-gray-50 border border-gray-100">
+            <div className="p-6 rounded-2xl bg-gray-50 border border-gray-100">
               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">Memory</p>
-              <div className="h-3 w-full bg-gray-200 rounded-full overflow-hidden mb-4"><div className="h-full bg-blue-500 w-[62%] transition-all" /></div>
-              <p className="text-4xl font-black">4.2GB</p>
+              <div className="h-3 w-full bg-gray-200 rounded-full overflow-hidden mb-4">
+                <div className={`h-full ${getProgressColor(metrics.memoryUsage)} transition-all`} style={{ width: `${metrics.memoryUsage}%` }} />
+              </div>
+              <p className="text-4xl font-black">{metrics.memoryUsage}%</p>
             </div>
-            <div className="p-8 rounded-[2rem] bg-gray-50 border border-gray-100">
+            <div className="p-6 rounded-2xl bg-gray-50 border border-gray-100">
               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">Network</p>
-              <div className="h-3 w-full bg-gray-200 rounded-full overflow-hidden mb-4"><div className="h-full bg-purple-500 w-[12%] transition-all" /></div>
-              <p className="text-4xl font-black">1.2<span className="text-sm font-bold">MB/s</span></p>
+              <div className="h-3 w-full bg-gray-200 rounded-full overflow-hidden mb-4">
+                <div className="h-full bg-purple-500 transition-all" style={{ width: `${Math.min(metrics.networkBandwidth * 5, 100)}%` }} />
+              </div>
+              <p className="text-4xl font-black">{metrics.networkBandwidth}<span className="text-sm font-bold">MB/s</span></p>
             </div>
           </div>
-          <div className="p-8 rounded-[2rem] bg-blue-900 text-white flex justify-between items-center">
-            <div className="flex items-center gap-6">
-              <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center"><Globe className="w-8 h-8" /></div>
-              <div><h4 className="text-2xl font-black">Global CDN Nodes</h4><p className="text-white/60 font-medium">8/8 Nodes functioning perfectly across 4 continents.</p></div>
-            </div>
-            <Badge className="bg-white text-blue-900 font-bold px-4 py-2">Optimized</Badge>
+        </CardContent>
+      </Card>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader><CardTitle className="text-xl font-black">Service Status</CardTitle></CardHeader>
+        <CardContent>
+          <div className="grid md:grid-cols-4 gap-4">
+            {Object.entries(services).map(([service, status]) => (
+              <div key={service} className="p-4 rounded-2xl bg-gray-50 flex items-center justify-between">
+                <div>
+                  <p className="font-bold capitalize">{service}</p>
+                  <p className="text-xs text-gray-500 capitalize">{String(status)}</p>
+                </div>
+                <div className={`w-3 h-3 rounded-full ${getStatusColor(String(status))}`} />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="p-8 rounded-[2rem] bg-blue-900 text-white flex flex-wrap justify-between items-center gap-4">
+        <div className="flex items-center gap-6">
+          <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center"><Globe className="w-8 h-8" /></div>
+          <div>
+            <h4 className="text-2xl font-black">Global CDN Nodes</h4>
+            <p className="text-white/60 font-medium">All nodes functioning across regions</p>
           </div>
         </div>
-      </CardContent>
-    </Card>
-  )
+        <Badge className="bg-white text-blue-900 font-bold px-4 py-2">{services.cdn === 'healthy' ? 'Optimized' : 'Check Required'}</Badge>
+      </div>
+    </div>
+  );
 }
 
 interface ClientBooking {

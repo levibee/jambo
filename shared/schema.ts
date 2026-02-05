@@ -831,3 +831,133 @@ export const insertPlacementPurchaseSchema = createInsertSchema(placementPurchas
 });
 
 export type PlacementPurchase = typeof placementPurchases.$inferSelect;
+
+// Vehicle Types (for fleet management)
+export const vehicleTypes = pgTable("vehicle_types", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  basePrice: integer("base_price").notNull().default(0), // in cents per km
+  capacity: integer("capacity").notNull().default(4),
+  luggageCapacity: integer("luggage_capacity").default(2),
+  imageUrl: varchar("image_url"),
+  features: text("features").array(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertVehicleTypeSchema = createInsertSchema(vehicleTypes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type VehicleType = typeof vehicleTypes.$inferSelect;
+export type InsertVehicleType = z.infer<typeof insertVehicleTypeSchema>;
+
+// Platform Settings
+export const platformSettings = pgTable("platform_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  settingKey: varchar("setting_key", { length: 100 }).notNull().unique(),
+  settingValue: text("setting_value"),
+  settingType: varchar("setting_type", { length: 50 }).default("string"), // string, number, boolean, json
+  category: varchar("category", { length: 50 }).default("general"),
+  description: text("description"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: varchar("updated_by"),
+});
+
+export const insertPlatformSettingSchema = createInsertSchema(platformSettings).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export type PlatformSetting = typeof platformSettings.$inferSelect;
+
+// Disputes
+export const disputes = pgTable("disputes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clientId: varchar("client_id").notNull(),
+  clientName: varchar("client_name"),
+  targetType: varchar("target_type", { length: 20 }).notNull(), // driver, host
+  targetId: varchar("target_id").notNull(),
+  targetName: varchar("target_name"),
+  bookingType: varchar("booking_type", { length: 30 }), // transfer, safari, experience
+  bookingId: varchar("booking_id"),
+  issue: varchar("issue", { length: 255 }).notNull(),
+  description: text("description"),
+  claimAmount: integer("claim_amount").default(0), // in cents
+  status: varchar("status", { length: 30 }).default("pending"), // pending, urgent, in_review, resolved, rejected
+  resolution: text("resolution"),
+  refundAmount: integer("refund_amount"),
+  resolvedAt: timestamp("resolved_at"),
+  resolvedBy: varchar("resolved_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertDisputeSchema = createInsertSchema(disputes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  resolvedAt: true,
+});
+
+export type Dispute = typeof disputes.$inferSelect;
+export type InsertDispute = z.infer<typeof insertDisputeSchema>;
+
+// Moderation Logs
+export const moderationLogs = pgTable("moderation_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id"),
+  userName: varchar("user_name"),
+  contentType: varchar("content_type", { length: 30 }).notNull(), // chat, review, profile, listing
+  contentId: varchar("content_id"),
+  contentPreview: text("content_preview"),
+  reason: varchar("reason", { length: 100 }).notNull(),
+  severity: varchar("severity", { length: 20 }).default("warning"), // warning, moderate, severe
+  action: varchar("action", { length: 30 }).default("flagged"), // flagged, warning_sent, content_removed, user_banned
+  roomId: varchar("room_id"),
+  moderatorId: varchar("moderator_id"),
+  moderatorNotes: text("moderator_notes"),
+  isResolved: boolean("is_resolved").default(false),
+  resolvedAt: timestamp("resolved_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertModerationLogSchema = createInsertSchema(moderationLogs).omit({
+  id: true,
+  createdAt: true,
+  resolvedAt: true,
+});
+
+export type ModerationLog = typeof moderationLogs.$inferSelect;
+export type InsertModerationLog = z.infer<typeof insertModerationLogSchema>;
+
+// Partners (fleet partners/operators)
+export const partners = pgTable("partners", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 200 }).notNull(),
+  contactName: varchar("contact_name", { length: 100 }),
+  email: varchar("email", { length: 255 }),
+  phone: varchar("phone", { length: 50 }),
+  vehicleCount: integer("vehicle_count").default(0),
+  driverCount: integer("driver_count").default(0),
+  monthlyRevenue: integer("monthly_revenue").default(0), // in cents
+  pendingDues: integer("pending_dues").default(0), // in cents
+  commissionRate: integer("commission_rate").default(20), // percentage
+  status: varchar("status", { length: 30 }).default("active"), // active, suspended, pending_approval
+  contractUrl: varchar("contract_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPartnerSchema = createInsertSchema(partners).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type Partner = typeof partners.$inferSelect;
+export type InsertPartner = z.infer<typeof insertPartnerSchema>;
