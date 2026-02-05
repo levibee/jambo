@@ -70,7 +70,9 @@ import {
   VolumeX,
   Wifi,
   StopCircle,
-  Star
+  Star,
+  Key,
+  Gem
 } from "lucide-react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from 'recharts';
 import {
@@ -1075,6 +1077,8 @@ export default function AdminDashboard() {
     { group: "System", items: [
       { icon: Settings, label: "Config", value: "settings" },
       { icon: Database, label: "System Health", value: "health" },
+      { icon: Key, label: "API Management", value: "api-keys" },
+      { icon: Gem, label: "Paid Placements", value: "placements" },
     ]}
   ]
 
@@ -1186,6 +1190,8 @@ export default function AdminDashboard() {
                   {activeTab === "referrals" && <ReferralSystemTab />}
                   {activeTab === "loyalty" && <LoyaltyPointsTab />}
                   {activeTab === "vehicle-types" && <VehicleTypesTab />}
+                  {activeTab === "api-keys" && <ApiManagementTab />}
+                  {activeTab === "placements" && <PaidPlacementsTab />}
                 </motion.div>
               </AnimatePresence>
             </main>
@@ -5111,5 +5117,729 @@ function ExperienceApprovalsTab() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+interface SystemApiKey {
+  id: string;
+  keyName: string;
+  keyValue: string | null;
+  description: string | null;
+  category: string;
+  isRequired: boolean;
+  isConfigured: boolean;
+  lastUpdated: string;
+}
+
+function ApiManagementTab() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [editingKey, setEditingKey] = useState<SystemApiKey | null>(null);
+  const [newKeyValue, setNewKeyValue] = useState('');
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newKey, setNewKey] = useState({ keyName: '', description: '', category: 'general', isRequired: false });
+
+  const { data: apiKeys, isLoading } = useQuery<SystemApiKey[]>({
+    queryKey: ['admin-api-keys'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/api-keys');
+      if (!res.ok) throw new Error('Failed to fetch API keys');
+      return res.json();
+    }
+  });
+
+  const seedDefaultsMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch('/api/admin/api-keys/seed-defaults', { method: 'POST' });
+      if (!res.ok) throw new Error('Failed to seed defaults');
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Default Keys Created", description: "Default API key entries have been added" });
+      queryClient.invalidateQueries({ queryKey: ['admin-api-keys'] });
+    }
+  });
+
+  const updateKeyMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/admin/api-keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error('Failed to update key');
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "API Key Updated", description: "The API key has been saved" });
+      queryClient.invalidateQueries({ queryKey: ['admin-api-keys'] });
+      setEditingKey(null);
+      setNewKeyValue('');
+      setShowAddForm(false);
+      setNewKey({ keyName: '', description: '', category: 'general', isRequired: false });
+    }
+  });
+
+  const deleteKeyMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/admin/api-keys/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed to delete key');
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "API Key Deleted" });
+      queryClient.invalidateQueries({ queryKey: ['admin-api-keys'] });
+    }
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  const categories = ['twilio', 'mpesa', 'google', 'email', 'general'];
+  const groupedKeys = categories.reduce((acc, cat) => {
+    acc[cat] = (apiKeys || []).filter(k => k.category === cat);
+    return acc;
+  }, {} as Record<string, SystemApiKey[]>);
+
+  const configuredCount = (apiKeys || []).filter(k => k.isConfigured).length;
+  const requiredCount = (apiKeys || []).filter(k => k.isRequired).length;
+  const requiredConfigured = (apiKeys || []).filter(k => k.isRequired && k.isConfigured).length;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Keys</p>
+          <p className="text-3xl font-black text-gray-900">{apiKeys?.length || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Configured</p>
+          <p className="text-3xl font-black text-green-700">{configuredCount}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-red-50 rounded-2xl">
+          <p className="text-[10px] font-black text-red-600 uppercase tracking-widest">Required Missing</p>
+          <p className="text-3xl font-black text-red-700">{requiredCount - requiredConfigured}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-blue-50 rounded-2xl">
+          <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Categories</p>
+          <p className="text-3xl font-black text-blue-700">{categories.filter(c => groupedKeys[c]?.length > 0).length}</p>
+        </Card>
+      </div>
+
+      <div className="flex gap-3">
+        {(!apiKeys || apiKeys.length === 0) && (
+          <Button 
+            onClick={() => seedDefaultsMutation.mutate()}
+            disabled={seedDefaultsMutation.isPending}
+            className="bg-[#ff7e29]"
+            data-testid="button-seed-api-keys"
+          >
+            {seedDefaultsMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+            Initialize Default API Keys
+          </Button>
+        )}
+        <Button 
+          variant="outline"
+          onClick={() => setShowAddForm(true)}
+          data-testid="button-add-api-key"
+        >
+          <Plus className="w-4 h-4 mr-2" /> Add Custom Key
+        </Button>
+      </div>
+
+      {showAddForm && (
+        <Card className="border-none shadow-sm rounded-[2rem] bg-white p-6">
+          <h3 className="font-bold text-lg mb-4">Add New API Key</h3>
+          <div className="grid md:grid-cols-4 gap-4">
+            <Input 
+              placeholder="Key Name (e.g., MY_API_KEY)"
+              value={newKey.keyName}
+              onChange={(e) => setNewKey(prev => ({ ...prev, keyName: e.target.value.toUpperCase().replace(/\s/g, '_') }))}
+              data-testid="input-new-key-name"
+            />
+            <Input 
+              placeholder="Description"
+              value={newKey.description}
+              onChange={(e) => setNewKey(prev => ({ ...prev, description: e.target.value }))}
+              data-testid="input-new-key-description"
+            />
+            <select 
+              className="px-3 py-2 border rounded-xl"
+              value={newKey.category}
+              onChange={(e) => setNewKey(prev => ({ ...prev, category: e.target.value }))}
+              data-testid="select-new-key-category"
+            >
+              {categories.map(c => (
+                <option key={c} value={c}>{c.toUpperCase()}</option>
+              ))}
+            </select>
+            <div className="flex gap-2">
+              <Button 
+                onClick={() => updateKeyMutation.mutate(newKey)}
+                disabled={!newKey.keyName || updateKeyMutation.isPending}
+                className="bg-[#ff7e29] flex-1"
+                data-testid="button-save-new-key"
+              >
+                Save
+              </Button>
+              <Button variant="outline" onClick={() => setShowAddForm(false)}>Cancel</Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {categories.map(category => (
+        groupedKeys[category]?.length > 0 && (
+          <Card key={category} className="border-none shadow-sm rounded-[2rem] bg-white">
+            <CardHeader>
+              <CardTitle className="text-lg font-black flex items-center gap-2 capitalize">
+                <Key className="w-5 h-5 text-[#ff7e29]" /> {category} APIs
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {groupedKeys[category].map(key => (
+                  <div key={key.id} className="flex items-center justify-between p-4 rounded-xl bg-gray-50 border border-gray-100">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="font-bold text-gray-900 font-mono text-sm">{key.keyName}</p>
+                        {key.isRequired && <Badge className="bg-red-100 text-red-700 text-[10px]">Required</Badge>}
+                        <Badge className={key.isConfigured ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}>
+                          {key.isConfigured ? 'Configured' : 'Not Set'}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">{key.description}</p>
+                      {key.isConfigured && <p className="text-xs font-mono text-gray-400 mt-1">{key.keyValue}</p>}
+                    </div>
+                    <div className="flex gap-2">
+                      {editingKey?.id === key.id ? (
+                        <>
+                          <Input 
+                            type="password"
+                            placeholder="Enter new value"
+                            value={newKeyValue}
+                            onChange={(e) => setNewKeyValue(e.target.value)}
+                            className="w-48"
+                            data-testid={`input-key-value-${key.id}`}
+                          />
+                          <Button 
+                            size="sm"
+                            onClick={() => updateKeyMutation.mutate({ ...key, keyValue: newKeyValue })}
+                            disabled={updateKeyMutation.isPending}
+                            className="bg-green-600"
+                            data-testid={`button-save-key-${key.id}`}
+                          >
+                            <Check className="w-4 h-4" />
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => { setEditingKey(null); setNewKeyValue(''); }}>
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => setEditingKey(key)}
+                            data-testid={`button-edit-key-${key.id}`}
+                          >
+                            {key.isConfigured ? 'Update' : 'Set Value'}
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            className="text-red-500"
+                            onClick={() => deleteKeyMutation.mutate(key.id)}
+                            data-testid={`button-delete-key-${key.id}`}
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )
+      ))}
+
+      {(!apiKeys || apiKeys.length === 0) && (
+        <Card className="border-none shadow-sm rounded-[2rem] bg-white p-12 text-center">
+          <Key className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+          <h3 className="text-xl font-bold text-gray-900 mb-2">No API Keys Configured</h3>
+          <p className="text-gray-500 mb-4">Click "Initialize Default API Keys" to set up the required integrations</p>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+interface PlacementTier {
+  id: string;
+  name: string;
+  displayName: string;
+  priceMonthly: number;
+  priceWeekly: number | null;
+  priceDaily: number | null;
+  priority: number;
+  maxListings: number;
+  features: string[] | null;
+  badgeColor: string;
+  isActive: boolean;
+}
+
+interface PlacementPurchase {
+  id: string;
+  hostId: string;
+  tierId: string;
+  listingType: string;
+  listingId: string | null;
+  status: string;
+  startDate: string | null;
+  endDate: string | null;
+  amountPaid: number;
+  paymentMethod: string | null;
+  createdAt: string;
+  tier?: PlacementTier;
+}
+
+function PaidPlacementsTab() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedTab, setSelectedTab] = useState<'tiers' | 'purchases'>('tiers');
+  const [editingTier, setEditingTier] = useState<PlacementTier | null>(null);
+  const [showAddTier, setShowAddTier] = useState(false);
+
+  const { data: tiers, isLoading: tiersLoading } = useQuery<PlacementTier[]>({
+    queryKey: ['admin-placement-tiers'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/placement-tiers');
+      if (!res.ok) throw new Error('Failed to fetch tiers');
+      return res.json();
+    }
+  });
+
+  const { data: purchasesData, isLoading: purchasesLoading } = useQuery<{ purchases: PlacementPurchase[], stats: any }>({
+    queryKey: ['admin-placement-purchases'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/placement-purchases');
+      if (!res.ok) throw new Error('Failed to fetch purchases');
+      return res.json();
+    }
+  });
+
+  const seedDefaultsMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch('/api/admin/placement-tiers/seed-defaults', { method: 'POST' });
+      if (!res.ok) throw new Error('Failed to seed defaults');
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Default Tiers Created", description: "Bronze, Gold, and Diamond tiers have been added" });
+      queryClient.invalidateQueries({ queryKey: ['admin-placement-tiers'] });
+    }
+  });
+
+  const saveTierMutation = useMutation({
+    mutationFn: async (tier: any) => {
+      const res = await fetch('/api/admin/placement-tiers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(tier)
+      });
+      if (!res.ok) throw new Error('Failed to save tier');
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Tier Saved" });
+      queryClient.invalidateQueries({ queryKey: ['admin-placement-tiers'] });
+      setEditingTier(null);
+      setShowAddTier(false);
+    }
+  });
+
+  const deleteTierMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/admin/placement-tiers/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed to delete tier');
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Tier Deleted" });
+      queryClient.invalidateQueries({ queryKey: ['admin-placement-tiers'] });
+    }
+  });
+
+  const isLoading = tiersLoading || purchasesLoading;
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  const tierColors: Record<string, string> = {
+    bronze: 'from-amber-600 to-amber-800',
+    gold: 'from-yellow-400 to-yellow-600',
+    diamond: 'from-blue-300 to-purple-400'
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Tiers</p>
+          <p className="text-3xl font-black text-gray-900">{tiers?.length || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Active Placements</p>
+          <p className="text-3xl font-black text-green-700">{purchasesData?.stats?.activePurchases || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-[#ff7e29]/10 rounded-2xl">
+          <p className="text-[10px] font-black text-[#ff7e29] uppercase tracking-widest">Total Revenue</p>
+          <p className="text-3xl font-black text-[#ff7e29]">${((purchasesData?.stats?.totalRevenue || 0) / 100).toFixed(2)}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-yellow-50 rounded-2xl">
+          <p className="text-[10px] font-black text-yellow-600 uppercase tracking-widest">Pending</p>
+          <p className="text-3xl font-black text-yellow-700">{purchasesData?.stats?.pendingPurchases || 0}</p>
+        </Card>
+      </div>
+
+      <div className="flex gap-2">
+        <Button
+          variant={selectedTab === 'tiers' ? 'default' : 'outline'}
+          className={selectedTab === 'tiers' ? 'bg-[#ff7e29]' : ''}
+          onClick={() => setSelectedTab('tiers')}
+          data-testid="button-placements-tiers-tab"
+        >
+          <Gem className="w-4 h-4 mr-2" /> Placement Tiers
+        </Button>
+        <Button
+          variant={selectedTab === 'purchases' ? 'default' : 'outline'}
+          className={selectedTab === 'purchases' ? 'bg-[#ff7e29]' : ''}
+          onClick={() => setSelectedTab('purchases')}
+          data-testid="button-placements-purchases-tab"
+        >
+          <CreditCard className="w-4 h-4 mr-2" /> Purchases
+        </Button>
+      </div>
+
+      {selectedTab === 'tiers' && (
+        <>
+          <div className="flex gap-3">
+            {(!tiers || tiers.length === 0) && (
+              <Button 
+                onClick={() => seedDefaultsMutation.mutate()}
+                disabled={seedDefaultsMutation.isPending}
+                className="bg-[#ff7e29]"
+                data-testid="button-seed-tiers"
+              >
+                {seedDefaultsMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+                Initialize Default Tiers
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => setShowAddTier(true)} data-testid="button-add-tier">
+              <Plus className="w-4 h-4 mr-2" /> Add Custom Tier
+            </Button>
+          </div>
+
+          {(showAddTier || editingTier) && (
+            <TierEditForm 
+              tier={editingTier}
+              onSave={(tier) => saveTierMutation.mutate(tier)}
+              onCancel={() => { setEditingTier(null); setShowAddTier(false); }}
+              isPending={saveTierMutation.isPending}
+            />
+          )}
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {(tiers || []).map(tier => (
+              <Card key={tier.id} className="border-none shadow-lg rounded-[2rem] overflow-hidden">
+                <div className={`h-24 bg-gradient-to-r ${tierColors[tier.name] || 'from-gray-400 to-gray-600'} flex items-center justify-center`}>
+                  <Gem className="w-12 h-12 text-white drop-shadow-lg" />
+                </div>
+                <CardContent className="p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h3 className="text-xl font-black text-gray-900">{tier.displayName}</h3>
+                      <p className="text-sm text-gray-500">Priority: {tier.priority}</p>
+                    </div>
+                    <Badge className={tier.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}>
+                      {tier.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </div>
+                  
+                  <div className="space-y-2 mb-4">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500">Monthly</span>
+                      <span className="font-bold text-[#ff7e29]">${(tier.priceMonthly / 100).toFixed(2)}</span>
+                    </div>
+                    {tier.priceWeekly && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-gray-500">Weekly</span>
+                        <span className="font-bold">${(tier.priceWeekly / 100).toFixed(2)}</span>
+                      </div>
+                    )}
+                    {tier.priceDaily && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-gray-500">Daily</span>
+                        <span className="font-bold">${(tier.priceDaily / 100).toFixed(2)}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mb-4">
+                    <p className="text-xs font-bold text-gray-400 uppercase mb-2">Features</p>
+                    <ul className="space-y-1">
+                      {(tier.features || []).map((f, i) => (
+                        <li key={i} className="text-sm text-gray-600 flex items-center gap-2">
+                          <Check className="w-4 h-4 text-green-500" /> {f}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="flex-1"
+                      onClick={() => setEditingTier(tier)}
+                      data-testid={`button-edit-tier-${tier.id}`}
+                    >
+                      Edit
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="text-red-500"
+                      onClick={() => deleteTierMutation.mutate(tier.id)}
+                      data-testid={`button-delete-tier-${tier.id}`}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {(!tiers || tiers.length === 0) && !showAddTier && (
+            <Card className="border-none shadow-sm rounded-[2rem] bg-white p-12 text-center">
+              <Gem className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+              <h3 className="text-xl font-bold text-gray-900 mb-2">No Placement Tiers</h3>
+              <p className="text-gray-500 mb-4">Click "Initialize Default Tiers" to create Bronze, Gold, and Diamond tiers</p>
+            </Card>
+          )}
+        </>
+      )}
+
+      {selectedTab === 'purchases' && (
+        <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+          <CardHeader>
+            <CardTitle className="text-xl font-black">Placement Purchases</CardTitle>
+            <p className="text-xs text-gray-400 font-medium">All host placement purchases</p>
+          </CardHeader>
+          <CardContent>
+            {(!purchasesData?.purchases || purchasesData.purchases.length === 0) ? (
+              <div className="py-12 text-center text-gray-500">
+                <CreditCard className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No Purchases Yet</p>
+                <p className="text-sm">Host placement purchases will appear here</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-gray-100 bg-gray-50/50">
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Host</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Tier</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Type</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Status</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Amount</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Expires</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50">
+                    {purchasesData.purchases.map((purchase) => (
+                      <tr key={purchase.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-3 font-medium text-sm">{purchase.hostId.slice(0, 8)}...</td>
+                        <td className="px-4 py-3">
+                          <Badge style={{ backgroundColor: purchase.tier?.badgeColor || '#ccc' }} className="text-white">
+                            {purchase.tier?.displayName || 'Unknown'}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-gray-600 capitalize">{purchase.listingType}</td>
+                        <td className="px-4 py-3">
+                          <Badge className={`text-xs ${
+                            purchase.status === 'active' ? 'bg-green-100 text-green-700' :
+                            purchase.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                            purchase.status === 'expired' ? 'bg-gray-100 text-gray-600' :
+                            'bg-red-100 text-red-700'
+                          }`}>
+                            {purchase.status}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 font-bold text-[#ff7e29]">${(purchase.amountPaid / 100).toFixed(2)}</td>
+                        <td className="px-4 py-3 text-sm text-gray-500">
+                          {purchase.endDate ? new Date(purchase.endDate).toLocaleDateString() : 'N/A'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function TierEditForm({ tier, onSave, onCancel, isPending }: { 
+  tier: PlacementTier | null; 
+  onSave: (tier: any) => void; 
+  onCancel: () => void;
+  isPending: boolean;
+}) {
+  const [formData, setFormData] = useState({
+    id: tier?.id || '',
+    name: tier?.name || '',
+    displayName: tier?.displayName || '',
+    priceMonthly: tier?.priceMonthly || 0,
+    priceWeekly: tier?.priceWeekly || 0,
+    priceDaily: tier?.priceDaily || 0,
+    priority: tier?.priority || 1,
+    maxListings: tier?.maxListings || 1,
+    features: tier?.features?.join('\n') || '',
+    badgeColor: tier?.badgeColor || '#FFD700',
+    isActive: tier?.isActive ?? true
+  });
+
+  return (
+    <Card className="border-none shadow-sm rounded-[2rem] bg-white p-6">
+      <h3 className="font-bold text-lg mb-4">{tier ? 'Edit Tier' : 'Add New Tier'}</h3>
+      <div className="grid md:grid-cols-3 gap-4">
+        <div>
+          <Label className="text-xs font-bold text-gray-500">Internal Name</Label>
+          <Input 
+            value={formData.name}
+            onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value.toLowerCase() }))}
+            placeholder="e.g., diamond"
+            data-testid="input-tier-name"
+          />
+        </div>
+        <div>
+          <Label className="text-xs font-bold text-gray-500">Display Name</Label>
+          <Input 
+            value={formData.displayName}
+            onChange={(e) => setFormData(prev => ({ ...prev, displayName: e.target.value }))}
+            placeholder="e.g., Diamond Placement"
+            data-testid="input-tier-display-name"
+          />
+        </div>
+        <div>
+          <Label className="text-xs font-bold text-gray-500">Priority</Label>
+          <Input 
+            type="number"
+            value={formData.priority}
+            onChange={(e) => setFormData(prev => ({ ...prev, priority: parseInt(e.target.value) || 1 }))}
+            data-testid="input-tier-priority"
+          />
+        </div>
+        <div>
+          <Label className="text-xs font-bold text-gray-500">Monthly Price (cents)</Label>
+          <Input 
+            type="number"
+            value={formData.priceMonthly}
+            onChange={(e) => setFormData(prev => ({ ...prev, priceMonthly: parseInt(e.target.value) || 0 }))}
+            data-testid="input-tier-price-monthly"
+          />
+        </div>
+        <div>
+          <Label className="text-xs font-bold text-gray-500">Weekly Price (cents)</Label>
+          <Input 
+            type="number"
+            value={formData.priceWeekly}
+            onChange={(e) => setFormData(prev => ({ ...prev, priceWeekly: parseInt(e.target.value) || 0 }))}
+            data-testid="input-tier-price-weekly"
+          />
+        </div>
+        <div>
+          <Label className="text-xs font-bold text-gray-500">Daily Price (cents)</Label>
+          <Input 
+            type="number"
+            value={formData.priceDaily}
+            onChange={(e) => setFormData(prev => ({ ...prev, priceDaily: parseInt(e.target.value) || 0 }))}
+            data-testid="input-tier-price-daily"
+          />
+        </div>
+        <div>
+          <Label className="text-xs font-bold text-gray-500">Badge Color</Label>
+          <Input 
+            type="color"
+            value={formData.badgeColor}
+            onChange={(e) => setFormData(prev => ({ ...prev, badgeColor: e.target.value }))}
+            className="h-10"
+            data-testid="input-tier-badge-color"
+          />
+        </div>
+        <div>
+          <Label className="text-xs font-bold text-gray-500">Max Listings</Label>
+          <Input 
+            type="number"
+            value={formData.maxListings}
+            onChange={(e) => setFormData(prev => ({ ...prev, maxListings: parseInt(e.target.value) || 1 }))}
+            data-testid="input-tier-max-listings"
+          />
+        </div>
+        <div className="flex items-end gap-2">
+          <label className="flex items-center gap-2">
+            <input 
+              type="checkbox" 
+              checked={formData.isActive}
+              onChange={(e) => setFormData(prev => ({ ...prev, isActive: e.target.checked }))}
+              data-testid="checkbox-tier-active"
+            />
+            <span className="text-sm font-medium">Active</span>
+          </label>
+        </div>
+        <div className="md:col-span-3">
+          <Label className="text-xs font-bold text-gray-500">Features (one per line)</Label>
+          <Textarea 
+            value={formData.features}
+            onChange={(e) => setFormData(prev => ({ ...prev, features: e.target.value }))}
+            placeholder="Priority visibility\nGold badge\nFeatured in category"
+            rows={4}
+            data-testid="textarea-tier-features"
+          />
+        </div>
+      </div>
+      <div className="flex gap-2 mt-4">
+        <Button 
+          onClick={() => onSave({
+            ...formData,
+            features: formData.features.split('\n').filter(f => f.trim())
+          })}
+          disabled={!formData.name || !formData.displayName || isPending}
+          className="bg-[#ff7e29]"
+          data-testid="button-save-tier"
+        >
+          {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+          Save Tier
+        </Button>
+        <Button variant="outline" onClick={onCancel}>Cancel</Button>
+      </div>
+    </Card>
   );
 }

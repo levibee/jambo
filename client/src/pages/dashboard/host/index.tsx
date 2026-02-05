@@ -43,7 +43,9 @@ import {
   Mail,
   Phone,
   MapPin,
-  Loader2
+  Loader2,
+  Gem,
+  Check
 } from "lucide-react"
 import {
   Dialog,
@@ -54,6 +56,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { apiRequest } from "@/lib/queryClient"
 import { Skeleton } from "@/components/ui/skeleton"
 
 interface HostPromotion {
@@ -171,6 +174,7 @@ export default function HostDashboard() {
               { id: "overview", label: "Overview", icon: TrendingUp },
               { id: "content", label: "My Content", icon: Video },
               { id: "experiences", label: "Experiences", icon: Star },
+              { id: "placements", label: "Paid Placements", icon: Gem },
               { id: "payouts", label: "Payouts", icon: Wallet },
               { id: "profile", label: "Profile & Documents", icon: User },
               { id: "referrals", label: "Referrals", icon: Share2 },
@@ -377,6 +381,10 @@ export default function HostDashboard() {
                   </Card>
                 </div>
               </motion.div>
+            )}
+
+            {activeTab === "placements" && (
+              <PlacementsTab />
             )}
 
             {activeTab === "payouts" && (
@@ -1049,6 +1057,323 @@ function HostProfileTab({ toast }: { toast: any }) {
           </div>
         </CardContent>
       </Card>
+    </motion.div>
+  );
+}
+
+interface PlacementTier {
+  id: string;
+  name: string;
+  displayName: string;
+  priceMonthly: number;
+  priceWeekly: number | null;
+  priceDaily: number | null;
+  priority: number;
+  maxListings: number;
+  features: string[] | null;
+  badgeColor: string;
+  isActive: boolean;
+}
+
+interface PlacementPurchase {
+  id: string;
+  tierId: string;
+  listingType: string;
+  listingId: string | null;
+  status: string;
+  startDate: string | null;
+  endDate: string | null;
+  amountPaid: number;
+  tier?: PlacementTier;
+}
+
+function PlacementsTab() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedTier, setSelectedTier] = useState<PlacementTier | null>(null);
+  const [selectedDuration, setSelectedDuration] = useState<'daily' | 'weekly' | 'monthly'>('monthly');
+  const [selectedListingType, setSelectedListingType] = useState<'experience' | 'safari'>('experience');
+  const [showPaymentDialog, setShowPaymentDialog] = useState(false);
+
+  const { data: tiers, isLoading: tiersLoading } = useQuery<PlacementTier[]>({
+    queryKey: ['/api/placement-tiers']
+  });
+
+  const { data: myPurchases, isLoading: purchasesLoading } = useQuery<PlacementPurchase[]>({
+    queryKey: ['/api/host/placement-purchases']
+  });
+
+  const purchaseMutation = useMutation({
+    mutationFn: async (data: { tierId: string; listingType: string; duration: string }) => {
+      const res = await apiRequest('POST', '/api/host/placement-purchases', data);
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/host/placement-purchases'] });
+      setShowPaymentDialog(false);
+      setSelectedTier(null);
+      if (data.clientSecret) {
+        toast({ title: "Redirecting to Payment", description: "Please complete your payment" });
+        window.location.href = `/payment?client_secret=${data.clientSecret}&purchase_id=${data.purchaseId}`;
+      } else {
+        toast({ title: "Purchase Created", description: "Your placement has been activated" });
+      }
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const isLoading = tiersLoading || purchasesLoading;
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  const tierColors: Record<string, string> = {
+    bronze: 'from-amber-600 to-amber-800',
+    gold: 'from-yellow-400 to-yellow-600',
+    diamond: 'from-blue-300 to-purple-400'
+  };
+
+  const getPrice = (tier: PlacementTier) => {
+    switch(selectedDuration) {
+      case 'daily': return tier.priceDaily || tier.priceMonthly / 30;
+      case 'weekly': return tier.priceWeekly || tier.priceMonthly / 4;
+      default: return tier.priceMonthly;
+    }
+  };
+
+  const activePurchases = (myPurchases || []).filter(p => p.status === 'active');
+
+  return (
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold flex items-center gap-2">
+            <Gem className="w-8 h-8 text-[#ff7e29]" /> Paid Placements
+          </h1>
+          <p className="text-gray-500">Boost your listings visibility with premium placements</p>
+        </div>
+      </div>
+
+      {activePurchases.length > 0 && (
+        <Card className="border-none shadow-sm rounded-2xl bg-gradient-to-r from-[#ff7e29]/10 to-yellow-50">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 text-green-600" /> Your Active Placements
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {activePurchases.map((purchase) => (
+                <div key={purchase.id} className="p-4 bg-white rounded-xl border border-gray-100">
+                  <div className="flex items-center justify-between mb-2">
+                    <Badge style={{ backgroundColor: purchase.tier?.badgeColor || '#ccc' }} className="text-white">
+                      {purchase.tier?.displayName || 'Unknown'}
+                    </Badge>
+                    <Badge className="bg-green-100 text-green-700">Active</Badge>
+                  </div>
+                  <p className="text-sm text-gray-600 capitalize mb-1">{purchase.listingType}</p>
+                  <p className="text-xs text-gray-400">
+                    Expires: {purchase.endDate ? new Date(purchase.endDate).toLocaleDateString() : 'N/A'}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex justify-center gap-2 mb-6">
+        {(['daily', 'weekly', 'monthly'] as const).map(duration => (
+          <Button
+            key={duration}
+            variant={selectedDuration === duration ? 'default' : 'outline'}
+            className={selectedDuration === duration ? 'bg-[#ff7e29]' : ''}
+            onClick={() => setSelectedDuration(duration)}
+            data-testid={`button-duration-${duration}`}
+          >
+            {duration.charAt(0).toUpperCase() + duration.slice(1)}
+          </Button>
+        ))}
+      </div>
+
+      <div className="grid md:grid-cols-3 gap-6">
+        {(tiers || []).map(tier => (
+          <Card key={tier.id} className="border-none shadow-lg rounded-[2rem] overflow-hidden hover:shadow-xl transition-shadow">
+            <div className={`h-32 bg-gradient-to-r ${tierColors[tier.name] || 'from-gray-400 to-gray-600'} flex items-center justify-center`}>
+              <Gem className="w-16 h-16 text-white drop-shadow-lg" />
+            </div>
+            <CardContent className="p-6">
+              <h3 className="text-2xl font-black text-gray-900 mb-2">{tier.displayName}</h3>
+              
+              <div className="mb-6">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-4xl font-black text-[#ff7e29]">${(getPrice(tier) / 100).toFixed(2)}</span>
+                  <span className="text-gray-500">/{selectedDuration}</span>
+                </div>
+              </div>
+
+              <div className="mb-6">
+                <p className="text-xs font-bold text-gray-400 uppercase mb-3">Features</p>
+                <ul className="space-y-2">
+                  {(tier.features || []).map((f, i) => (
+                    <li key={i} className="text-sm text-gray-600 flex items-center gap-2">
+                      <Check className="w-4 h-4 text-green-500 shrink-0" /> {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <Button 
+                className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 font-bold rounded-xl h-12"
+                onClick={() => {
+                  setSelectedTier(tier);
+                  setShowPaymentDialog(true);
+                }}
+                data-testid={`button-select-tier-${tier.id}`}
+              >
+                Get {tier.displayName}
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {(!tiers || tiers.length === 0) && (
+        <Card className="border-none shadow-sm rounded-2xl p-12 text-center">
+          <Gem className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+          <h3 className="text-xl font-bold text-gray-900 mb-2">No Placement Tiers Available</h3>
+          <p className="text-gray-500">Placement tiers are being set up by the admin. Check back soon!</p>
+        </Card>
+      )}
+
+      <Dialog open={showPaymentDialog} onOpenChange={setShowPaymentDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Gem className="w-5 h-5" style={{ color: selectedTier?.badgeColor }} />
+              {selectedTier?.displayName}
+            </DialogTitle>
+            <DialogDescription>
+              Complete your placement purchase
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div>
+              <Label className="text-xs font-bold text-gray-500">Listing Type</Label>
+              <div className="flex gap-2 mt-2">
+                <Button
+                  variant={selectedListingType === 'experience' ? 'default' : 'outline'}
+                  className={selectedListingType === 'experience' ? 'bg-[#ff7e29]' : ''}
+                  onClick={() => setSelectedListingType('experience')}
+                  data-testid="button-type-experience"
+                >
+                  Experience
+                </Button>
+                <Button
+                  variant={selectedListingType === 'safari' ? 'default' : 'outline'}
+                  className={selectedListingType === 'safari' ? 'bg-[#ff7e29]' : ''}
+                  onClick={() => setSelectedListingType('safari')}
+                  data-testid="button-type-safari"
+                >
+                  Safari
+                </Button>
+              </div>
+            </div>
+
+            <div className="p-4 bg-gray-50 rounded-xl">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-gray-600">Duration</span>
+                <span className="font-bold capitalize">{selectedDuration}</span>
+              </div>
+              <div className="flex justify-between items-center text-lg">
+                <span className="font-bold">Total</span>
+                <span className="font-black text-[#ff7e29]">
+                  ${selectedTier ? (getPrice(selectedTier) / 100).toFixed(2) : '0.00'}
+                </span>
+              </div>
+            </div>
+
+            <Button 
+              className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 font-bold h-12"
+              onClick={() => {
+                if (selectedTier) {
+                  purchaseMutation.mutate({
+                    tierId: selectedTier.id,
+                    listingType: selectedListingType,
+                    duration: selectedDuration
+                  });
+                }
+              }}
+              disabled={purchaseMutation.isPending}
+              data-testid="button-confirm-purchase"
+            >
+              {purchaseMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin mr-2" />
+              ) : (
+                <CreditCard className="w-4 h-4 mr-2" />
+              )}
+              Pay with Stripe
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {(myPurchases || []).length > 0 && (
+        <Card className="border-none shadow-sm rounded-2xl">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold">Purchase History</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-gray-100">
+                    <th className="px-4 py-3 text-left text-xs font-bold text-gray-400 uppercase">Tier</th>
+                    <th className="px-4 py-3 text-left text-xs font-bold text-gray-400 uppercase">Type</th>
+                    <th className="px-4 py-3 text-left text-xs font-bold text-gray-400 uppercase">Status</th>
+                    <th className="px-4 py-3 text-left text-xs font-bold text-gray-400 uppercase">Amount</th>
+                    <th className="px-4 py-3 text-left text-xs font-bold text-gray-400 uppercase">Expires</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {(myPurchases || []).map((purchase) => (
+                    <tr key={purchase.id} className="hover:bg-gray-50">
+                      <td className="px-4 py-3">
+                        <Badge style={{ backgroundColor: purchase.tier?.badgeColor || '#ccc' }} className="text-white">
+                          {purchase.tier?.displayName || 'Unknown'}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600 capitalize">{purchase.listingType}</td>
+                      <td className="px-4 py-3">
+                        <Badge className={`text-xs ${
+                          purchase.status === 'active' ? 'bg-green-100 text-green-700' :
+                          purchase.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                          purchase.status === 'expired' ? 'bg-gray-100 text-gray-600' :
+                          'bg-red-100 text-red-700'
+                        }`}>
+                          {purchase.status}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 font-bold text-[#ff7e29]">${(purchase.amountPaid / 100).toFixed(2)}</td>
+                      <td className="px-4 py-3 text-sm text-gray-500">
+                        {purchase.endDate ? new Date(purchase.endDate).toLocaleDateString() : 'N/A'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </motion.div>
   );
 }

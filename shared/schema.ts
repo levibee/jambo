@@ -760,3 +760,74 @@ export const loyaltySettings = pgTable("loyalty_settings", {
 });
 
 export type LoyaltySettings = typeof loyaltySettings.$inferSelect;
+
+// System API Keys (admin-manageable)
+export const systemApiKeys = pgTable("system_api_keys", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  keyName: varchar("key_name", { length: 100 }).notNull(), // e.g., "TWILIO_ACCOUNT_SID"
+  keyValue: text("key_value"), // encrypted/masked in responses
+  description: text("description"),
+  category: varchar("category", { length: 50 }).default("general"), // twilio, stripe, mpesa, etc.
+  isRequired: boolean("is_required").default(false),
+  isConfigured: boolean("is_configured").default(false),
+  lastUpdated: timestamp("last_updated").defaultNow(),
+  updatedBy: varchar("updated_by"),
+});
+
+export const insertSystemApiKeySchema = createInsertSchema(systemApiKeys).omit({
+  id: true,
+  lastUpdated: true,
+});
+
+export type SystemApiKey = typeof systemApiKeys.$inferSelect;
+
+// Paid Placement Tiers (admin-configurable)
+export const placementTiers = pgTable("placement_tiers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 50 }).notNull(), // diamond, gold, bronze
+  displayName: varchar("display_name", { length: 100 }).notNull(),
+  priceMonthly: integer("price_monthly").notNull(), // in cents
+  priceWeekly: integer("price_weekly"),
+  priceDaily: integer("price_daily"),
+  priority: integer("priority").notNull().default(1), // higher = more prominent
+  maxListings: integer("max_listings").default(1), // how many listings can be featured
+  features: text("features").array(), // array of feature descriptions
+  badgeColor: varchar("badge_color", { length: 20 }).default("#FFD700"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPlacementTierSchema = createInsertSchema(placementTiers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type PlacementTier = typeof placementTiers.$inferSelect;
+
+// Placement Purchases (host purchases)
+export const placementPurchases = pgTable("placement_purchases", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  hostId: varchar("host_id").notNull(),
+  tierId: varchar("tier_id").notNull(),
+  listingType: varchar("listing_type", { length: 50 }).notNull(), // experience, safari, transfer
+  listingId: varchar("listing_id"),
+  status: varchar("status", { length: 20 }).default("pending"), // pending, active, expired, cancelled
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  amountPaid: integer("amount_paid").notNull(), // in cents
+  paymentMethod: varchar("payment_method", { length: 20 }), // stripe, mpesa
+  paymentReference: varchar("payment_reference"),
+  stripePaymentIntentId: varchar("stripe_payment_intent_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPlacementPurchaseSchema = createInsertSchema(placementPurchases).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type PlacementPurchase = typeof placementPurchases.$inferSelect;

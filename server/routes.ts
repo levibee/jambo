@@ -35,6 +35,9 @@ import {
   loyaltyRewards,
   referralSettings,
   loyaltySettings,
+  systemApiKeys,
+  placementTiers,
+  placementPurchases,
   insertTransferBookingSchema,
   insertSafariBookingSchema,
   insertExperienceBookingSchema,
@@ -4098,6 +4101,367 @@ export async function registerRoutes(
       });
       
       res.json({ success: true, newBalance });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ============= SYSTEM API KEYS MANAGEMENT =============
+  
+  // Get all API keys (admin only - values are masked)
+  app.get("/api/admin/api-keys", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const keys = await db.select().from(systemApiKeys).orderBy(systemApiKeys.category);
+      
+      // Mask the values for security
+      const maskedKeys = keys.map(k => ({
+        ...k,
+        keyValue: k.keyValue ? '••••••••' + (k.keyValue.slice(-4) || '') : null,
+        isConfigured: !!k.keyValue
+      }));
+      
+      res.json(maskedKeys);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create or update an API key
+  app.post("/api/admin/api-keys", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { id, keyName, keyValue, description, category, isRequired } = req.body;
+      
+      if (id) {
+        // Update existing
+        const updateData: any = { 
+          keyName, 
+          description, 
+          category, 
+          isRequired, 
+          lastUpdated: new Date(),
+          updatedBy: req.user?.id 
+        };
+        if (keyValue && keyValue !== '••••••••') {
+          updateData.keyValue = keyValue;
+          updateData.isConfigured = true;
+        }
+        
+        await db.update(systemApiKeys)
+          .set(updateData)
+          .where(eq(systemApiKeys.id, id));
+      } else {
+        // Create new
+        await db.insert(systemApiKeys).values({
+          keyName,
+          keyValue,
+          description,
+          category,
+          isRequired,
+          isConfigured: !!keyValue,
+          updatedBy: req.user?.id
+        });
+      }
+      
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Delete an API key
+  app.delete("/api/admin/api-keys/:id", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await db.delete(systemApiKeys).where(eq(systemApiKeys.id, req.params.id));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Seed default API keys if none exist
+  app.post("/api/admin/api-keys/seed-defaults", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const existing = await db.select().from(systemApiKeys).limit(1);
+      if (existing.length > 0) {
+        return res.json({ message: 'API keys already exist' });
+      }
+      
+      const defaultKeys = [
+        { keyName: 'TWILIO_ACCOUNT_SID', description: 'Twilio Account SID for SMS', category: 'twilio', isRequired: true },
+        { keyName: 'TWILIO_AUTH_TOKEN', description: 'Twilio Auth Token', category: 'twilio', isRequired: true },
+        { keyName: 'TWILIO_PHONE_NUMBER', description: 'Twilio Phone Number for sending SMS', category: 'twilio', isRequired: true },
+        { keyName: 'MPESA_CONSUMER_KEY', description: 'M-Pesa API Consumer Key', category: 'mpesa', isRequired: false },
+        { keyName: 'MPESA_CONSUMER_SECRET', description: 'M-Pesa API Consumer Secret', category: 'mpesa', isRequired: false },
+        { keyName: 'MPESA_PASSKEY', description: 'M-Pesa Lipa Na M-Pesa Passkey', category: 'mpesa', isRequired: false },
+        { keyName: 'MPESA_SHORTCODE', description: 'M-Pesa Business Shortcode', category: 'mpesa', isRequired: false },
+        { keyName: 'GOOGLE_CLIENT_ID', description: 'Google OAuth Client ID', category: 'google', isRequired: false },
+        { keyName: 'GOOGLE_CLIENT_SECRET', description: 'Google OAuth Client Secret', category: 'google', isRequired: false },
+        { keyName: 'SENDGRID_API_KEY', description: 'SendGrid API Key for emails', category: 'email', isRequired: false },
+      ];
+      
+      for (const key of defaultKeys) {
+        await db.insert(systemApiKeys).values(key);
+      }
+      
+      res.json({ success: true, count: defaultKeys.length });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ============= PAID PLACEMENTS =============
+
+  // Get all placement tiers (public)
+  app.get("/api/placement-tiers", async (req, res) => {
+    try {
+      const tiers = await db.select().from(placementTiers)
+        .where(eq(placementTiers.isActive, true))
+        .orderBy(desc(placementTiers.priority));
+      res.json(tiers);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Admin: Get all placement tiers (including inactive)
+  app.get("/api/admin/placement-tiers", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const tiers = await db.select().from(placementTiers).orderBy(desc(placementTiers.priority));
+      res.json(tiers);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Admin: Create or update placement tier
+  app.post("/api/admin/placement-tiers", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id, name, displayName, priceMonthly, priceWeekly, priceDaily, priority, maxListings, features, badgeColor, isActive } = req.body;
+      
+      if (id) {
+        await db.update(placementTiers)
+          .set({ name, displayName, priceMonthly, priceWeekly, priceDaily, priority, maxListings, features, badgeColor, isActive, updatedAt: new Date() })
+          .where(eq(placementTiers.id, id));
+      } else {
+        await db.insert(placementTiers).values({
+          name, displayName, priceMonthly, priceWeekly, priceDaily, priority, maxListings, features, badgeColor, isActive
+        });
+      }
+      
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Admin: Delete placement tier
+  app.delete("/api/admin/placement-tiers/:id", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await db.delete(placementTiers).where(eq(placementTiers.id, req.params.id));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Admin: Seed default tiers
+  app.post("/api/admin/placement-tiers/seed-defaults", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const existing = await db.select().from(placementTiers).limit(1);
+      if (existing.length > 0) {
+        return res.json({ message: 'Placement tiers already exist' });
+      }
+      
+      const defaultTiers = [
+        { 
+          name: 'bronze', 
+          displayName: 'Bronze Placement', 
+          priceMonthly: 2999, // $29.99
+          priceWeekly: 999,
+          priceDaily: 299,
+          priority: 1, 
+          maxListings: 1,
+          features: ['Standard visibility', 'Basic badge', 'Email support'],
+          badgeColor: '#CD7F32'
+        },
+        { 
+          name: 'gold', 
+          displayName: 'Gold Placement', 
+          priceMonthly: 7999, // $79.99
+          priceWeekly: 2499,
+          priceDaily: 599,
+          priority: 2, 
+          maxListings: 3,
+          features: ['Priority visibility', 'Gold badge', 'Featured in category', 'Priority support'],
+          badgeColor: '#FFD700'
+        },
+        { 
+          name: 'diamond', 
+          displayName: 'Diamond Placement', 
+          priceMonthly: 14999, // $149.99
+          priceWeekly: 4999,
+          priceDaily: 999,
+          priority: 3, 
+          maxListings: 5,
+          features: ['Top visibility', 'Diamond badge', 'Homepage featured', 'Priority support', 'Dedicated account manager'],
+          badgeColor: '#B9F2FF'
+        },
+      ];
+      
+      for (const tier of defaultTiers) {
+        await db.insert(placementTiers).values(tier);
+      }
+      
+      res.json({ success: true, count: defaultTiers.length });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get all placement purchases (admin)
+  app.get("/api/admin/placement-purchases", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const purchases = await db.select().from(placementPurchases)
+        .orderBy(desc(placementPurchases.createdAt));
+      
+      const tiers = await db.select().from(placementTiers);
+      const tierMap = Object.fromEntries(tiers.map(t => [t.id, t]));
+      
+      const enrichedPurchases = purchases.map(p => ({
+        ...p,
+        tier: tierMap[p.tierId]
+      }));
+      
+      const stats = {
+        totalPurchases: purchases.length,
+        activePurchases: purchases.filter(p => p.status === 'active').length,
+        totalRevenue: purchases.filter(p => p.status !== 'cancelled').reduce((sum, p) => sum + p.amountPaid, 0),
+        pendingPurchases: purchases.filter(p => p.status === 'pending').length,
+      };
+      
+      res.json({ purchases: enrichedPurchases, stats });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Host: Get my placement purchases
+  app.get("/api/host/placement-purchases", isAuthenticated, async (req: any, res) => {
+    try {
+      const hostId = req.user?.id;
+      if (!hostId) return res.status(401).json({ error: 'Unauthorized' });
+      
+      const purchases = await db.select().from(placementPurchases)
+        .where(eq(placementPurchases.hostId, hostId))
+        .orderBy(desc(placementPurchases.createdAt));
+      
+      const tiers = await db.select().from(placementTiers);
+      const tierMap = Object.fromEntries(tiers.map(t => [t.id, t]));
+      
+      const enrichedPurchases = purchases.map(p => ({
+        ...p,
+        tier: tierMap[p.tierId]
+      }));
+      
+      res.json(enrichedPurchases);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Host: Create placement purchase (initiate payment)
+  app.post("/api/host/placement-purchases", isAuthenticated, async (req: any, res) => {
+    try {
+      const hostId = req.user?.id;
+      if (!hostId) return res.status(401).json({ error: 'Unauthorized' });
+      
+      const { tierId, listingType, listingId, duration } = req.body; // duration: 'daily', 'weekly', 'monthly'
+      
+      // Get the tier
+      const [tier] = await db.select().from(placementTiers).where(eq(placementTiers.id, tierId));
+      if (!tier) return res.status(404).json({ error: 'Tier not found' });
+      
+      // Calculate price based on duration
+      let amount: number;
+      let endDate: Date;
+      const startDate = new Date();
+      
+      switch(duration) {
+        case 'daily':
+          amount = tier.priceDaily || tier.priceMonthly / 30;
+          endDate = new Date(startDate.getTime() + 24 * 60 * 60 * 1000);
+          break;
+        case 'weekly':
+          amount = tier.priceWeekly || tier.priceMonthly / 4;
+          endDate = new Date(startDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+          break;
+        default: // monthly
+          amount = tier.priceMonthly;
+          endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+      }
+      
+      // Create Stripe payment intent
+      const stripe = await getUncachableStripeClient();
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amount),
+        currency: 'usd',
+        metadata: {
+          type: 'placement_purchase',
+          hostId,
+          tierId,
+          listingType,
+          listingId: listingId || '',
+          duration
+        }
+      });
+      
+      // Create pending purchase
+      const [purchase] = await db.insert(placementPurchases).values({
+        hostId,
+        tierId,
+        listingType,
+        listingId,
+        status: 'pending',
+        startDate,
+        endDate,
+        amountPaid: Math.round(amount),
+        paymentMethod: 'stripe',
+        stripePaymentIntentId: paymentIntent.id,
+      }).returning();
+      
+      res.json({ 
+        purchase, 
+        clientSecret: paymentIntent.client_secret,
+        amount: Math.round(amount)
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Webhook handler for placement purchases (called after successful payment)
+  app.post("/api/placement-purchases/confirm", isAuthenticated, async (req: any, res) => {
+    try {
+      const { paymentIntentId } = req.body;
+      
+      // Verify payment with Stripe
+      const stripe = await getUncachableStripeClient();
+      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      
+      if (paymentIntent.status !== 'succeeded') {
+        return res.status(400).json({ error: 'Payment not completed' });
+      }
+      
+      // Update purchase status
+      await db.update(placementPurchases)
+        .set({ 
+          status: 'active', 
+          paymentReference: paymentIntentId,
+          updatedAt: new Date()
+        })
+        .where(eq(placementPurchases.stripePaymentIntentId, paymentIntentId));
+      
+      res.json({ success: true });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
