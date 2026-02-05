@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { 
   Users, 
   MapPin, 
@@ -29,7 +32,11 @@ import {
   Mountain,
   ArrowRight,
   LogOut,
-  ThumbsUp
+  ThumbsUp,
+  AlertCircle,
+  RefreshCw,
+  Loader2,
+  Eye
 } from "lucide-react";
 
 import {
@@ -40,10 +47,68 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
+interface DashboardSummary {
+  upcomingBookings: number;
+  activeAccessCount: number;
+  unpaidBookings: number;
+  paymentStatus: 'ok' | 'action_required';
+}
+
+interface DashboardBooking {
+  id: string;
+  bookingType: 'transfer' | 'safari' | 'experience';
+  status: string;
+  paymentStatus: string;
+  cta: string;
+  ctaLabel: string;
+  isUpcoming: boolean;
+  date?: string;
+  startDate?: string;
+  pickup?: string;
+  dropoff?: string;
+  safariName?: string;
+  experienceName?: string;
+  estimatedPrice?: number;
+  totalPrice?: number;
+  createdAt?: string;
+}
+
 export default function ClientDashboard() {
   const [activeTab, setActiveTab] = useState("bookings");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+
+  // Fetch dashboard summary
+  const { data: summary, isLoading: summaryLoading } = useQuery<DashboardSummary>({
+    queryKey: ['/api/dashboard/summary'],
+  });
+
+  // Fetch dashboard bookings
+  const { data: bookingsData, isLoading: bookingsLoading } = useQuery<{ bookings: DashboardBooking[] }>({
+    queryKey: ['/api/dashboard/bookings'],
+  });
+
+  // Payment retry mutation
+  const retryPaymentMutation = useMutation({
+    mutationFn: async ({ bookingId, bookingType }: { bookingId: string; bookingType: string }) => {
+      return apiRequest('POST', '/api/payments/retry', { bookingId, bookingType });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Payment Retry Initiated",
+        description: "Please complete your payment to confirm your booking.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/summary'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Payment Retry Failed",
+        description: error.message || "Please try again later.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleWatchNow = () => setLocation("/virtual-tours");
   const handleReceipt = (id: string) => {
@@ -61,17 +126,50 @@ export default function ClientDashboard() {
     });
   };
 
-  const upcomingBookings = [
-    { id: "BK-001", title: "Maasai Mara Migration Safari", date: "Jan 12, 2026", type: "Safari", status: "Confirmed", price: 85000, icon: Mountain },
-    { id: "BK-002", title: "Nairobi Airport Transfer", date: "Jan 12, 2026", type: "Transfer", status: "Confirmed", price: 3500, icon: Plane }
-  ];
+  const handleRetryPayment = (bookingId: string, bookingType: string) => {
+    retryPaymentMutation.mutate({ bookingId, bookingType });
+  };
 
-  const pastBookings = [
-    { id: "BK-003", title: "JKIA to Karen Transfer", date: "Dec 20, 2025", type: "Transfer", status: "Completed", price: 4200, rating: 5, icon: Car },
-    { id: "BK-004", title: "Amboseli Safari Day Trip", date: "Dec 15, 2025", type: "Safari", status: "Completed", price: 12000, rating: 5, icon: Mountain },
-    { id: "BK-005", title: "Diani Beach Resort Transfer", date: "Nov 28, 2025", type: "Transfer", status: "Completed", price: 6500, rating: 4, icon: Car },
-    { id: "BK-006", title: "Lake Nakuru Full Day Tour", date: "Nov 15, 2025", type: "Safari", status: "Completed", price: 15000, rating: 5, icon: Mountain }
-  ];
+  const handleWhatsAppReminder = (booking: DashboardBooking) => {
+    const bookingDate = booking.date || booking.startDate || '';
+    const bookingTitle = booking.safariName || booking.experienceName || `${booking.pickup} to ${booking.dropoff}`;
+    const message = encodeURIComponent(`Hello! Just a reminder about my upcoming booking:\n\n${bookingTitle}\nDate: ${bookingDate}\n\nThank you!`);
+    window.open(`https://wa.me/254700000000?text=${message}`, '_blank');
+  };
+
+  const getBookingIcon = (type: string) => {
+    switch (type) {
+      case 'transfer': return Car;
+      case 'safari': return Mountain;
+      case 'experience': return Star;
+      default: return Calendar;
+    }
+  };
+
+  const getBookingTitle = (booking: DashboardBooking) => {
+    if (booking.safariName) return booking.safariName;
+    if (booking.experienceName) return booking.experienceName;
+    if (booking.pickup && booking.dropoff) return `${booking.pickup} to ${booking.dropoff}`;
+    return 'Booking';
+  };
+
+  const getPaymentStatusBadge = (status: string) => {
+    switch (status) {
+      case 'paid':
+      case 'completed':
+        return <Badge className="bg-green-50 text-green-600 border-none font-black text-[10px] tracking-widest uppercase">Paid</Badge>;
+      case 'failed':
+        return <Badge className="bg-red-50 text-red-600 border-none font-black text-[10px] tracking-widest uppercase">Failed</Badge>;
+      case 'unpaid':
+        return <Badge className="bg-orange-50 text-orange-600 border-none font-black text-[10px] tracking-widest uppercase">Unpaid</Badge>;
+      default:
+        return <Badge className="bg-gray-50 text-gray-600 border-none font-black text-[10px] tracking-widest uppercase">Pending</Badge>;
+    }
+  };
+
+  const bookings = bookingsData?.bookings || [];
+  const upcomingBookings = bookings.filter(b => b.isUpcoming);
+  const pastBookings = bookings.filter(b => !b.isUpcoming);
 
   const savedTrips = [
     { id: "ST-001", title: "7-Day Mara & Amboseli Combo", price: 185000, saved: "Dec 28, 2025" },
@@ -136,14 +234,42 @@ export default function ClientDashboard() {
             <h1 className="text-3xl font-black tracking-tight text-gray-900">Welcome back, Traveler</h1>
             <p className="text-gray-500 font-medium">Manage your bookings, itineraries, and rewards.</p>
           </div>
-          <div className="bg-white px-6 py-3 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
-            <div className="text-right">
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">Loyalty Points</p>
-              <p className="text-xl font-black text-orange-600 leading-none">2,450</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center">
-              <Star className="w-5 h-5 text-orange-600 fill-orange-600" />
-            </div>
+          <div className="flex items-center gap-3">
+            {summaryLoading ? (
+              <Skeleton className="h-16 w-48 rounded-2xl" />
+            ) : (
+              <>
+                <div className="bg-white px-4 py-3 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+                    <Calendar className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">Upcoming</p>
+                    <p className="text-lg font-black text-gray-900 leading-none">{summary?.upcomingBookings || 0}</p>
+                  </div>
+                </div>
+                <div className="bg-white px-4 py-3 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center">
+                    <Video className="w-5 h-5 text-purple-600" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">Active Access</p>
+                    <p className="text-lg font-black text-gray-900 leading-none">{summary?.activeAccessCount || 0}</p>
+                  </div>
+                </div>
+                {summary?.paymentStatus === 'action_required' && (
+                  <div className="bg-red-50 px-4 py-3 rounded-2xl shadow-sm border border-red-100 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
+                      <AlertCircle className="w-5 h-5 text-red-600" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black text-red-500 uppercase tracking-widest leading-none mb-1">Action Required</p>
+                      <p className="text-lg font-black text-red-600 leading-none">{summary?.unpaidBookings} unpaid</p>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
 
@@ -187,30 +313,85 @@ export default function ClientDashboard() {
                     <CardTitle className="text-xl font-black">Upcoming Adventures</CardTitle>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <div className="divide-y divide-gray-50">
-                      {upcomingBookings.map((booking, i) => (
-                        <div key={i} className="p-6 flex items-center justify-between hover:bg-gray-50/50 transition-colors">
-                          <div className="flex items-center gap-4">
-                            <div className="w-14 h-14 rounded-2xl bg-orange-50 flex items-center justify-center">
-                              <booking.icon className="w-7 h-7 text-orange-600" />
+                    {bookingsLoading ? (
+                      <div className="p-6 space-y-4">
+                        <Skeleton className="h-20 w-full rounded-xl" />
+                        <Skeleton className="h-20 w-full rounded-xl" />
+                      </div>
+                    ) : upcomingBookings.length === 0 ? (
+                      <div className="p-8 text-center">
+                        <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                        <p className="text-gray-500 font-medium">No upcoming bookings</p>
+                        <Button onClick={handleBookNow} className="mt-4 bg-orange-500 hover:bg-orange-600 rounded-xl">
+                          Book Your First Adventure
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-gray-50">
+                        {upcomingBookings.map((booking, i) => {
+                          const BookingIcon = getBookingIcon(booking.bookingType);
+                          const price = booking.estimatedPrice || booking.totalPrice || 0;
+                          const bookingDate = booking.date || booking.startDate || '';
+                          
+                          return (
+                            <div key={i} className="p-6 flex items-center justify-between hover:bg-gray-50/50 transition-colors">
+                              <div className="flex items-center gap-4">
+                                <div className="w-14 h-14 rounded-2xl bg-orange-50 flex items-center justify-center">
+                                  <BookingIcon className="w-7 h-7 text-orange-600" />
+                                </div>
+                                <div>
+                                  <p className="font-black text-gray-900">{getBookingTitle(booking)}</p>
+                                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">
+                                    {bookingDate} • {booking.bookingType}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-4">
+                                <div className="text-right">
+                                  <p className="font-black text-gray-900">KES {price.toLocaleString()}</p>
+                                  {getPaymentStatusBadge(booking.paymentStatus)}
+                                </div>
+                                {booking.cta === 'retry' && (
+                                  <Button 
+                                    onClick={() => handleRetryPayment(booking.id, booking.bookingType)}
+                                    disabled={retryPaymentMutation.isPending}
+                                    className="bg-red-500 hover:bg-red-600 rounded-xl"
+                                  >
+                                    {retryPaymentMutation.isPending ? (
+                                      <Loader2 className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                      <><RefreshCw className="w-4 h-4 mr-2" /> Retry</>
+                                    )}
+                                  </Button>
+                                )}
+                                {booking.cta === 'pay' && (
+                                  <Button 
+                                    onClick={() => handleRetryPayment(booking.id, booking.bookingType)}
+                                    className="bg-orange-500 hover:bg-orange-600 rounded-xl"
+                                  >
+                                    <CreditCard className="w-4 h-4 mr-2" /> Pay Now
+                                  </Button>
+                                )}
+                                {booking.cta === 'whatsapp' && (
+                                  <Button 
+                                    onClick={() => handleWhatsAppReminder(booking)}
+                                    variant="outline"
+                                    className="border-green-500 text-green-600 hover:bg-green-50 rounded-xl"
+                                  >
+                                    <MessageSquare className="w-4 h-4 mr-2" /> Remind
+                                  </Button>
+                                )}
+                                {booking.cta === 'view' && (
+                                  <Button variant="ghost" size="icon" className="rounded-xl">
+                                    <Eye className="w-5 h-5" />
+                                  </Button>
+                                )}
+                              </div>
                             </div>
-                            <div>
-                              <p className="font-black text-gray-900">{booking.title}</p>
-                              <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">{booking.date} • {booking.type}</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-4">
-                            <div className="text-right">
-                              <p className="font-black text-gray-900">KES {booking.price.toLocaleString()}</p>
-                              <Badge className="bg-green-50 text-green-600 border-none font-black text-[10px] tracking-widest uppercase">
-                                {booking.status}
-                              </Badge>
-                            </div>
-                            <Button variant="ghost" size="icon" className="rounded-xl"><ChevronRight className="w-5 h-5" /></Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
@@ -260,40 +441,52 @@ export default function ClientDashboard() {
 
                 <Card className="border-none shadow-sm rounded-[2rem] bg-white overflow-hidden">
                   <CardContent className="p-0">
-                    <div className="divide-y divide-gray-50">
-                      {pastBookings.map((booking, i) => (
-                        <div key={i} className="p-6 flex items-center justify-between hover:bg-gray-50/50 transition-colors">
-                          <div className="flex items-center gap-4">
-                            <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center">
-                              <booking.icon className="w-7 h-7 text-gray-500" />
-                            </div>
-                            <div>
-                              <p className="font-black text-gray-900">{booking.title}</p>
-                              <div className="flex items-center gap-3 mt-1">
-                                <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">{booking.date}</span>
-                                <span className="text-xs font-bold text-gray-400">•</span>
-                                <div className="flex items-center gap-1">
-                                  {[...Array(booking.rating)].map((_, j) => (
-                                    <Star key={j} className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                                  ))}
+                    {bookingsLoading ? (
+                      <div className="p-6 space-y-4">
+                        <Skeleton className="h-20 w-full rounded-xl" />
+                        <Skeleton className="h-20 w-full rounded-xl" />
+                      </div>
+                    ) : pastBookings.length === 0 ? (
+                      <div className="p-8 text-center">
+                        <History className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                        <p className="text-gray-500 font-medium">No past bookings yet</p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-gray-50">
+                        {pastBookings.map((booking, i) => {
+                          const BookingIcon = getBookingIcon(booking.bookingType);
+                          const price = booking.estimatedPrice || booking.totalPrice || 0;
+                          const bookingDate = booking.date || booking.startDate || '';
+                          
+                          return (
+                            <div key={i} className="p-6 flex items-center justify-between hover:bg-gray-50/50 transition-colors">
+                              <div className="flex items-center gap-4">
+                                <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center">
+                                  <BookingIcon className="w-7 h-7 text-gray-500" />
+                                </div>
+                                <div>
+                                  <p className="font-black text-gray-900">{getBookingTitle(booking)}</p>
+                                  <div className="flex items-center gap-3 mt-1">
+                                    <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">{bookingDate}</span>
+                                    <span className="text-xs font-bold text-gray-400">•</span>
+                                    <span className="text-xs font-bold text-gray-400 uppercase">{booking.bookingType}</span>
+                                  </div>
                                 </div>
                               </div>
+                              <div className="flex items-center gap-4">
+                                <div className="text-right">
+                                  <p className="font-black text-gray-900">KES {price.toLocaleString()}</p>
+                                  {getPaymentStatusBadge(booking.paymentStatus)}
+                                </div>
+                                <Button onClick={() => handleReceipt(booking.id)} variant="outline" size="sm" className="rounded-xl font-bold">
+                                  <Receipt className="w-4 h-4 mr-2" /> Receipt
+                                </Button>
+                              </div>
                             </div>
-                          </div>
-                          <div className="flex items-center gap-4">
-                            <div className="text-right">
-                              <p className="font-black text-gray-900">KES {booking.price.toLocaleString()}</p>
-                              <Badge className="bg-gray-100 text-gray-600 border-none font-bold text-[10px]">
-                                {booking.status}
-                              </Badge>
-                            </div>
-                            <Button onClick={() => handleReceipt(booking.id)} variant="outline" size="sm" className="rounded-xl font-bold">
-                              <Receipt className="w-4 h-4 mr-2" /> Receipt
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
