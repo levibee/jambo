@@ -2475,6 +2475,7 @@ export async function registerRoutes(
         ...req.body,
         hostId,
         priceUsd: parseInt(req.body.priceUsd),
+        isVirtual: req.body.isVirtual === 'true' || req.body.isVirtual === true,
         status: 'pending',
         verified: false
       });
@@ -2494,6 +2495,73 @@ export async function registerRoutes(
         .orderBy(desc(experiences.createdAt));
       res.json(hostExperiences);
     } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Host start live stream for their own experience
+  app.post("/api/host/experiences/:id/go-live", isAuthenticated, async (req: any, res) => {
+    try {
+      const hostId = req.user?.claims?.sub;
+      const { id } = req.params;
+      const { streamUrl } = req.body;
+      
+      // Verify the experience belongs to this host and is approved
+      const [exp] = await db.select().from(experiences)
+        .where(and(eq(experiences.id, id), eq(experiences.hostId, hostId)))
+        .limit(1);
+      
+      if (!exp) {
+        return res.status(404).json({ error: "Experience not found or not yours" });
+      }
+      
+      if (exp.status !== 'approved') {
+        return res.status(400).json({ error: "Experience must be approved before going live" });
+      }
+      
+      const [updated] = await db.update(experiences)
+        .set({ isLive: true, streamUrl: streamUrl || null, viewerCount: 0 })
+        .where(eq(experiences.id, id))
+        .returning();
+      
+      res.json({ success: true, experience: updated, message: "Your experience is now live!" });
+    } catch (error: any) {
+      console.error("Host go live error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Host end live stream
+  app.post("/api/host/experiences/:id/end-stream", isAuthenticated, async (req: any, res) => {
+    try {
+      const hostId = req.user?.claims?.sub;
+      const { id } = req.params;
+      
+      // Verify the experience belongs to this host
+      const [exp] = await db.select().from(experiences)
+        .where(and(eq(experiences.id, id), eq(experiences.hostId, hostId)))
+        .limit(1);
+      
+      if (!exp) {
+        return res.status(404).json({ error: "Experience not found or not yours" });
+      }
+      
+      const [updated] = await db.update(experiences)
+        .set({ isLive: false })
+        .where(eq(experiences.id, id))
+        .returning();
+      
+      // Mark all viewers as left
+      await db.update(virtualExperienceViewers)
+        .set({ leftAt: new Date() })
+        .where(and(
+          eq(virtualExperienceViewers.experienceId, id),
+          sql`${virtualExperienceViewers.leftAt} IS NULL`
+        ));
+      
+      res.json({ success: true, experience: updated, message: "Stream ended" });
+    } catch (error: any) {
+      console.error("Host end stream error:", error);
       res.status(500).json({ error: error.message });
     }
   });

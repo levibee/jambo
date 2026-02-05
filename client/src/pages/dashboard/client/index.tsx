@@ -36,8 +36,14 @@ import {
   AlertCircle,
   RefreshCw,
   Loader2,
-  Eye
+  Eye,
+  Camera,
+  Upload,
+  User
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 import {
   Dialog,
@@ -159,6 +165,63 @@ export default function ClientDashboard() {
       });
     },
   });
+
+  // Profile picture upload state
+  const [uploadingProfilePic, setUploadingProfilePic] = useState(false);
+  
+  // Fetch current user profile
+  const { data: userData } = useQuery<{ user: any }>({
+    queryKey: ['/api/auth/user'],
+  });
+
+  // Profile update mutation
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: { phone?: string; profileImageUrl?: string }) => {
+      return apiRequest('PATCH', '/api/user/profile', data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+      toast({ title: "Profile Updated", description: "Your profile has been updated successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Update Failed", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const handleProfilePictureUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+      toast({ title: "Invalid File Type", description: "Please upload a JPG, PNG, WebP, or GIF image.", variant: "destructive" });
+      return;
+    }
+    
+    if (file.size > 10 * 1024 * 1024) {
+      toast({ title: "File Too Large", description: "Please upload an image smaller than 10MB.", variant: "destructive" });
+      return;
+    }
+    
+    setUploadingProfilePic(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      const data = await res.json();
+      updateProfileMutation.mutate({ profileImageUrl: data.url });
+    } catch (error) {
+      toast({ title: "Upload Failed", description: "Could not upload image. Please try again.", variant: "destructive" });
+    } finally {
+      setUploadingProfilePic(false);
+    }
+  };
 
   const handleWatchNow = () => setLocation("/virtual-tours");
   const handleReceipt = (id: string) => {
@@ -749,20 +812,54 @@ export default function ClientDashboard() {
                   <p className="text-gray-500 font-medium">Manage your account preferences</p>
                 </div>
 
-                <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
+                <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8" data-testid="card-profile-picture">
+                  <h3 className="text-lg font-black mb-6">Profile Picture</h3>
+                  <div className="flex items-center gap-6">
+                    <div className="relative">
+                      <Avatar className="w-24 h-24 border-4 border-white shadow-lg" data-testid="avatar-profile">
+                        <AvatarImage src={userData?.user?.profileImageUrl} alt="Profile" />
+                        <AvatarFallback className="bg-orange-100 text-orange-600 text-2xl font-bold">
+                          {userData?.user?.firstName?.[0] || userData?.user?.email?.[0]?.toUpperCase() || <User className="w-10 h-10" />}
+                        </AvatarFallback>
+                      </Avatar>
+                      <label className="absolute bottom-0 right-0 w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center cursor-pointer hover:bg-orange-600 transition-colors shadow-md" data-testid="button-upload-profile-picture">
+                        <input 
+                          type="file" 
+                          accept="image/jpeg,image/png,image/webp,image/gif" 
+                          onChange={handleProfilePictureUpload} 
+                          className="hidden" 
+                          data-testid="input-profile-picture"
+                        />
+                        {uploadingProfilePic ? (
+                          <Loader2 className="w-4 h-4 text-white animate-spin" />
+                        ) : (
+                          <Camera className="w-4 h-4 text-white" />
+                        )}
+                      </label>
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-900" data-testid="text-user-name">{userData?.user?.firstName} {userData?.user?.lastName}</p>
+                      <p className="text-sm text-gray-500" data-testid="text-user-email">{userData?.user?.email}</p>
+                      <p className="text-xs text-gray-400 mt-1">Click the camera icon to update your photo</p>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8" data-testid="card-quick-actions">
                   <h3 className="text-lg font-black mb-6">Quick Actions</h3>
                   <div className="space-y-3">
                     {[
-                      { label: "Contact Support", icon: MessageSquare },
-                      { label: "Payment Methods", icon: CreditCard },
-                      { label: "Security Settings", icon: ShieldCheck },
-                      { label: "Notification Preferences", icon: Calendar }
+                      { label: "Contact Support", icon: MessageSquare, testId: "button-contact-support" },
+                      { label: "Payment Methods", icon: CreditCard, testId: "button-payment-methods" },
+                      { label: "Security Settings", icon: ShieldCheck, testId: "button-security-settings" },
+                      { label: "Notification Preferences", icon: Calendar, testId: "button-notification-preferences" }
                     ].map((action, i) => (
                       <Button 
                         key={i} 
                         variant="outline" 
                         onClick={() => toast({ title: action.label, description: `Opening ${action.label}...` })}
                         className="w-full h-14 justify-between rounded-xl border-gray-100 font-bold text-gray-600 hover:bg-gray-50"
+                        data-testid={action.testId}
                       >
                         <span className="flex items-center gap-3">
                           <action.icon className="w-5 h-5 text-gray-400" /> {action.label}

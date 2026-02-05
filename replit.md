@@ -69,7 +69,19 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### Dual Payment System (Latest)
+### Live Stream System & Document Uploads (Latest)
+- Host dashboard now has full live stream functionality with go-live/end-stream controls
+- Hosts can select from approved experiences and start live streaming directly
+- Admin Virtual Experiences Monitor shows all live streams in real-time with 10-second refresh
+- Grid monitor mode with 2x2, 3x3, or 4x4 layouts for multi-stream monitoring
+- Chat moderation with blocked patterns for phone numbers, emails, and inappropriate content
+- Virtual experience checkbox added to experience creation form for hosts
+- Document upload system for hosts and drivers with file storage
+- Driver document URLs: profilePhotoUrl, nationalIdUrl, licenseUrl, psvBadgeUrl, goodConductUrl, insuranceUrl
+- Host document URLs: profilePhotoUrl, idCardUrl, certificateUrl
+- API endpoints: `/api/host/experiences/:id/go-live`, `/api/host/experiences/:id/end-stream`, `/api/upload`, `/api/host/documents`, `/api/driver/documents`
+
+### Dual Payment System
 - Added M-Pesa as alternative payment method alongside card payments
 - PaymentMethodSelector component allows users to choose between Card (Visa/Mastercard) and M-Pesa (mobile money)
 - Virtual tour subscriptions now support both payment methods from pricing page

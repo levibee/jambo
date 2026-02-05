@@ -45,7 +45,9 @@ import {
   MapPin,
   Loader2,
   Gem,
-  Check
+  Check,
+  Wifi,
+  StopCircle
 } from "lucide-react"
 import {
   Dialog,
@@ -87,13 +89,8 @@ interface PromotionSummary {
 export default function HostDashboard() {
   const [activeTab, setActiveTab] = useState("overview")
   const { toast } = useToast();
-
-  const handleStartLive = () => {
-    toast({
-      title: "Starting Live Stream",
-      description: "Preparing your live broadcast setup...",
-    });
-  };
+  const [showLiveStreamDialog, setShowLiveStreamDialog] = useState(false);
+  const [selectedLiveExperience, setSelectedLiveExperience] = useState<any>(null);
 
   const handleUploadContent = () => {
     toast({
@@ -105,13 +102,56 @@ export default function HostDashboard() {
   const queryClient = useQueryClient();
   const [showAddExperience, setShowAddExperience] = useState(false);
   
-  const { data: hostExperiences = [], isLoading: experiencesLoading } = useQuery<any[]>({
+  const { data: hostExperiences = [], isLoading: experiencesLoading, refetch: refetchExperiences } = useQuery<any[]>({
     queryKey: ['/api/host/experiences'],
+    refetchInterval: 10000,
   });
 
   // Fetch host promotions with ROI data
   const { data: promotionsData, isLoading: promotionsLoading } = useQuery<{ promotions: HostPromotion[], summary: PromotionSummary }>({
     queryKey: ['/api/host/promotions'],
+  });
+
+  // Go live mutation
+  const goLiveMutation = useMutation({
+    mutationFn: async ({ id, streamUrl }: { id: string; streamUrl?: string }) => {
+      const res = await fetch(`/api/host/experiences/${id}/go-live`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ streamUrl }),
+        credentials: 'include'
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Failed to go live');
+      }
+      return res.json();
+    },
+    onSuccess: (data) => {
+      refetchExperiences();
+      setShowLiveStreamDialog(false);
+      setSelectedLiveExperience(null);
+      toast({ title: "You're Live!", description: data.message || "Your experience is now streaming live." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to Go Live", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // End stream mutation
+  const endStreamMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/host/experiences/${id}/end-stream`, {
+        method: 'POST',
+        credentials: 'include'
+      });
+      if (!res.ok) throw new Error('Failed to end stream');
+      return res.json();
+    },
+    onSuccess: () => {
+      refetchExperiences();
+      toast({ title: "Stream Ended", description: "Your live stream has been ended." });
+    }
   });
 
   const addExperienceMutation = useMutation({
@@ -269,6 +309,16 @@ export default function HostDashboard() {
                             <Label>Thumbnail Image URL (Optional)</Label>
                             <Input name="thumbnailUrl" placeholder="https://..." />
                           </div>
+                          <div className="bg-purple-50 p-4 rounded-xl border border-purple-100 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <Video className="w-5 h-5 text-purple-600" />
+                              <div>
+                                <p className="text-sm font-bold text-purple-900">Virtual Experience</p>
+                                <p className="text-xs text-purple-600">This is a live-streamable virtual experience</p>
+                              </div>
+                            </div>
+                            <input type="checkbox" name="isVirtual" value="true" className="w-5 h-5 rounded accent-purple-600" />
+                          </div>
                           <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 flex items-center justify-between">
                             <div className="flex items-center gap-3">
                               <Sparkles className="w-5 h-5 text-blue-600" />
@@ -286,11 +336,106 @@ export default function HostDashboard() {
                         </form>
                       </DialogContent>
                     </Dialog>
-                    <Button onClick={handleStartLive} variant="outline" className="border-[#ff7e29] text-[#ff7e29] rounded-xl font-bold">
-                      <Radio className="w-4 h-4 mr-2" /> Start Live Stream
-                    </Button>
+                    <Dialog open={showLiveStreamDialog} onOpenChange={setShowLiveStreamDialog}>
+                      <DialogTrigger asChild>
+                        <Button variant="outline" className="border-[#ff7e29] text-[#ff7e29] rounded-xl font-bold" data-testid="button-start-live">
+                          <Radio className="w-4 h-4 mr-2" /> Start Live Stream
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-lg">
+                        <DialogHeader>
+                          <DialogTitle>Start Live Stream</DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                          <p className="text-sm text-gray-600">Select an approved experience to go live with:</p>
+                          {hostExperiences.filter((e: any) => e.status === 'approved' && !e.isLive).length === 0 ? (
+                            <div className="text-center py-6">
+                              <Radio className="w-12 h-12 mx-auto text-gray-300 mb-3" />
+                              <p className="text-gray-500 font-medium">No approved experiences available</p>
+                              <p className="text-sm text-gray-400">Submit an experience for approval first</p>
+                            </div>
+                          ) : (
+                            <div className="space-y-2 max-h-64 overflow-y-auto">
+                              {hostExperiences.filter((e: any) => e.status === 'approved' && !e.isLive).map((exp: any) => (
+                                <div 
+                                  key={exp.id} 
+                                  className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${selectedLiveExperience?.id === exp.id ? 'border-[#ff7e29] bg-orange-50' : 'border-gray-200 hover:border-[#ff7e29]/50'}`}
+                                  onClick={() => setSelectedLiveExperience(exp)}
+                                  data-testid={`select-experience-${exp.id}`}
+                                >
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center">
+                                      {exp.thumbnailUrl ? (
+                                        <img src={exp.thumbnailUrl} alt={exp.title} className="w-full h-full object-cover rounded-lg" />
+                                      ) : (
+                                        <Video className="w-6 h-6 text-gray-400" />
+                                      )}
+                                    </div>
+                                    <div className="flex-1">
+                                      <p className="font-bold text-gray-900">{exp.title}</p>
+                                      <p className="text-sm text-gray-500">{exp.location}</p>
+                                    </div>
+                                    {selectedLiveExperience?.id === exp.id && (
+                                      <CheckCircle2 className="w-5 h-5 text-[#ff7e29]" />
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {selectedLiveExperience && (
+                            <Button 
+                              onClick={() => goLiveMutation.mutate({ id: selectedLiveExperience.id })}
+                              className="w-full bg-red-500 hover:bg-red-600 text-white font-bold rounded-xl h-12"
+                              disabled={goLiveMutation.isPending}
+                              data-testid="button-confirm-go-live"
+                            >
+                              {goLiveMutation.isPending ? (
+                                <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Going Live...</>
+                              ) : (
+                                <><Wifi className="w-4 h-4 mr-2" /> Go Live Now</>
+                              )}
+                            </Button>
+                          )}
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 </div>
+
+                {/* Currently Live Experiences */}
+                {hostExperiences.some((e: any) => e.isLive) && (
+                  <Card className="border-2 border-red-200 bg-red-50/30 rounded-2xl">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
+                        <CardTitle className="text-lg font-black text-red-700">Your Live Streams</CardTitle>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {hostExperiences.filter((e: any) => e.isLive).map((exp: any) => (
+                        <div key={exp.id} className="flex items-center justify-between p-4 bg-white rounded-xl shadow-sm">
+                          <div className="flex items-center gap-3">
+                            <Badge className="bg-red-500 text-white border-none animate-pulse">LIVE</Badge>
+                            <div>
+                              <p className="font-bold text-gray-900">{exp.title}</p>
+                              <p className="text-sm text-gray-500">{exp.viewerCount || 0} viewers</p>
+                            </div>
+                          </div>
+                          <Button 
+                            onClick={() => endStreamMutation.mutate(exp.id)}
+                            variant="destructive"
+                            className="rounded-xl"
+                            disabled={endStreamMutation.isPending}
+                            data-testid={`button-end-stream-${exp.id}`}
+                          >
+                            <StopCircle className="w-4 h-4 mr-2" /> End Stream
+                          </Button>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   <Card className="border-none shadow-sm rounded-2xl bg-gradient-to-br from-[#ff7e29] to-[#ff9548] text-white">
@@ -726,36 +871,108 @@ export default function HostDashboard() {
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                   <div>
                     <h1 className="text-3xl font-bold">My Content</h1>
-                    <p className="text-gray-500">Manage your videos and live streams</p>
+                    <p className="text-gray-500">Manage your experiences and live streams</p>
                   </div>
                   <div className="flex gap-3">
-                    <Button onClick={handleUploadContent} className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold">
-                      <Upload className="w-4 h-4 mr-2" /> Upload Video
+                    <Button onClick={() => setShowAddExperience(true)} className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold">
+                      <Plus className="w-4 h-4 mr-2" /> Add Experience
+                    </Button>
+                    <Button onClick={() => setShowLiveStreamDialog(true)} variant="outline" className="border-red-500 text-red-500 rounded-xl font-bold">
+                      <Radio className="w-4 h-4 mr-2" /> Go Live
                     </Button>
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {activities.map((item, i) => (
-                    <Card key={i} className="border-none shadow-sm rounded-2xl overflow-hidden">
-                      <div className="aspect-video bg-gray-100 flex items-center justify-center">
-                        {item.type === 'live' ? <Radio className="w-12 h-12 text-red-400" /> : <Play className="w-12 h-12 text-gray-400" />}
-                      </div>
-                      <CardContent className="p-4">
-                        <h3 className="font-bold text-gray-900 mb-1">{item.title}</h3>
-                        <p className="text-xs text-gray-500 mb-3">
-                          {item.type === 'live' ? `${item.viewers} viewers` : `${item.views} views`}
-                        </p>
-                        <div className="flex items-center justify-between">
-                          <p className="font-black text-[#ff7e29]">KES {item.earnings.toLocaleString()}</p>
-                          <Badge className={`${item.status === 'Active' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'} border-none font-bold text-[10px]`}>
-                            {item.status}
-                          </Badge>
+                {experiencesLoading ? (
+                  <div className="text-center py-12">
+                    <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#ff7e29]" />
+                  </div>
+                ) : hostExperiences.length === 0 ? (
+                  <Card className="border-none shadow-sm rounded-2xl">
+                    <CardContent className="p-12 text-center">
+                      <Video className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+                      <h3 className="text-xl font-bold text-gray-900 mb-2">No Experiences Yet</h3>
+                      <p className="text-gray-500 mb-6">Create your first experience to start earning</p>
+                      <Button onClick={() => setShowAddExperience(true)} className="bg-[#ff7e29] rounded-xl font-bold">
+                        <Plus className="w-4 h-4 mr-2" /> Create Experience
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {hostExperiences.map((exp: any) => (
+                      <Card key={exp.id} className={`border-none shadow-sm rounded-2xl overflow-hidden ${exp.isLive ? 'ring-2 ring-red-500' : ''}`}>
+                        <div className="aspect-video bg-gray-100 flex items-center justify-center relative">
+                          {exp.thumbnailUrl ? (
+                            <img src={exp.thumbnailUrl} alt={exp.title} className="w-full h-full object-cover" />
+                          ) : exp.isLive ? (
+                            <Radio className="w-12 h-12 text-red-500 animate-pulse" />
+                          ) : (
+                            <Video className="w-12 h-12 text-gray-400" />
+                          )}
+                          {exp.isLive && (
+                            <div className="absolute top-2 left-2 flex items-center gap-2">
+                              <Badge className="bg-red-500 text-white border-none animate-pulse font-bold">
+                                <Wifi className="w-3 h-3 mr-1" /> LIVE
+                              </Badge>
+                              <Badge className="bg-black/50 text-white border-none font-bold">
+                                {exp.viewerCount || 0} viewers
+                              </Badge>
+                            </div>
+                          )}
+                          {exp.isVirtual && !exp.isLive && (
+                            <Badge className="absolute top-2 left-2 bg-purple-500 text-white border-none font-bold">
+                              Virtual
+                            </Badge>
+                          )}
                         </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
+                        <CardContent className="p-4">
+                          <h3 className="font-bold text-gray-900 mb-1">{exp.title}</h3>
+                          <p className="text-xs text-gray-500 mb-3">{exp.location}</p>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <Badge className={`${
+                                exp.status === 'approved' ? 'bg-green-50 text-green-600' : 
+                                exp.status === 'pending' ? 'bg-yellow-50 text-yellow-600' : 
+                                'bg-red-50 text-red-600'
+                              } border-none font-bold text-[10px]`}>
+                                {exp.status}
+                              </Badge>
+                              {exp.priceUsd > 0 && (
+                                <span className="text-sm font-bold text-[#ff7e29]">KES {exp.priceUsd.toLocaleString()}</span>
+                              )}
+                            </div>
+                            {exp.status === 'approved' && (
+                              exp.isLive ? (
+                                <Button 
+                                  size="sm" 
+                                  variant="destructive" 
+                                  className="rounded-xl"
+                                  onClick={() => endStreamMutation.mutate(exp.id)}
+                                  disabled={endStreamMutation.isPending}
+                                >
+                                  <StopCircle className="w-3 h-3 mr-1" /> End
+                                </Button>
+                              ) : (
+                                <Button 
+                                  size="sm" 
+                                  className="bg-red-500 hover:bg-red-600 text-white rounded-xl"
+                                  onClick={() => {
+                                    setSelectedLiveExperience(exp);
+                                    goLiveMutation.mutate({ id: exp.id });
+                                  }}
+                                  disabled={goLiveMutation.isPending}
+                                >
+                                  <Radio className="w-3 h-3 mr-1" /> Go Live
+                                </Button>
+                              )
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
               </motion.div>
             )}
 
