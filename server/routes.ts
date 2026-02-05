@@ -689,6 +689,96 @@ export async function registerRoutes(
     }
   });
 
+  // Host Dashboard - Promotions with ROI
+  app.get("/api/host/promotions", isAuthenticated, async (req: any, res) => {
+    try {
+      const hostId = req.user?.claims?.sub;
+      const now = new Date();
+
+      const promotions = await db.select().from(hostPromotions)
+        .where(eq(hostPromotions.hostId, hostId))
+        .orderBy(desc(hostPromotions.createdAt));
+
+      const promotionsWithROI = promotions.map(p => {
+        const startDate = p.startDate ? new Date(p.startDate) : null;
+        const endDate = p.endDate ? new Date(p.endDate) : null;
+        const isActive = startDate && endDate && now >= startDate && now <= endDate && p.status === 'active';
+        const isExpired = endDate && now > endDate;
+        const daysRemaining = endDate ? Math.ceil((endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)) : 0;
+
+        // Calculate ROI
+        const viewsGained = p.viewsGained || 0;
+        const bookingsGained = p.bookingsGained || 0;
+        const amountSpent = p.amount || 0;
+        const estimatedRevenuePerBooking = 5000; // Average estimated revenue per booking in KES
+        const estimatedRevenue = bookingsGained * estimatedRevenuePerBooking;
+        const roi = amountSpent > 0 ? ((estimatedRevenue - amountSpent) / amountSpent) * 100 : 0;
+
+        return {
+          ...p,
+          isActive,
+          isExpired,
+          daysRemaining: Math.max(0, daysRemaining),
+          viewsGained,
+          bookingsGained,
+          estimatedRevenue,
+          roi: Math.round(roi),
+          status: isExpired ? 'expired' : p.status,
+        };
+      });
+
+      // Summary stats
+      const activePromotions = promotionsWithROI.filter(p => p.isActive);
+      const totalSpent = promotions.reduce((sum, p) => sum + (p.amount || 0), 0);
+      const totalViews = promotions.reduce((sum, p) => sum + (p.viewsGained || 0), 0);
+      const totalBookings = promotions.reduce((sum, p) => sum + (p.bookingsGained || 0), 0);
+
+      res.json({
+        promotions: promotionsWithROI,
+        summary: {
+          activeCount: activePromotions.length,
+          totalSpent,
+          totalViews,
+          totalBookings,
+          averageROI: promotionsWithROI.length > 0 
+            ? Math.round(promotionsWithROI.reduce((sum, p) => sum + p.roi, 0) / promotionsWithROI.length)
+            : 0,
+        },
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create host promotion
+  app.post("/api/host/promotions", isAuthenticated, async (req: any, res) => {
+    try {
+      const hostId = req.user?.claims?.sub;
+      const { experienceId, promotionType, planName, amount, paymentMethod, durationDays } = req.body;
+
+      const startDate = new Date();
+      const endDate = new Date();
+      endDate.setDate(endDate.getDate() + (durationDays || 7));
+
+      const [promotion] = await db.insert(hostPromotions).values({
+        hostId,
+        experienceId,
+        promotionType: promotionType || 'one_time',
+        planName,
+        amount: amount || 0,
+        paymentMethod,
+        paymentStatus: 'pending',
+        startDate,
+        endDate,
+        status: 'pending',
+      }).returning();
+
+      res.json({ success: true, promotion });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   app.get("/api/admin/transfers", isAuthenticated, async (req, res) => {
     try {
       const bookings = await db.select().from(transferBookings)

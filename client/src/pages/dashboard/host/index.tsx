@@ -54,6 +54,31 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { Skeleton } from "@/components/ui/skeleton"
+
+interface HostPromotion {
+  id: string;
+  experienceId: string;
+  promotionType: string;
+  planName: string;
+  amount: number;
+  status: string;
+  isActive: boolean;
+  isExpired: boolean;
+  daysRemaining: number;
+  viewsGained: number;
+  bookingsGained: number;
+  estimatedRevenue: number;
+  roi: number;
+}
+
+interface PromotionSummary {
+  activeCount: number;
+  totalSpent: number;
+  totalViews: number;
+  totalBookings: number;
+  averageROI: number;
+}
 
 export default function HostDashboard() {
   const [activeTab, setActiveTab] = useState("overview")
@@ -83,6 +108,11 @@ export default function HostDashboard() {
       if (!res.ok) throw new Error('Failed to fetch experiences');
       return res.json();
     }
+  });
+
+  // Fetch host promotions with ROI data
+  const { data: promotionsData, isLoading: promotionsLoading } = useQuery<{ promotions: HostPromotion[], summary: PromotionSummary }>({
+    queryKey: ['/api/host/promotions'],
   });
 
   const addExperienceMutation = useMutation({
@@ -559,33 +589,79 @@ export default function HostDashboard() {
 
                 <Card className="border-none shadow-sm rounded-2xl">
                   <CardHeader>
-                    <CardTitle className="text-lg font-bold">Promotion & Subscription</CardTitle>
+                    <CardTitle className="text-lg font-bold">Promotion & ROI</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    <div className="grid md:grid-cols-2 gap-6">
-                      <div className="p-6 rounded-2xl border-2 border-[#ff7e29] bg-orange-50/50">
-                        <div className="flex justify-between items-start mb-4">
-                          <div className="w-12 h-12 rounded-xl bg-[#ff7e29] text-white flex items-center justify-center">
-                            <TrendingUp className="w-6 h-6" />
-                          </div>
-                          <Badge className="bg-[#ff7e29]">Active Promotion</Badge>
-                        </div>
-                        <h4 className="font-bold text-lg mb-1 text-gray-900">Premium Visibility</h4>
-                        <p className="text-sm text-gray-600 mb-6">Boost your experiences and virtual sessions to the top of search results.</p>
-                        <Button className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold">Manage Promotions</Button>
+                    {promotionsLoading ? (
+                      <div className="space-y-4">
+                        <Skeleton className="h-32 w-full rounded-2xl" />
+                        <Skeleton className="h-32 w-full rounded-2xl" />
                       </div>
-                      <div className="p-6 rounded-2xl border-2 border-blue-200 bg-blue-50/50">
-                        <div className="flex justify-between items-start mb-4">
-                          <div className="w-12 h-12 rounded-xl bg-blue-500 text-white flex items-center justify-center">
-                            <CreditCard className="w-6 h-6" />
+                    ) : (
+                      <>
+                        {/* ROI Summary */}
+                        {promotionsData?.summary && (
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 rounded-2xl bg-gray-50">
+                            <div className="text-center">
+                              <p className="text-2xl font-black text-gray-900">{promotionsData.summary.activeCount}</p>
+                              <p className="text-xs text-gray-500 font-medium">Active Promos</p>
+                            </div>
+                            <div className="text-center">
+                              <p className="text-2xl font-black text-gray-900">{promotionsData.summary.totalViews.toLocaleString()}</p>
+                              <p className="text-xs text-gray-500 font-medium">Total Views</p>
+                            </div>
+                            <div className="text-center">
+                              <p className="text-2xl font-black text-gray-900">{promotionsData.summary.totalBookings}</p>
+                              <p className="text-xs text-gray-500 font-medium">Bookings Gained</p>
+                            </div>
+                            <div className="text-center">
+                              <p className={`text-2xl font-black ${promotionsData.summary.averageROI >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                {promotionsData.summary.averageROI > 0 ? '+' : ''}{promotionsData.summary.averageROI}%
+                              </p>
+                              <p className="text-xs text-gray-500 font-medium">Avg ROI</p>
+                            </div>
                           </div>
-                          <Badge variant="outline" className="border-blue-500 text-blue-500">Standard Plan</Badge>
+                        )}
+
+                        <div className="grid md:grid-cols-2 gap-6">
+                          {/* Active Promotions */}
+                          {promotionsData?.promotions?.filter(p => p.isActive).map((promo) => (
+                            <div key={promo.id} className="p-6 rounded-2xl border-2 border-green-200 bg-green-50/50">
+                              <div className="flex justify-between items-start mb-4">
+                                <div className="w-12 h-12 rounded-xl bg-green-500 text-white flex items-center justify-center">
+                                  <TrendingUp className="w-6 h-6" />
+                                </div>
+                                <Badge className="bg-green-500 text-white">Active - {promo.daysRemaining}d left</Badge>
+                              </div>
+                              <h4 className="font-bold text-lg mb-1 text-gray-900">{promo.planName || 'Premium Boost'}</h4>
+                              <div className="flex items-center gap-4 text-sm text-gray-600 mb-4">
+                                <span><Eye className="w-4 h-4 inline mr-1" />{promo.viewsGained} views</span>
+                                <span><Users className="w-4 h-4 inline mr-1" />{promo.bookingsGained} bookings</span>
+                                <span className={`font-bold ${promo.roi >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                  ROI: {promo.roi > 0 ? '+' : ''}{promo.roi}%
+                                </span>
+                              </div>
+                              <Button variant="outline" className="w-full border-green-500 text-green-600 hover:bg-green-100 rounded-xl font-bold">View Details</Button>
+                            </div>
+                          ))}
+
+                          {/* New Promotion CTA */}
+                          <div className="p-6 rounded-2xl border-2 border-[#ff7e29] bg-orange-50/50">
+                            <div className="flex justify-between items-start mb-4">
+                              <div className="w-12 h-12 rounded-xl bg-[#ff7e29] text-white flex items-center justify-center">
+                                <Sparkles className="w-6 h-6" />
+                              </div>
+                              {promotionsData?.summary?.activeCount === 0 && (
+                                <Badge variant="outline" className="border-[#ff7e29] text-[#ff7e29]">Start Promoting</Badge>
+                              )}
+                            </div>
+                            <h4 className="font-bold text-lg mb-1 text-gray-900">Boost Your Reach</h4>
+                            <p className="text-sm text-gray-600 mb-6">Get featured at the top of search results and increase your bookings.</p>
+                            <Button className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold">Create Promotion</Button>
+                          </div>
                         </div>
-                        <h4 className="font-bold text-lg mb-1 text-gray-900">Host Subscription</h4>
-                        <p className="text-sm text-gray-600 mb-6">Upgrade to unlock lower commissions and advanced analytics for your content.</p>
-                        <Button variant="outline" className="w-full border-blue-500 text-blue-500 hover:bg-blue-100 rounded-xl font-bold">Upgrade Plan</Button>
-                      </div>
-                    </div>
+                      </>
+                    )}
                   </CardContent>
                 </Card>
 
