@@ -73,6 +73,18 @@ interface DashboardBooking {
   createdAt?: string;
 }
 
+interface VirtualAccessItem {
+  id: number;
+  experienceId: number;
+  experienceName: string;
+  accessStart: string;
+  accessEnd: string;
+  daysRemaining: number;
+  isExpired: boolean;
+  cta: 'watch' | 'renew' | 'renew_highlight';
+  ctaLabel: string;
+}
+
 export default function ClientDashboard() {
   const [activeTab, setActiveTab] = useState("bookings");
   const [, setLocation] = useLocation();
@@ -86,6 +98,11 @@ export default function ClientDashboard() {
   // Fetch dashboard bookings
   const { data: bookingsData, isLoading: bookingsLoading } = useQuery<{ bookings: DashboardBooking[] }>({
     queryKey: ['/api/dashboard/bookings'],
+  });
+
+  // Fetch virtual access
+  const { data: virtualAccessData, isLoading: virtualLoading } = useQuery<{ accessItems: VirtualAccessItem[] }>({
+    queryKey: ['/api/dashboard/virtual-access'],
   });
 
   // Payment retry mutation
@@ -548,35 +565,108 @@ export default function ClientDashboard() {
                   <p className="text-gray-500 font-medium">Access live safaris and virtual tours</p>
                 </div>
 
-                <Card className="border-none shadow-sm rounded-[2rem] bg-gradient-to-br from-blue-600 to-blue-700 text-white p-8">
+                <Card className="border-none shadow-sm rounded-[2rem] bg-gradient-to-br from-purple-600 to-purple-700 text-white p-8">
                   <Video className="w-16 h-16 mb-4 opacity-80" />
-                  <h3 className="text-2xl font-bold mb-2">Unlimited Virtual Access</h3>
+                  <h3 className="text-2xl font-bold mb-2">Virtual Experiences</h3>
                   <p className="opacity-80 mb-6">Watch live safaris, virtual tours, and exclusive behind-the-scenes content in stunning 4K.</p>
-                  <Button onClick={handleWatchNow} className="bg-white text-blue-600 font-bold hover:bg-blue-50 rounded-xl">
-                    Start Watching
+                  <Button onClick={handleWatchNow} className="bg-white text-purple-600 font-bold hover:bg-purple-50 rounded-xl">
+                    Browse Experiences
                   </Button>
                 </Card>
 
-                <div className="grid md:grid-cols-3 gap-6">
-                  {[
-                    { title: "Live Safari Now", viewers: 234, host: "Mike O." },
-                    { title: "Nairobi City Tour", viewers: 156, host: "Sarah W." },
-                    { title: "Diani Beach Sunset", viewers: 89, host: "Peter K." }
-                  ].map((stream, i) => (
-                    <Card key={i} className="border-none shadow-sm rounded-2xl overflow-hidden">
-                      <div className="aspect-video bg-gray-100 flex items-center justify-center relative">
-                        <Video className="w-10 h-10 text-gray-300" />
-                        <Badge className="absolute top-3 left-3 bg-red-500 text-white border-none font-bold text-[10px]">
-                          LIVE
-                        </Badge>
+                <Card className="border-none shadow-sm rounded-[2rem] bg-white overflow-hidden">
+                  <CardHeader className="p-6 border-b border-gray-50">
+                    <CardTitle className="text-xl font-black">Your Access Passes</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    {virtualLoading ? (
+                      <div className="p-6 space-y-4">
+                        <Skeleton className="h-20 w-full rounded-xl" />
+                        <Skeleton className="h-20 w-full rounded-xl" />
                       </div>
-                      <CardContent className="p-4">
-                        <h4 className="font-bold text-gray-900">{stream.title}</h4>
-                        <p className="text-xs text-gray-500">{stream.viewers} viewers • {stream.host}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
+                    ) : !virtualAccessData?.accessItems?.length ? (
+                      <div className="p-8 text-center">
+                        <Video className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                        <p className="text-gray-500 font-medium">No active access passes</p>
+                        <p className="text-sm text-gray-400 mt-2">Purchase access to virtual experiences to see them here</p>
+                        <Button onClick={handleWatchNow} className="mt-4 bg-purple-500 hover:bg-purple-600 rounded-xl">
+                          Browse Virtual Experiences
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-gray-50">
+                        {virtualAccessData.accessItems.map((item) => (
+                          <div key={item.id} className="p-6 flex items-center justify-between hover:bg-gray-50/50 transition-colors">
+                            <div className="flex items-center gap-4">
+                              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
+                                item.isExpired ? 'bg-gray-100' : 
+                                item.cta === 'renew_highlight' ? 'bg-yellow-50' : 'bg-purple-50'
+                              }`}>
+                                <Video className={`w-7 h-7 ${
+                                  item.isExpired ? 'text-gray-400' : 
+                                  item.cta === 'renew_highlight' ? 'text-yellow-600' : 'text-purple-600'
+                                }`} />
+                              </div>
+                              <div>
+                                <p className="font-black text-gray-900">{item.experienceName}</p>
+                                <div className="flex items-center gap-2 mt-1">
+                                  {item.isExpired ? (
+                                    <Badge className="bg-gray-100 text-gray-600 border-none font-bold text-[10px] uppercase">
+                                      Expired
+                                    </Badge>
+                                  ) : item.cta === 'renew_highlight' ? (
+                                    <Badge className="bg-yellow-100 text-yellow-700 border-none font-bold text-[10px] uppercase animate-pulse">
+                                      {item.daysRemaining} days left
+                                    </Badge>
+                                  ) : (
+                                    <Badge className="bg-green-50 text-green-600 border-none font-bold text-[10px] uppercase">
+                                      {item.daysRemaining} days remaining
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              {item.cta === 'watch' && (
+                                <Button 
+                                  onClick={() => setLocation(`/virtual-experience/${item.experienceId}`)}
+                                  className="bg-purple-500 hover:bg-purple-600 rounded-xl"
+                                >
+                                  <Video className="w-4 h-4 mr-2" /> Continue
+                                </Button>
+                              )}
+                              {item.cta === 'renew_highlight' && (
+                                <>
+                                  <Button 
+                                    onClick={() => setLocation(`/virtual-experience/${item.experienceId}`)}
+                                    variant="outline"
+                                    className="rounded-xl"
+                                  >
+                                    <Video className="w-4 h-4 mr-2" /> Watch
+                                  </Button>
+                                  <Button 
+                                    onClick={() => setLocation(`/virtual-experience/${item.experienceId}`)}
+                                    className="bg-yellow-500 hover:bg-yellow-600 rounded-xl"
+                                  >
+                                    Renew Access
+                                  </Button>
+                                </>
+                              )}
+                              {item.cta === 'renew' && (
+                                <Button 
+                                  onClick={() => setLocation(`/virtual-experience/${item.experienceId}`)}
+                                  className="bg-orange-500 hover:bg-orange-600 rounded-xl"
+                                >
+                                  <RefreshCw className="w-4 h-4 mr-2" /> Renew Now
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
               </motion.div>
             )}
 
