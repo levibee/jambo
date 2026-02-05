@@ -41,7 +41,8 @@ Preferred communication style: Simple, everyday language.
 -   **Trip Lifecycle Management**: Full trip tracking with driver start/end controls, GPS tracking activation, admin remote trip termination, and client rating prompts upon completion.
 -   **Admin Tools**: Comprehensive dashboards for managing bookings, users, payouts, fleet, content, and active transfer monitoring. Includes role management for assigning user roles (Client, Driver, Host, Admin). Sidebar navigation includes notification badges showing pending items count for tabs requiring attention (experience approvals, incoming transfers, etc.).
 -   **Analytics & Reporting**: Financial reports with date range filtering, revenue breakdown by service type, CSV export and PDF export for financial transactions and payouts. Reports include gross/paid/pending revenue, booking status summaries, and commission tracking. Individual booking receipts can be exported as PDF.
--   **Virtual Experiences**: Dedicated pages with immersive UI, live stats, chat, and paywall functionality for virtual safaris. Client dashboard includes virtual access panel with expiry logic (>7 days → Continue, 1-7 days → Renew highlight, Expired → Renew Now).
+-   **Virtual Experiences**: Dedicated pages with immersive UI, live stats, chat, and subscription-gated paywall functionality for virtual safaris. Client dashboard includes virtual access panel with expiry logic (>7 days → Continue, 1-7 days → Renew highlight, Expired → Renew Now).
+-   **Subscription System**: Stripe-powered subscriptions with Basic ($9.99/mo) and Premium ($29/mo) tiers. Automatic access control via webhooks - active subscribers get full virtual experience access, free users get 2-minute previews with paywall. Yearly billing options with discounts. User schema includes stripeCustomerId, stripeSubscriptionId, subscriptionStatus, accessLevel, and subscriptionExpiresAt fields.
 -   **Safari Customization Requests**: Users can submit custom safari requests which are saved to the database and trigger admin notifications.
 -   **Progressive Web App (PWA)**: Installable mobile app experience with offline caching, app icons, and service worker support via vite-plugin-pwa.
 -   **Client Dashboard**: Real-time booking management with status-based CTAs (View/Retry Payment/Pay Now/WhatsApp Reminder), summary bar showing upcoming bookings count, active virtual access count, and unpaid bookings alert. Includes upgrade suggestions based on user behavior.
@@ -59,6 +60,18 @@ Preferred communication style: Simple, everyday language.
 -   **Database**: PostgreSQL
 -   **ORM Utilities**: Drizzle Kit (for migrations)
 -   **Authentication**: Email/password with bcrypt hashing, Google OAuth
+-   **Payments**: Stripe for subscription payments with stripe-replit-sync for webhook management
 -   **UI Libraries**: Radix UI, Lucide React (icons), Embla Carousel, Vaul (drawer)
 -   **Development Tools**: Vite, Replit Plugins (Cartographer, dev banner, runtime error overlay), Meta Images Plugin
 -   **Fonts**: Outfit, DM Sans (Google Fonts)
+
+## Recent Changes
+
+### Subscription System (Latest)
+- Integrated Stripe subscription management with automatic webhook handling via stripe-replit-sync
+- Added Basic ($9.99/mo, $99/yr) and Premium ($29/mo, $290/yr) subscription tiers
+- User schema extended with Stripe fields: stripeCustomerId, stripeSubscriptionId, subscriptionStatus, accessLevel, subscriptionExpiresAt
+- Webhook handler processes subscription events (created/updated/deleted) and automatically grants/revokes access
+- Virtual experiences page now checks subscription status and gates content accordingly
+- Pricing page displays live products from Stripe with monthly/yearly billing toggle
+- Free users see 2-minute preview with paywall; subscribers get full access
