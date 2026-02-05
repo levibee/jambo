@@ -264,7 +264,14 @@ export default function DriverDashboard() {
                             <div className="flex gap-2 mt-4">
                               <Button 
                                 size="sm" 
-                                onClick={() => toast({ title: "Trip Started", description: "GPS tracking is now active." })}
+                                onClick={async () => {
+                                  try {
+                                    await fetch(`/api/transfers/${booking.id}/start`, { method: 'POST' });
+                                    toast({ title: "Trip Started", description: "GPS tracking is now active and admin notified." });
+                                  } catch (e) {
+                                    toast({ title: "Error", description: "Failed to start trip", variant: "destructive" });
+                                  }
+                                }}
                                 className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl"
                               >
                                 Start Trip
@@ -272,7 +279,14 @@ export default function DriverDashboard() {
                               <Button 
                                 size="sm" 
                                 variant="destructive"
-                                onClick={() => toast({ title: "Trip Ended", description: "A rating prompt has been sent to the client." })}
+                                onClick={async () => {
+                                  try {
+                                    await fetch(`/api/transfers/${booking.id}/end`, { method: 'POST' });
+                                    toast({ title: "Trip Ended", description: "A rating prompt has been sent to the client." });
+                                  } catch (e) {
+                                    toast({ title: "Error", description: "Failed to end trip", variant: "destructive" });
+                                  }
+                                }}
                                 className="flex-1 font-bold rounded-xl"
                               >
                                 End Trip

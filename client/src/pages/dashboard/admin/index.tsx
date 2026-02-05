@@ -533,11 +533,10 @@ export default function AdminDashboard() {
                   {activeTab === "streams" && <LiveMonitoringTab />}
                   {activeTab === "monitoring" && <LiveMonitoringTab />}
                   {activeTab === "users" && <UserManagementTab />}
-                  {activeTab === "transfers" && <IncomingTransfersTab />}
-                  {activeTab === "safaris" && <SafariCMSTab />}
-                  {activeTab === "host-verification" && <HostVerificationTab />}
-                  {activeTab === "experience-verification" && <ExperienceVerificationTab />}
-                  {activeTab === "driver-verification" && <DriverVerificationTab />}
+                  {activeTab === "transfers" && <TransferManagementTab />}
+                </motion.div>
+              </AnimatePresence>
+            </main>
                   {activeTab === "profile-requests" && <ProfileRequestsTab />}
                   {activeTab === "moderation" && <ModerationTab />}
                   {activeTab === "disputes" && <DisputeResolutionTab />}

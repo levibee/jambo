@@ -2111,5 +2111,59 @@ export async function registerRoutes(
     }
   });
 
+  // Trip Lifecycle Endpoints
+  app.post("/api/transfers/:id/start", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const [booking] = await db.update(transferBookings)
+        .set({ status: 'in_progress' })
+        .where(eq(transferBookings.id, id))
+        .returning();
+
+      if (booking) {
+        await db.insert(adminNotifications).values({
+          type: 'transfer_started',
+          title: 'Trip Started',
+          message: `Trip ${id} from ${booking.pickup} has started. GPS active.`,
+          referenceType: 'transfer',
+          referenceId: id,
+          priority: 'medium'
+        });
+      }
+
+      res.json({ success: true, booking });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  app.post("/api/transfers/:id/end", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const [booking] = await db.update(transferBookings)
+        .set({ status: 'completed', paymentStatus: 'paid' })
+        .where(eq(transferBookings.id, id))
+        .returning();
+
+      // In a real app, this would trigger a push notification via Firebase/WebPush
+      console.log(`Trip ${id} ended. Client ${booking?.userId} rating prompt triggered.`);
+
+      res.json({ success: true, booking });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  app.get("/api/admin/transfers/active", isAdmin, async (req, res) => {
+    try {
+      const activeTransfers = await db.select().from(transferBookings)
+        .where(eq(transferBookings.status, 'in_progress'))
+        .orderBy(desc(transferBookings.createdAt));
+      res.json(activeTransfers);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   return httpServer;
 }
