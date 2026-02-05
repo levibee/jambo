@@ -58,6 +58,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiRequest } from "@/lib/queryClient"
 import { Skeleton } from "@/components/ui/skeleton"
+import { PaymentMethodSelector, PaymentMethod } from "@/components/payment/PaymentMethodSelector"
 
 interface HostPromotion {
   id: string;
@@ -1104,7 +1105,7 @@ function PlacementsTab() {
   });
 
   const purchaseMutation = useMutation({
-    mutationFn: async (data: { tierId: string; listingType: string; duration: string }) => {
+    mutationFn: async (data: { tierId: string; listingType: string; duration: string; paymentMethod: string }) => {
       const res = await apiRequest('POST', '/api/host/placement-purchases', data);
       return res.json();
     },
@@ -1123,6 +1124,47 @@ function PlacementsTab() {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     }
   });
+
+  const mpesaPurchaseMutation = useMutation({
+    mutationFn: async (data: { tierId: string; listingType: string; duration: string; phoneNumber: string; amount: number }) => {
+      const res = await apiRequest('POST', '/api/mpesa/placement-checkout', data);
+      return res.json();
+    },
+    onSuccess: () => {
+      setShowPaymentDialog(false);
+      setSelectedTier(null);
+      toast({ 
+        title: "M-Pesa Request Sent", 
+        description: "Check your phone for the M-Pesa payment prompt. Enter your PIN to complete purchase." 
+      });
+    },
+    onError: (error: any) => {
+      toast({ title: "M-Pesa Error", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const handlePaymentSubmit = (method: PaymentMethod, phoneNumber?: string) => {
+    if (!selectedTier) return;
+    
+    const amount = getPrice(selectedTier);
+    
+    if (method === "card") {
+      purchaseMutation.mutate({
+        tierId: selectedTier.id,
+        listingType: selectedListingType,
+        duration: selectedDuration,
+        paymentMethod: 'card'
+      });
+    } else if (method === "mpesa" && phoneNumber) {
+      mpesaPurchaseMutation.mutate({
+        tierId: selectedTier.id,
+        listingType: selectedListingType,
+        duration: selectedDuration,
+        phoneNumber,
+        amount
+      });
+    }
+  };
 
   const isLoading = tiersLoading || purchasesLoading;
 
@@ -1293,35 +1335,16 @@ function PlacementsTab() {
                 <span className="text-gray-600">Duration</span>
                 <span className="font-bold capitalize">{selectedDuration}</span>
               </div>
-              <div className="flex justify-between items-center text-lg">
-                <span className="font-bold">Total</span>
-                <span className="font-black text-[#ff7e29]">
-                  ${selectedTier ? (getPrice(selectedTier) / 100).toFixed(2) : '0.00'}
-                </span>
-              </div>
             </div>
 
-            <Button 
-              className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 font-bold h-12"
-              onClick={() => {
-                if (selectedTier) {
-                  purchaseMutation.mutate({
-                    tierId: selectedTier.id,
-                    listingType: selectedListingType,
-                    duration: selectedDuration
-                  });
-                }
-              }}
-              disabled={purchaseMutation.isPending}
-              data-testid="button-confirm-purchase"
-            >
-              {purchaseMutation.isPending ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              ) : (
-                <CreditCard className="w-4 h-4 mr-2" />
-              )}
-              Pay with Stripe
-            </Button>
+            {selectedTier && (
+              <PaymentMethodSelector
+                onSubmit={handlePaymentSubmit}
+                isLoading={purchaseMutation.isPending || mpesaPurchaseMutation.isPending}
+                amount={getPrice(selectedTier)}
+                buttonText="Purchase"
+              />
+            )}
           </div>
         </DialogContent>
       </Dialog>

@@ -8,7 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Check, Sparkles, Zap, Crown, Globe, Video, MessageSquare, Download } from "lucide-react";
+import { Check, Sparkles, Zap, Crown, Globe, Video, MessageSquare, Download, Loader2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { PaymentMethodSelector, PaymentMethod } from "@/components/payment/PaymentMethodSelector";
 
 interface Price {
   id: string;
@@ -39,6 +41,8 @@ export default function PricingPage() {
   const { toast } = useToast();
   const [billingInterval, setBillingInterval] = useState<'month' | 'year'>('month');
   const [loadingPriceId, setLoadingPriceId] = useState<string | null>(null);
+  const [showPaymentDialog, setShowPaymentDialog] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<any>(null);
 
   // Fetch products from Stripe
   const { data: productsData, isLoading: productsLoading } = useQuery<{ products: Product[] }>({
@@ -50,7 +54,7 @@ export default function PricingPage() {
     queryKey: ['/api/stripe/subscription-status'],
   });
 
-  // Checkout mutation
+  // Stripe checkout mutation
   const checkoutMutation = useMutation({
     mutationFn: async (priceId: string) => {
       const response = await apiRequest('POST', '/api/stripe/create-checkout-session', { priceId });
@@ -71,9 +75,63 @@ export default function PricingPage() {
     },
   });
 
-  const handleSubscribe = (priceId: string) => {
-    setLoadingPriceId(priceId);
-    checkoutMutation.mutate(priceId);
+  // M-Pesa checkout mutation
+  const mpesaCheckoutMutation = useMutation({
+    mutationFn: async ({ priceId, phoneNumber, planName, amount }: { priceId: string, phoneNumber: string, planName: string, amount: number }) => {
+      const response = await apiRequest('POST', '/api/mpesa/subscription-checkout', { 
+        priceId, 
+        phoneNumber,
+        planName,
+        amount 
+      });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setShowPaymentDialog(false);
+      toast({
+        title: "M-Pesa Request Sent",
+        description: "Check your phone for the M-Pesa payment prompt. Enter your PIN to complete the subscription.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "M-Pesa Error",
+        description: error.message || "Failed to initiate M-Pesa payment. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubscribe = (plan: any) => {
+    setSelectedPlan(plan);
+    setShowPaymentDialog(true);
+  };
+
+  const handlePaymentSubmit = (method: PaymentMethod, phoneNumber?: string) => {
+    if (!selectedPlan) return;
+    
+    const priceId = billingInterval === 'month' ? selectedPlan.monthlyPriceId : selectedPlan.yearlyPriceId;
+    const amount = billingInterval === 'month' ? selectedPlan.monthlyPrice : selectedPlan.yearlyPrice;
+    
+    if (method === "card") {
+      if (priceId) {
+        setLoadingPriceId(priceId);
+        checkoutMutation.mutate(priceId);
+      } else {
+        toast({
+          title: "Coming Soon",
+          description: "Subscription plans are being set up. Check back shortly!",
+        });
+        setShowPaymentDialog(false);
+      }
+    } else if (method === "mpesa" && phoneNumber) {
+      mpesaCheckoutMutation.mutate({
+        priceId: priceId || selectedPlan.id,
+        phoneNumber,
+        planName: selectedPlan.name,
+        amount: amount * 100
+      });
+    }
   };
 
   // Default plans if no Stripe products are available yet
@@ -292,24 +350,10 @@ export default function PricingPage() {
                       >
                         Current Plan
                       </Button>
-                    ) : priceId ? (
-                      <Button 
-                        className={`w-full ${plan.popular ? 'bg-orange-500 hover:bg-orange-600' : ''}`}
-                        onClick={() => handleSubscribe(priceId)}
-                        disabled={loadingPriceId === priceId}
-                        data-testid={`button-subscribe-${plan.name.toLowerCase()}`}
-                      >
-                        {loadingPriceId === priceId ? 'Processing...' : 'Subscribe Now'}
-                      </Button>
                     ) : (
                       <Button 
                         className={`w-full ${plan.popular ? 'bg-orange-500 hover:bg-orange-600' : ''}`}
-                        onClick={() => {
-                          toast({
-                            title: "Coming Soon",
-                            description: "Subscription plans are being set up. Check back shortly!",
-                          });
-                        }}
+                        onClick={() => handleSubscribe(plan)}
                         data-testid={`button-subscribe-${plan.name.toLowerCase()}`}
                       >
                         Subscribe Now
@@ -353,6 +397,42 @@ export default function PricingPage() {
           </p>
         </div>
       </main>
+
+      <Dialog open={showPaymentDialog} onOpenChange={setShowPaymentDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedPlan?.popular ? <Crown className="w-5 h-5 text-orange-500" /> : <Zap className="w-5 h-5 text-gray-500" />}
+              Subscribe to {selectedPlan?.name}
+            </DialogTitle>
+            <DialogDescription>
+              Choose your preferred payment method
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedPlan && (
+            <div className="py-2">
+              <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl mb-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-gray-600 dark:text-gray-400">Plan</span>
+                  <span className="font-bold">{selectedPlan.name}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600 dark:text-gray-400">Billing</span>
+                  <span className="font-bold capitalize">{billingInterval}ly</span>
+                </div>
+              </div>
+
+              <PaymentMethodSelector
+                onSubmit={handlePaymentSubmit}
+                isLoading={checkoutMutation.isPending || mpesaCheckoutMutation.isPending}
+                amount={(billingInterval === 'month' ? selectedPlan.monthlyPrice : selectedPlan.yearlyPrice) * 100}
+                buttonText="Subscribe"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

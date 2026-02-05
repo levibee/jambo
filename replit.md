@@ -69,7 +69,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### Subscription System (Latest)
+### Dual Payment System (Latest)
+- Added M-Pesa as alternative payment method alongside card payments
+- PaymentMethodSelector component allows users to choose between Card (Visa/Mastercard) and M-Pesa (mobile money)
+- Virtual tour subscriptions now support both payment methods from pricing page
+- Paid placements in host dashboard support both payment methods
+- M-Pesa flow: phone number validation for Kenyan numbers (254 prefix), STK push simulation
+- API endpoints: `/api/mpesa/subscription-checkout`, `/api/mpesa/placement-checkout`
+- Payment transactions recorded with payment method type for tracking
+
+### Subscription System
 - Integrated Stripe subscription management with automatic webhook handling via stripe-replit-sync
 - Added Basic ($9.99/mo, $99/yr) and Premium ($29/mo, $290/yr) subscription tiers
 - User schema extended with Stripe fields: stripeCustomerId, stripeSubscriptionId, subscriptionStatus, accessLevel, subscriptionExpiresAt
@@ -78,7 +87,7 @@ Preferred communication style: Simple, everyday language.
 - Pricing page displays live products from Stripe with monthly/yearly billing toggle
 - Free users see 2-minute preview with paywall; subscribers get full access
 
-### Referral and Loyalty Systems (Latest)
+### Referral and Loyalty Systems
 - Added referral system with unique user codes, referrer/referred rewards, and admin management
 - Built loyalty points program with Bronze/Silver/Gold/Platinum tiers based on lifetime points
 - Admin dashboard now includes Referral System and Loyalty Points tabs

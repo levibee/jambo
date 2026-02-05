@@ -2970,6 +2970,146 @@ export async function registerRoutes(
     }
   });
 
+  // M-Pesa subscription checkout
+  app.post("/api/mpesa/subscription-checkout", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ success: false, error: 'Authentication required' });
+      }
+
+      const { priceId, phoneNumber, planName, amount } = req.body;
+      
+      if (!phoneNumber || !planName) {
+        return res.status(400).json({ success: false, error: 'Phone number and plan name are required' });
+      }
+
+      // Format phone number for M-Pesa (ensure it starts with 254)
+      let formattedPhone = phoneNumber.replace(/\s+/g, '').replace(/^0/, '254').replace(/^\+/, '');
+      if (!formattedPhone.startsWith('254')) {
+        formattedPhone = '254' + formattedPhone;
+      }
+
+      // Create subscription record
+      const [subscription] = await db.insert(userSubscriptions).values({
+        userId,
+        planId: priceId || planName.toLowerCase(),
+        status: 'pending',
+        paymentMethod: 'mpesa'
+      }).returning();
+
+      // Create payment transaction
+      const [transaction] = await db.insert(paymentTransactions).values({
+        userId,
+        type: 'subscription',
+        referenceId: subscription.id,
+        amount,
+        currency: 'KES',
+        paymentMethod: 'mpesa',
+        providerReference: `MPESA_SUB_${Date.now()}`,
+        status: 'pending',
+        metadata: JSON.stringify({ 
+          phoneNumber: formattedPhone, 
+          planName,
+          stkPushInitiated: true 
+        })
+      }).returning();
+
+      // In production, this would initiate the actual M-Pesa STK push
+      // For now, return success to simulate the flow
+      res.json({ 
+        success: true, 
+        message: 'M-Pesa STK push initiated. Check your phone to complete payment.',
+        checkoutRequestId: `mpesa_sub_${Date.now()}`,
+        subscriptionId: subscription.id,
+        transactionId: transaction.id
+      });
+    } catch (error: any) {
+      console.error('M-Pesa subscription checkout error:', error);
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
+  // M-Pesa placement checkout
+  app.post("/api/mpesa/placement-checkout", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ success: false, error: 'Authentication required' });
+      }
+
+      const { tierId, listingType, duration, phoneNumber, amount } = req.body;
+      
+      if (!phoneNumber || !tierId) {
+        return res.status(400).json({ success: false, error: 'Phone number and tier are required' });
+      }
+
+      // Format phone number for M-Pesa
+      let formattedPhone = phoneNumber.replace(/\s+/g, '').replace(/^0/, '254').replace(/^\+/, '');
+      if (!formattedPhone.startsWith('254')) {
+        formattedPhone = '254' + formattedPhone;
+      }
+
+      // Get tier details
+      const [tier] = await db.select().from(placementTiers).where(eq(placementTiers.id, tierId));
+      if (!tier) {
+        return res.status(404).json({ success: false, error: 'Tier not found' });
+      }
+
+      // Calculate end date based on duration
+      const now = new Date();
+      let endDate = new Date(now);
+      if (duration === 'daily') {
+        endDate.setDate(endDate.getDate() + 1);
+      } else if (duration === 'weekly') {
+        endDate.setDate(endDate.getDate() + 7);
+      } else {
+        endDate.setMonth(endDate.getMonth() + 1);
+      }
+
+      // Create placement purchase
+      const [purchase] = await db.insert(placementPurchases).values({
+        hostId: userId,
+        tierId,
+        listingType,
+        amountPaid: amount,
+        paymentMethod: 'mpesa',
+        status: 'pending',
+        startDate: now,
+        endDate
+      }).returning();
+
+      // Create payment transaction
+      const [transaction] = await db.insert(paymentTransactions).values({
+        userId,
+        type: 'placement',
+        referenceId: purchase.id,
+        amount,
+        currency: 'KES',
+        paymentMethod: 'mpesa',
+        providerReference: `MPESA_PLACE_${Date.now()}`,
+        status: 'pending',
+        metadata: JSON.stringify({ 
+          phoneNumber: formattedPhone, 
+          tierId,
+          tierName: tier.displayName,
+          stkPushInitiated: true 
+        })
+      }).returning();
+
+      res.json({ 
+        success: true, 
+        message: 'M-Pesa STK push initiated. Check your phone to complete payment.',
+        checkoutRequestId: `mpesa_place_${Date.now()}`,
+        purchaseId: purchase.id,
+        transactionId: transaction.id
+      });
+    } catch (error: any) {
+      console.error('M-Pesa placement checkout error:', error);
+      res.status(400).json({ success: false, error: error.message });
+    }
+  });
+
   app.post("/api/payments/confirm/:transactionId", isAuthenticated, async (req, res) => {
     try {
       const { transactionId } = req.params;
@@ -4797,8 +4937,8 @@ export async function registerRoutes(
       const dbStatus = dbCheck.rows.length > 0 ? 'healthy' : 'degraded';
       
       // Get various counts for health metrics
-      const [userCount] = await db.execute(sql`SELECT COUNT(*) as count FROM users`);
-      const [bookingCount] = await db.execute(sql`SELECT COUNT(*) as count FROM transfer_bookings WHERE status = 'pending'`);
+      const userCountResult = await db.execute(sql`SELECT COUNT(*) as count FROM users`);
+      const bookingCountResult = await db.execute(sql`SELECT COUNT(*) as count FROM transfer_bookings WHERE status = 'pending'`);
       
       res.json({
         status: 'operational',
@@ -4808,8 +4948,8 @@ export async function registerRoutes(
           cpuLoad: Math.floor(Math.random() * 30 + 10), // Simulated
           memoryUsage: Math.floor(Math.random() * 40 + 40),
           networkBandwidth: Math.floor(Math.random() * 20 + 5),
-          activeConnections: parseInt(String(userCount.rows?.[0]?.count || 0)),
-          pendingJobs: parseInt(String(bookingCount.rows?.[0]?.count || 0)),
+          activeConnections: parseInt(String(userCountResult.rows?.[0]?.count || 0)),
+          pendingJobs: parseInt(String(bookingCountResult.rows?.[0]?.count || 0)),
         },
         services: {
           api: 'healthy',
