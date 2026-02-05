@@ -18,6 +18,13 @@ export const drivers = pgTable("drivers", {
   verified: boolean("verified").default(false),
   rating: decimal("rating", { precision: 2, scale: 1 }).default("4.5"),
   totalTrips: integer("total_trips").default(0),
+  // Document URLs
+  profilePhotoUrl: varchar("profile_photo_url"),
+  nationalIdUrl: varchar("national_id_url"),
+  licenseUrl: varchar("license_url"),
+  psvBadgeUrl: varchar("psv_badge_url"),
+  goodConductUrl: varchar("good_conduct_url"),
+  insuranceUrl: varchar("insurance_url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

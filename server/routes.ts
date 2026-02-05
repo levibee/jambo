@@ -2340,14 +2340,14 @@ export async function registerRoutes(
       const userId = req.user?.claims?.sub;
       const { documentType, documentUrl } = req.body;
       
-      // Update host with document URL based on type
+      // Update host with document URL based on type (uses actual column names from schema)
       const updateData: any = {};
       if (documentType === 'profile_photo') {
-        updateData.profilePhoto = documentUrl;
+        updateData.profilePhotoUrl = documentUrl;
         // Also update user profile image
         await db.update(users).set({ profileImageUrl: documentUrl }).where(eq(users.id, userId));
       } else if (documentType === 'national_id') {
-        updateData.nationalIdUrl = documentUrl;
+        updateData.idCardUrl = documentUrl;
       } else if (documentType === 'host_certificate') {
         updateData.certificateUrl = documentUrl;
       }
@@ -2368,9 +2368,10 @@ export async function registerRoutes(
       const userId = req.user?.claims?.sub;
       const { documentType, documentUrl } = req.body;
       
+      // Update driver with document URL based on type (uses actual column names from schema)
       const updateData: any = {};
       if (documentType === 'profile_photo') {
-        updateData.profilePhoto = documentUrl;
+        updateData.profilePhotoUrl = documentUrl;
         await db.update(users).set({ profileImageUrl: documentUrl }).where(eq(users.id, userId));
       } else if (documentType === 'national_id') {
         updateData.nationalIdUrl = documentUrl;
