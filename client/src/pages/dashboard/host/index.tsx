@@ -101,6 +101,8 @@ export default function HostDashboard() {
 
   const queryClient = useQueryClient();
   const [showAddExperience, setShowAddExperience] = useState(false);
+  const [showPromotionDialog, setShowPromotionDialog] = useState(false);
+  const [selectedPromotionPlan, setSelectedPromotionPlan] = useState<string | null>(null);
   
   const { data: hostExperiences = [], isLoading: experiencesLoading, refetch: refetchExperiences } = useQuery<any[]>({
     queryKey: ['/api/host/experiences'],
@@ -110,6 +112,29 @@ export default function HostDashboard() {
   // Fetch host promotions with ROI data
   const { data: promotionsData, isLoading: promotionsLoading } = useQuery<{ promotions: HostPromotion[], summary: PromotionSummary }>({
     queryKey: ['/api/host/promotions'],
+  });
+
+  // Create promotion mutation
+  const createPromotionMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/host/promotions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        credentials: 'include'
+      });
+      if (!res.ok) throw new Error('Failed to create promotion');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/host/promotions'] });
+      setShowPromotionDialog(false);
+      setSelectedPromotionPlan(null);
+      toast({ title: "Promotion Created", description: "Your promotion has been created and is pending payment." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed", description: error.message, variant: "destructive" });
+    }
   });
 
   // Go live mutation
@@ -806,7 +831,7 @@ export default function HostDashboard() {
                             </div>
                             <h4 className="font-bold text-lg mb-1 text-gray-900">Boost Your Reach</h4>
                             <p className="text-sm text-gray-600 mb-6">Get featured at the top of search results and increase your bookings.</p>
-                            <Button className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold">Create Promotion</Button>
+                            <Button onClick={() => setShowPromotionDialog(true)} className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold" data-testid="button-create-promotion">Create Promotion</Button>
                           </div>
                         </div>
                       </>
@@ -1635,6 +1660,108 @@ function PlacementsTab() {
               />
             )}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Promotion Dialog */}
+      <Dialog open={showPromotionDialog} onOpenChange={setShowPromotionDialog}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-[#ff7e29]" />
+              Create Promotion
+            </DialogTitle>
+            <DialogDescription>
+              Boost your experience to reach more customers
+            </DialogDescription>
+          </DialogHeader>
+          
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            const formData = new FormData(e.currentTarget);
+            createPromotionMutation.mutate({
+              experienceId: formData.get('experienceId'),
+              planName: selectedPromotionPlan || 'Basic Boost',
+              amount: selectedPromotionPlan === 'Premium Boost' ? 4999 : selectedPromotionPlan === 'Standard Boost' ? 2999 : 999,
+              durationDays: selectedPromotionPlan === 'Premium Boost' ? 30 : selectedPromotionPlan === 'Standard Boost' ? 14 : 7,
+              paymentMethod: formData.get('paymentMethod'),
+              promotionType: 'one_time'
+            });
+          }} className="space-y-6 py-4">
+            <div className="space-y-2">
+              <Label className="text-sm font-bold text-gray-700">Select Experience</Label>
+              <select 
+                name="experienceId" 
+                required 
+                className="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#ff7e29]"
+                data-testid="select-promotion-experience"
+              >
+                <option value="">Choose an experience...</option>
+                {hostExperiences.filter((exp: any) => exp.status === 'approved').map((exp: any) => (
+                  <option key={exp.id} value={exp.id}>{exp.title}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-3">
+              <Label className="text-sm font-bold text-gray-700">Choose a Plan</Label>
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { name: 'Basic Boost', price: 999, days: 7, color: 'bg-blue-500' },
+                  { name: 'Standard Boost', price: 2999, days: 14, color: 'bg-purple-500' },
+                  { name: 'Premium Boost', price: 4999, days: 30, color: 'bg-[#ff7e29]' }
+                ].map((plan) => (
+                  <button
+                    key={plan.name}
+                    type="button"
+                    onClick={() => setSelectedPromotionPlan(plan.name)}
+                    className={`p-4 rounded-xl border-2 text-center transition-all ${
+                      selectedPromotionPlan === plan.name 
+                        ? 'border-[#ff7e29] bg-orange-50' 
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                    data-testid={`button-plan-${plan.name.toLowerCase().replace(' ', '-')}`}
+                  >
+                    <div className={`w-8 h-8 ${plan.color} rounded-lg mx-auto mb-2 flex items-center justify-center`}>
+                      <TrendingUp className="w-4 h-4 text-white" />
+                    </div>
+                    <p className="font-bold text-gray-900 text-sm">{plan.name}</p>
+                    <p className="text-xs text-gray-500">{plan.days} days</p>
+                    <p className="font-black text-[#ff7e29] mt-1">KES {(plan.price).toLocaleString()}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm font-bold text-gray-700">Payment Method</Label>
+              <div className="flex gap-3">
+                <label className="flex items-center gap-2 p-3 border border-gray-200 rounded-xl cursor-pointer hover:border-[#ff7e29] flex-1">
+                  <input type="radio" name="paymentMethod" value="card" defaultChecked className="text-[#ff7e29]" />
+                  <CreditCard className="w-4 h-4 text-gray-500" />
+                  <span className="text-sm font-medium">Card</span>
+                </label>
+                <label className="flex items-center gap-2 p-3 border border-gray-200 rounded-xl cursor-pointer hover:border-[#ff7e29] flex-1">
+                  <input type="radio" name="paymentMethod" value="mpesa" className="text-[#ff7e29]" />
+                  <Phone className="w-4 h-4 text-green-600" />
+                  <span className="text-sm font-medium">M-Pesa</span>
+                </label>
+              </div>
+            </div>
+
+            <Button 
+              type="submit" 
+              className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 rounded-xl font-bold"
+              disabled={!selectedPromotionPlan || createPromotionMutation.isPending}
+              data-testid="button-submit-promotion"
+            >
+              {createPromotionMutation.isPending ? (
+                <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
+              ) : (
+                <>Create Promotion</>
+              )}
+            </Button>
+          </form>
         </DialogContent>
       </Dialog>
 
