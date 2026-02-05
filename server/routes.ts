@@ -2216,5 +2216,147 @@ export async function registerRoutes(
     }
   });
 
+  // Driver Available Bookings - approved but unassigned transfers
+  app.get("/api/driver/available-bookings", isAuthenticated, async (req: any, res) => {
+    try {
+      const availableTransfers = await db.select().from(transferBookings)
+        .where(and(
+          eq(transferBookings.status, 'confirmed'),
+          sql`${transferBookings.driverId} IS NULL`
+        ))
+        .orderBy(desc(transferBookings.createdAt));
+      
+      const availableExperiences = await db.select().from(experienceBookings)
+        .where(and(
+          eq(experienceBookings.status, 'confirmed'),
+          sql`${experienceBookings.driverId} IS NULL`
+        ))
+        .orderBy(desc(experienceBookings.createdAt));
+      
+      res.json({ 
+        transfers: availableTransfers,
+        experiences: availableExperiences
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Driver claim a transfer booking
+  app.post("/api/driver/claim-transfer/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const driverId = req.user?.claims?.sub;
+      
+      // Check if booking exists and is still available
+      const [booking] = await db.select().from(transferBookings).where(eq(transferBookings.id, id));
+      
+      if (!booking) {
+        return res.status(404).json({ success: false, error: "Booking not found" });
+      }
+      
+      if (booking.driverId) {
+        return res.status(400).json({ success: false, error: "This booking has already been claimed by another driver" });
+      }
+      
+      if (booking.status !== 'confirmed') {
+        return res.status(400).json({ success: false, error: "This booking is not available for claiming" });
+      }
+      
+      // Assign the driver
+      const [updated] = await db.update(transferBookings)
+        .set({ driverId, status: 'assigned' })
+        .where(and(
+          eq(transferBookings.id, id),
+          sql`${transferBookings.driverId} IS NULL`
+        ))
+        .returning();
+      
+      if (!updated) {
+        return res.status(400).json({ success: false, error: "Could not claim booking - it may have been taken" });
+      }
+      
+      // Notify admin
+      await db.insert(adminNotifications).values({
+        type: 'booking_claimed',
+        title: 'Booking Claimed',
+        message: `Transfer booking ${id} has been claimed by driver ${driverId}`,
+        referenceType: 'transfer',
+        referenceId: id,
+        priority: 'medium'
+      });
+      
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // Driver claim an experience booking
+  app.post("/api/driver/claim-experience/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const driverId = req.user?.claims?.sub;
+      
+      const [booking] = await db.select().from(experienceBookings).where(eq(experienceBookings.id, id));
+      
+      if (!booking) {
+        return res.status(404).json({ success: false, error: "Booking not found" });
+      }
+      
+      if (booking.driverId) {
+        return res.status(400).json({ success: false, error: "This booking has already been claimed" });
+      }
+      
+      if (booking.status !== 'confirmed') {
+        return res.status(400).json({ success: false, error: "This booking is not available" });
+      }
+      
+      const [updated] = await db.update(experienceBookings)
+        .set({ driverId, status: 'assigned' })
+        .where(and(
+          eq(experienceBookings.id, id),
+          sql`${experienceBookings.driverId} IS NULL`
+        ))
+        .returning();
+      
+      if (!updated) {
+        return res.status(400).json({ success: false, error: "Could not claim booking" });
+      }
+      
+      await db.insert(adminNotifications).values({
+        type: 'booking_claimed',
+        title: 'Experience Claimed',
+        message: `Experience booking ${id} has been claimed by driver ${driverId}`,
+        referenceType: 'experience',
+        referenceId: id,
+        priority: 'medium'
+      });
+      
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // Get driver's assigned bookings
+  app.get("/api/driver/my-bookings", isAuthenticated, async (req: any, res) => {
+    try {
+      const driverId = req.user?.claims?.sub;
+      
+      const myTransfers = await db.select().from(transferBookings)
+        .where(eq(transferBookings.driverId, driverId))
+        .orderBy(desc(transferBookings.createdAt));
+      
+      const myExperiences = await db.select().from(experienceBookings)
+        .where(eq(experienceBookings.driverId, driverId))
+        .orderBy(desc(experienceBookings.createdAt));
+      
+      res.json({ transfers: myTransfers, experiences: myExperiences });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   return httpServer;
 }

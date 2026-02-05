@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/layout/Navbar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -137,6 +138,7 @@ export default function DriverDashboard() {
 
             {[
               { id: "overview", label: "Overview", icon: TrendingUp },
+              { id: "available", label: "Available Jobs", icon: Bell },
               { id: "transfers", label: "My Transfers", icon: Car },
               { id: "experiences", label: "My Experiences", icon: Video },
               { id: "documents", label: "Documents", icon: FileText },
@@ -356,6 +358,10 @@ export default function DriverDashboard() {
               </motion.div>
             )}
 
+            {activeTab === "available" && (
+              <AvailableBookingsTab toast={toast} />
+            )}
+
             {activeTab === "documents" && (
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -556,4 +562,180 @@ export default function DriverDashboard() {
       </div>
     </div>
   )
+}
+
+interface AvailableBooking {
+  id: string;
+  pickup: string;
+  dropoff: string;
+  date: string;
+  time: string;
+  amount: number;
+  passengers: number;
+  vehicleType: string;
+  transferType: string;
+}
+
+function AvailableBookingsTab({ toast }: { toast: any }) {
+  const queryClient = useQueryClient();
+  
+  const { data, isLoading } = useQuery<{ transfers: AvailableBooking[], experiences: any[] }>({
+    queryKey: ['/api/driver/available-bookings'],
+    refetchInterval: 5000
+  });
+
+  const claimTransferMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/driver/claim-transfer/${id}`, { method: 'POST' });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.error || 'Failed to claim booking');
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/driver/available-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/driver/my-bookings'] });
+      toast({ title: "Booking Claimed!", description: "This trip has been assigned to you." });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Could not claim", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const claimExperienceMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/driver/claim-experience/${id}`, { method: 'POST' });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.error || 'Failed to claim booking');
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/driver/available-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/driver/my-bookings'] });
+      toast({ title: "Experience Claimed!", description: "This experience has been assigned to you." });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Could not claim", description: error.message, variant: "destructive" });
+    }
+  });
+
+  return (
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold">Available Jobs</h1>
+        <p className="text-gray-500">Claim bookings approved by admin. First come, first served!</p>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-2xl">
+        <CardHeader>
+          <CardTitle className="text-lg font-bold flex items-center gap-2">
+            <Car className="w-5 h-5 text-[#ff7e29]" />
+            Available Transfers
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="text-center py-8 text-gray-500">Loading available bookings...</div>
+          ) : data?.transfers && data.transfers.length > 0 ? (
+            <div className="space-y-4">
+              {data.transfers.map((booking) => (
+                <div key={booking.id} className="p-4 bg-gray-50 rounded-xl border-2 border-transparent hover:border-[#ff7e29] transition-colors">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Badge className="bg-orange-100 text-[#ff7e29] text-xs">{booking.transferType}</Badge>
+                        <Badge variant="outline" className="text-xs">{booking.vehicleType}</Badge>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full bg-green-500" />
+                          <span className="text-sm font-medium">{booking.pickup}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full bg-red-500" />
+                          <span className="text-sm font-medium">{booking.dropoff}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                        <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {booking.date}</span>
+                        <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {booking.time}</span>
+                        <span className="flex items-center gap-1"><User className="w-3 h-3" /> {booking.passengers} pax</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-2">
+                      <p className="text-xl font-black text-[#ff7e29]">KES {booking.amount?.toLocaleString()}</p>
+                      <Button 
+                        onClick={() => claimTransferMutation.mutate(booking.id)}
+                        disabled={claimTransferMutation.isPending}
+                        className="bg-[#ff7e29] hover:bg-[#ff7e29]/90 text-white font-bold rounded-xl"
+                        data-testid={`button-claim-transfer-${booking.id}`}
+                      >
+                        {claimTransferMutation.isPending ? "Claiming..." : "Claim This Job"}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <Bell className="w-12 h-12 mx-auto text-gray-300 mb-4" />
+              <p className="text-gray-500 font-medium">No available transfers right now</p>
+              <p className="text-xs text-gray-400 mt-1">New jobs will appear here when approved by admin</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="border-none shadow-sm rounded-2xl">
+        <CardHeader>
+          <CardTitle className="text-lg font-bold flex items-center gap-2">
+            <Video className="w-5 h-5 text-blue-600" />
+            Available Experiences
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="text-center py-8 text-gray-500">Loading...</div>
+          ) : data?.experiences && data.experiences.length > 0 ? (
+            <div className="space-y-4">
+              {data.experiences.map((exp: any) => (
+                <div key={exp.id} className="p-4 bg-gray-50 rounded-xl border-2 border-transparent hover:border-blue-500 transition-colors">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <p className="font-bold text-gray-900">{exp.experienceId}</p>
+                      <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                        <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {exp.date}</span>
+                        <span className="flex items-center gap-1"><User className="w-3 h-3" /> {exp.participants} pax</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-2">
+                      <p className="text-xl font-black text-blue-600">KES {exp.totalAmount?.toLocaleString()}</p>
+                      <Button 
+                        onClick={() => claimExperienceMutation.mutate(exp.id)}
+                        disabled={claimExperienceMutation.isPending}
+                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl"
+                        data-testid={`button-claim-experience-${exp.id}`}
+                      >
+                        {claimExperienceMutation.isPending ? "Claiming..." : "Claim This Job"}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <Video className="w-12 h-12 mx-auto text-gray-300 mb-4" />
+              <p className="text-gray-500 font-medium">No available experiences right now</p>
+              <p className="text-xs text-gray-400 mt-1">New experiences will appear here when approved</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
 }
