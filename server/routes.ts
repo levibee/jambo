@@ -2361,5 +2361,119 @@ export async function registerRoutes(
     }
   });
 
+  // Admin: Get all drivers with tracking status
+  app.get("/api/admin/drivers/tracking", isAuthenticated, async (req, res) => {
+    try {
+      const allDrivers = await db.select().from(drivers).orderBy(desc(drivers.createdAt));
+      
+      // Get active trips for each driver
+      const driversWithTrips = await Promise.all(allDrivers.map(async (driver) => {
+        const [activeTrip] = await db.select().from(transferBookings)
+          .where(and(
+            eq(transferBookings.driverId, driver.id),
+            eq(transferBookings.status, 'in_progress')
+          ))
+          .limit(1);
+        
+        return {
+          ...driver,
+          currentTrip: activeTrip ? {
+            id: activeTrip.id,
+            pickup: activeTrip.pickup,
+            dropoff: activeTrip.dropoff,
+            status: activeTrip.status
+          } : undefined
+        };
+      }));
+      
+      res.json(driversWithTrips);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Admin: Get unassigned bookings for manual assignment
+  app.get("/api/admin/bookings/unassigned", isAuthenticated, async (req, res) => {
+    try {
+      const unassignedTransfers = await db.select().from(transferBookings)
+        .where(and(
+          sql`${transferBookings.driverId} IS NULL`,
+          or(
+            eq(transferBookings.status, 'confirmed'),
+            eq(transferBookings.status, 'pending')
+          )
+        ))
+        .orderBy(desc(transferBookings.createdAt));
+      
+      const unassignedExperiences = await db.select().from(experienceBookings)
+        .where(and(
+          sql`${experienceBookings.driverId} IS NULL`,
+          or(
+            eq(experienceBookings.status, 'confirmed'),
+            eq(experienceBookings.status, 'pending')
+          )
+        ))
+        .orderBy(desc(experienceBookings.createdAt));
+      
+      const combined = [
+        ...unassignedTransfers.map(t => ({ ...t, type: 'transfer' })),
+        ...unassignedExperiences.map(e => ({ ...e, type: 'experience' }))
+      ];
+      
+      res.json(combined);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Admin: Manually assign driver to booking
+  app.post("/api/admin/bookings/:id/assign", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { driverId, type } = req.body;
+      
+      if (!driverId || !type) {
+        return res.status(400).json({ success: false, error: "Driver ID and booking type are required" });
+      }
+      
+      // Get driver name for display
+      const [driver] = await db.select().from(drivers).where(eq(drivers.id, driverId));
+      const driverName = driver?.name || null;
+      
+      let updated;
+      if (type === 'transfer') {
+        [updated] = await db.update(transferBookings)
+          .set({ driverId, driverName, status: 'assigned' })
+          .where(eq(transferBookings.id, id))
+          .returning();
+      } else if (type === 'experience') {
+        [updated] = await db.update(experienceBookings)
+          .set({ driverId, driverName, status: 'assigned' })
+          .where(eq(experienceBookings.id, id))
+          .returning();
+      } else {
+        return res.status(400).json({ success: false, error: "Invalid booking type" });
+      }
+      
+      if (!updated) {
+        return res.status(404).json({ success: false, error: "Booking not found" });
+      }
+      
+      // Notify about assignment
+      await db.insert(adminNotifications).values({
+        type: 'driver_assigned',
+        title: 'Driver Manually Assigned',
+        message: `Driver ${driverId} was manually assigned to ${type} booking ${id}`,
+        referenceType: type,
+        referenceId: id,
+        priority: 'medium'
+      });
+      
+      res.json({ success: true, booking: updated });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
   return httpServer;
 }

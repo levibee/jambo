@@ -415,6 +415,7 @@ export default function AdminDashboard() {
     { group: "Operations", items: [
       { icon: LayoutDashboard, label: "Overview", value: "overview" },
       { icon: Car, label: "Incoming Transfers", value: "transfers" },
+      { icon: MapPin, label: "Driver Tracking", value: "driver-tracking" },
       { icon: Radio, label: "Live Monitoring", value: "streams" },
       { icon: Users, label: "Partner Management", value: "partners" },
       { icon: ShieldCheck, label: "Fleet & Verification", value: "fleet", link: "/admin/fleet" },
@@ -534,6 +535,7 @@ export default function AdminDashboard() {
                   {activeTab === "monitoring" && <LiveMonitoringTab />}
                   {activeTab === "users" && <UserManagementTab />}
                   {activeTab === "transfers" && <TransferManagementTab />}
+                  {activeTab === "driver-tracking" && <DriverTrackingTab />}
                   {activeTab === "profile-requests" && <ProfileRequestsTab />}
                   {activeTab === "moderation" && <ModerationTab />}
                   {activeTab === "disputes" && <DisputeResolutionTab />}
@@ -617,6 +619,291 @@ function TransferManagementTab() {
       </Card>
     </div>
   )
+}
+
+interface DriverInfo {
+  id: string;
+  name: string;
+  phone: string;
+  vehicleType: string;
+  vehiclePlate: string;
+  city: string;
+  status: string;
+  verified: boolean;
+  rating: string;
+  totalTrips: number;
+  currentTrip?: {
+    id: string;
+    pickup: string;
+    dropoff: string;
+    status: string;
+  };
+}
+
+function DriverTrackingTab() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedDriver, setSelectedDriver] = useState<DriverInfo | null>(null);
+
+  const { data: drivers, isLoading } = useQuery<DriverInfo[]>({
+    queryKey: ['admin-drivers-tracking'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/drivers/tracking');
+      if (!res.ok) throw new Error('Failed to fetch drivers');
+      return res.json();
+    },
+    refetchInterval: 10000
+  });
+
+  const { data: pendingBookings } = useQuery<any[]>({
+    queryKey: ['admin-pending-bookings'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/bookings/unassigned');
+      if (!res.ok) throw new Error('Failed to fetch bookings');
+      return res.json();
+    }
+  });
+
+  const assignDriverMutation = useMutation({
+    mutationFn: async ({ bookingId, driverId, type }: { bookingId: string; driverId: string; type: 'transfer' | 'experience' }) => {
+      const res = await fetch(`/api/admin/bookings/${bookingId}/assign`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ driverId, type })
+      });
+      if (!res.ok) throw new Error('Failed to assign driver');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-drivers-tracking'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-bookings'] });
+      toast({ title: "Driver Assigned", description: "The booking has been assigned to the driver." });
+    }
+  });
+
+  const onlineDrivers = drivers?.filter(d => d.status === 'online' || d.status === 'available') || [];
+  const busyDrivers = drivers?.filter(d => d.status === 'busy' || d.status === 'on_trip') || [];
+  const offlineDrivers = drivers?.filter(d => d.status === 'offline') || [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-black text-gray-900">Driver Tracking</h2>
+          <p className="text-sm text-gray-500">Monitor driver locations and manage assignments</p>
+        </div>
+        <div className="flex gap-4">
+          <Badge className="bg-green-100 text-green-700 px-4 py-2">{onlineDrivers.length} Online</Badge>
+          <Badge className="bg-orange-100 text-orange-700 px-4 py-2">{busyDrivers.length} On Trip</Badge>
+          <Badge className="bg-gray-100 text-gray-700 px-4 py-2">{offlineDrivers.length} Offline</Badge>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2 border-none shadow-sm rounded-2xl bg-white p-6">
+          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+            <MapPin className="w-5 h-5 text-[#ff7e29]" /> Driver Map View
+          </h3>
+          <div className="relative bg-gradient-to-br from-blue-50 to-green-50 rounded-xl h-[400px] overflow-hidden">
+            <div className="absolute inset-0 opacity-20">
+              <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <path d="M0,50 Q25,30 50,50 T100,50" stroke="#3b82f6" fill="none" strokeWidth="0.5"/>
+                <path d="M20,0 L20,100" stroke="#e5e7eb" strokeWidth="0.2"/>
+                <path d="M40,0 L40,100" stroke="#e5e7eb" strokeWidth="0.2"/>
+                <path d="M60,0 L60,100" stroke="#e5e7eb" strokeWidth="0.2"/>
+                <path d="M80,0 L80,100" stroke="#e5e7eb" strokeWidth="0.2"/>
+                <path d="M0,20 L100,20" stroke="#e5e7eb" strokeWidth="0.2"/>
+                <path d="M0,40 L100,40" stroke="#e5e7eb" strokeWidth="0.2"/>
+                <path d="M0,60 L100,60" stroke="#e5e7eb" strokeWidth="0.2"/>
+                <path d="M0,80 L100,80" stroke="#e5e7eb" strokeWidth="0.2"/>
+              </svg>
+            </div>
+            <div className="absolute top-4 left-4 bg-white/90 backdrop-blur rounded-lg p-2 text-xs font-medium text-gray-600">
+              Nairobi Metropolitan Area
+            </div>
+            {isLoading ? (
+              <div className="flex items-center justify-center h-full">
+                <RefreshCw className="w-8 h-8 text-gray-400 animate-spin" />
+              </div>
+            ) : (
+              <div className="absolute inset-0 p-8">
+                {onlineDrivers.map((driver, i) => (
+                  <div 
+                    key={driver.id}
+                    onClick={() => setSelectedDriver(driver)}
+                    className={`absolute cursor-pointer transition-transform hover:scale-110 ${selectedDriver?.id === driver.id ? 'z-20' : 'z-10'}`}
+                    style={{ 
+                      left: `${15 + (i * 18) % 70}%`, 
+                      top: `${20 + (i * 23) % 60}%` 
+                    }}
+                  >
+                    <div className="relative">
+                      <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-lg border-2 border-white">
+                        <Car className="w-5 h-5" />
+                      </div>
+                      <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-white animate-pulse" />
+                    </div>
+                  </div>
+                ))}
+                {busyDrivers.map((driver, i) => (
+                  <div 
+                    key={driver.id}
+                    onClick={() => setSelectedDriver(driver)}
+                    className={`absolute cursor-pointer transition-transform hover:scale-110 ${selectedDriver?.id === driver.id ? 'z-20' : 'z-10'}`}
+                    style={{ 
+                      left: `${25 + (i * 22) % 50}%`, 
+                      top: `${35 + (i * 19) % 45}%` 
+                    }}
+                  >
+                    <div className="relative">
+                      <div className="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-lg border-2 border-white">
+                        <Car className="w-5 h-5" />
+                      </div>
+                      <div className="absolute -top-2 -right-2 bg-orange-600 text-white text-[8px] px-1 rounded font-bold">TRIP</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </Card>
+
+        <Card className="border-none shadow-sm rounded-2xl bg-white p-6">
+          <h3 className="font-bold text-lg mb-4">Driver Details</h3>
+          {selectedDriver ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold ${
+                  selectedDriver.status === 'online' || selectedDriver.status === 'available' ? 'bg-green-500' : 
+                  selectedDriver.status === 'busy' || selectedDriver.status === 'on_trip' ? 'bg-orange-500' : 'bg-gray-400'
+                }`}>
+                  {selectedDriver.name.split(' ').map(n => n[0]).join('')}
+                </div>
+                <div>
+                  <p className="font-bold">{selectedDriver.name}</p>
+                  <Badge className={`text-xs ${
+                    selectedDriver.status === 'online' || selectedDriver.status === 'available' ? 'bg-green-100 text-green-700' : 
+                    selectedDriver.status === 'busy' || selectedDriver.status === 'on_trip' ? 'bg-orange-100 text-orange-700' : 'bg-gray-100 text-gray-600'
+                  }`}>
+                    {selectedDriver.status}
+                  </Badge>
+                </div>
+              </div>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between"><span className="text-gray-500">Phone</span><span className="font-medium">{selectedDriver.phone}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">Vehicle</span><span className="font-medium">{selectedDriver.vehicleType}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">Plate</span><span className="font-medium">{selectedDriver.vehiclePlate}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">Rating</span><span className="font-medium">{selectedDriver.rating} ⭐</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">Total Trips</span><span className="font-medium">{selectedDriver.totalTrips}</span></div>
+              </div>
+              {selectedDriver.currentTrip && (
+                <div className="mt-4 p-3 bg-orange-50 rounded-xl">
+                  <p className="text-xs font-bold text-orange-700 mb-2">Current Trip</p>
+                  <p className="text-sm"><MapPin className="w-3 h-3 inline text-green-500" /> {selectedDriver.currentTrip.pickup}</p>
+                  <p className="text-sm"><MapPin className="w-3 h-3 inline text-red-500" /> {selectedDriver.currentTrip.dropoff}</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="text-center py-12 text-gray-400">
+              <Car className="w-12 h-12 mx-auto mb-3 opacity-50" />
+              <p className="text-sm">Select a driver on the map to view details</p>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-2xl bg-white p-6">
+        <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+          <UserCheck className="w-5 h-5 text-blue-600" /> Manual Driver Assignment
+        </h3>
+        <div className="space-y-4">
+          {pendingBookings && pendingBookings.length > 0 ? (
+            pendingBookings.map((booking: any) => (
+              <div key={booking.id} className="p-4 bg-gray-50 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Badge variant="outline" className="text-xs">{booking.type}</Badge>
+                    <Badge className="bg-yellow-100 text-yellow-700 text-xs">Unassigned</Badge>
+                  </div>
+                  <p className="text-sm"><MapPin className="w-3 h-3 inline text-green-500" /> {booking.pickup}</p>
+                  <p className="text-sm"><MapPin className="w-3 h-3 inline text-red-500" /> {booking.dropoff}</p>
+                  <p className="text-xs text-gray-500 mt-1">{booking.date} at {booking.time}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select 
+                    className="text-sm border rounded-lg px-3 py-2"
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        assignDriverMutation.mutate({ bookingId: booking.id, driverId: e.target.value, type: booking.type });
+                      }
+                    }}
+                  >
+                    <option value="">Assign Driver...</option>
+                    {onlineDrivers.map(driver => (
+                      <option key={driver.id} value={driver.id}>{driver.name} - {driver.vehicleType}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="text-center py-8 text-gray-400">
+              <CheckCircle className="w-12 h-12 mx-auto mb-3 opacity-50" />
+              <p className="text-sm">All bookings have been assigned to drivers</p>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <Card className="border-none shadow-sm rounded-2xl bg-white p-6">
+        <h3 className="font-bold text-lg mb-4">All Drivers</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b">
+                <th className="text-left py-3 px-4 font-bold text-gray-600">Driver</th>
+                <th className="text-left py-3 px-4 font-bold text-gray-600">Vehicle</th>
+                <th className="text-left py-3 px-4 font-bold text-gray-600">City</th>
+                <th className="text-left py-3 px-4 font-bold text-gray-600">Status</th>
+                <th className="text-left py-3 px-4 font-bold text-gray-600">Rating</th>
+                <th className="text-left py-3 px-4 font-bold text-gray-600">Trips</th>
+              </tr>
+            </thead>
+            <tbody>
+              {drivers?.map(driver => (
+                <tr key={driver.id} className="border-b hover:bg-gray-50 cursor-pointer" onClick={() => setSelectedDriver(driver)}>
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold ${
+                        driver.status === 'online' || driver.status === 'available' ? 'bg-green-500' : 
+                        driver.status === 'busy' || driver.status === 'on_trip' ? 'bg-orange-500' : 'bg-gray-400'
+                      }`}>
+                        {driver.name.split(' ').map(n => n[0]).join('').slice(0,2)}
+                      </div>
+                      <span className="font-medium">{driver.name}</span>
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">{driver.vehicleType} ({driver.vehiclePlate})</td>
+                  <td className="py-3 px-4">{driver.city}</td>
+                  <td className="py-3 px-4">
+                    <Badge className={`text-xs ${
+                      driver.status === 'online' || driver.status === 'available' ? 'bg-green-100 text-green-700' : 
+                      driver.status === 'busy' || driver.status === 'on_trip' ? 'bg-orange-100 text-orange-700' : 'bg-gray-100 text-gray-600'
+                    }`}>
+                      {driver.status}
+                    </Badge>
+                  </td>
+                  <td className="py-3 px-4">{driver.rating} ⭐</td>
+                  <td className="py-3 px-4">{driver.totalTrips}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
 }
 
 function ExperienceVerificationTab() {
