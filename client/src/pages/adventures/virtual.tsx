@@ -533,7 +533,11 @@ export default function VirtualToursPage() {
                       Priority chat access
                     </li>
                   </ul>
-                  <Button className="w-full bg-white text-[#ff7e29] hover:bg-white/90 font-bold rounded-full">
+                  <Button 
+                    className="w-full bg-white text-[#ff7e29] hover:bg-white/90 font-bold rounded-full"
+                    onClick={() => window.location.href = '/pricing'}
+                    data-testid="button-go-premium"
+                  >
                     Subscribe $29/mo
                   </Button>
                 </CardContent>

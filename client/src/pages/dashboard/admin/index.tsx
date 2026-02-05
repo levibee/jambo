@@ -4217,70 +4217,199 @@ function FleetManagementTab() {
 }
 
 function SubscriptionsManagementTab() {
-  const { data: userSubs, isLoading } = useQuery<any[]>({
-    queryKey: ['admin-user-subscriptions'],
-    queryFn: async () => {
-      const res = await fetch('/api/admin/user-subscriptions');
-      if (!res.ok) throw new Error('Failed to fetch subscriptions');
-      return res.json();
-    }
+  const [activeSection, setActiveSection] = useState<'virtual' | 'placements'>('virtual');
+
+  const { data: userSubs, isLoading: subsLoading } = useQuery<any[]>({
+    queryKey: ['/api/admin/user-subscriptions']
   });
 
+  const { data: placementPurchases, isLoading: placementsLoading } = useQuery<any[]>({
+    queryKey: ['/api/admin/placement-purchases']
+  });
+
+  const isLoading = subsLoading || placementsLoading;
+
+  const virtualStats = {
+    total: userSubs?.length || 0,
+    active: userSubs?.filter((s: any) => s.subscriptionStatus === 'active').length || 0,
+    expired: userSubs?.filter((s: any) => s.subscriptionStatus !== 'active').length || 0
+  };
+
+  const placementStats = {
+    total: placementPurchases?.length || 0,
+    active: placementPurchases?.filter((p: any) => p.status === 'active').length || 0,
+    pending: placementPurchases?.filter((p: any) => p.status === 'pending').length || 0
+  };
+
   return (
-    <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
-      <div className="flex items-center justify-between mb-8">
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-black text-gray-900">Subscription Management</h2>
-          <p className="text-sm text-gray-500 font-medium">Monitor active plans and renewal statuses</p>
+          <p className="text-sm text-gray-500 font-medium">Monitor virtual passes and paid placements</p>
         </div>
       </div>
 
-      <div className="space-y-4">
-        {isLoading ? (
-          <div className="flex justify-center py-10"><Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" /></div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-100 bg-gray-50/50">
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">User</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Plan</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Expiry</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Auto-Renew</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-400 uppercase tracking-widest">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {userSubs?.map((sub, i) => (
-                  <tr key={i} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-6 py-4 font-bold text-gray-900">{sub.userId.slice(0, 8)}</td>
-                    <td className="px-6 py-4 font-bold text-gray-700">{sub.planId}</td>
-                    <td className="px-6 py-4 font-bold text-gray-700">
-                      {sub.endDate ? new Date(sub.endDate).toLocaleDateString() : 'N/A'}
-                      {sub.endDate && new Date(sub.endDate) < new Date() && (
-                        <Badge className="ml-2 bg-red-100 text-red-600 border-none">EXPIRED</Badge>
-                      )}
-                    </td>
-                    <td className="px-6 py-4">
-                      {sub.autoRenew ? (
-                        <Badge className="bg-green-50 text-green-600 border-none">ENABLED</Badge>
-                      ) : (
-                        <Badge variant="outline" className="text-gray-400">DISABLED</Badge>
-                      )}
-                    </td>
-                    <td className="px-6 py-4">
-                      <Badge className={`${sub.status === 'active' ? 'bg-green-50 text-green-600' : 'bg-orange-50 text-orange-600'} border-none font-bold`}>
-                        {sub.status}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-blue-50 rounded-md" data-testid="card-virtual-total">
+          <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Virtual Passes</p>
+          <p className="text-3xl font-black text-blue-700">{virtualStats.total}</p>
+          <p className="text-xs text-blue-500">{virtualStats.active} active</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-purple-50 rounded-md" data-testid="card-placements-total">
+          <p className="text-[10px] font-black text-purple-600 uppercase tracking-widest">Paid Placements</p>
+          <p className="text-3xl font-black text-purple-700">{placementStats.total}</p>
+          <p className="text-xs text-purple-500">{placementStats.active} active</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-md" data-testid="card-active-subs">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Total Active</p>
+          <p className="text-3xl font-black text-green-700">{virtualStats.active + placementStats.active}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-orange-50 rounded-md" data-testid="card-pending">
+          <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest">Pending</p>
+          <p className="text-3xl font-black text-orange-700">{placementStats.pending}</p>
+        </Card>
       </div>
-    </Card>
+
+      <div className="flex gap-2">
+        <Button 
+          variant={activeSection === 'virtual' ? 'default' : 'outline'}
+          className={activeSection === 'virtual' ? 'bg-[#ff7e29]' : ''}
+          onClick={() => setActiveSection('virtual')}
+          data-testid="button-section-virtual"
+        >
+          <Play className="w-4 h-4 mr-2" /> Virtual Experiences
+        </Button>
+        <Button 
+          variant={activeSection === 'placements' ? 'default' : 'outline'}
+          className={activeSection === 'placements' ? 'bg-[#ff7e29]' : ''}
+          onClick={() => setActiveSection('placements')}
+          data-testid="button-section-placements"
+        >
+          <Gem className="w-4 h-4 mr-2" /> Paid Placements
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <div className="flex justify-center py-10"><Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" /></div>
+      ) : activeSection === 'virtual' ? (
+        <Card className="border-none shadow-sm rounded-md bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg font-black flex items-center gap-2">
+              <Play className="w-5 h-5 text-blue-600" /> Virtual Experience Subscriptions
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(!userSubs || userSubs.length === 0) ? (
+              <div className="py-12 text-center text-gray-500">
+                <Play className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No Virtual Subscriptions</p>
+                <p className="text-sm">Virtual experience subscriptions will appear here when users subscribe</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-gray-100 bg-gray-50/50">
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">User</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Plan</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Status</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Expires</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50">
+                    {userSubs.map((sub: any, i: number) => (
+                      <tr key={i} className="hover:bg-gray-50 transition-colors" data-testid={`row-virtual-sub-${i}`}>
+                        <td className="px-4 py-3">
+                          <div>
+                            <p className="font-bold text-gray-900">{sub.username || sub.email || 'User'}</p>
+                            <p className="text-xs text-gray-400">{sub.id?.slice(0, 8)}...</p>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge className={`${sub.accessLevel === 'premium' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                            {sub.accessLevel || 'Basic'}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge className={`${sub.subscriptionStatus === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
+                            {sub.subscriptionStatus || 'inactive'}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-gray-600">
+                          {sub.subscriptionExpiresAt ? new Date(sub.subscriptionExpiresAt).toLocaleDateString() : 'N/A'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="border-none shadow-sm rounded-md bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg font-black flex items-center gap-2">
+              <Gem className="w-5 h-5 text-purple-600" /> Paid Placement Purchases
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(!placementPurchases || placementPurchases.length === 0) ? (
+              <div className="py-12 text-center text-gray-500">
+                <Gem className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No Placement Purchases</p>
+                <p className="text-sm">Host placement purchases will appear here</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-gray-100 bg-gray-50/50">
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Host</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Tier</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Type</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Status</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Amount</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Expires</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50">
+                    {placementPurchases.map((purchase: any, i: number) => (
+                      <tr key={i} className="hover:bg-gray-50 transition-colors" data-testid={`row-placement-${i}`}>
+                        <td className="px-4 py-3">
+                          <p className="font-bold text-gray-900">{purchase.hostId?.slice(0, 8)}...</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge style={{ backgroundColor: purchase.tier?.badgeColor || '#6b7280' }} className="text-white">
+                            {purchase.tier?.displayName || 'Unknown'}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-gray-600 capitalize">{purchase.listingType}</td>
+                        <td className="px-4 py-3">
+                          <Badge className={`${
+                            purchase.status === 'active' ? 'bg-green-100 text-green-700' :
+                            purchase.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                            purchase.status === 'expired' ? 'bg-gray-100 text-gray-600' :
+                            'bg-red-100 text-red-700'
+                          }`}>
+                            {purchase.status}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 font-bold text-[#ff7e29]">${(purchase.amountPaid / 100).toFixed(2)}</td>
+                        <td className="px-4 py-3 text-sm text-gray-600">
+                          {purchase.endDate ? new Date(purchase.endDate).toLocaleDateString() : 'N/A'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </div>
   )
 }
 
