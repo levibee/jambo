@@ -75,15 +75,20 @@ export default function ExperienceBookingPage({ params }: { params: { id: string
     }
   });
 
-  const handleBooking = () => {
+  const validateBooking = () => {
     if (!pickupLocation || !date) {
       toast({
         title: "Missing Information",
         description: "Please enter pickup location and date",
         variant: "destructive",
       });
-      return;
+      return false;
     }
+    return true;
+  }
+
+  const handleBooking = () => {
+    if (!validateBooking()) return;
 
     bookingMutation.mutate({
       experienceName: addExperience ? experience.title : "Transfer Only",
@@ -98,6 +103,27 @@ export default function ExperienceBookingPage({ params }: { params: { id: string
       dropoffLocation: dropoffLocation || experience.location,
       includesExperience: addExperience,
       includesReturn: includeReturn,
+    });
+  }
+
+  const handlePayLater = () => {
+    if (!validateBooking()) return;
+
+    bookingMutation.mutate({
+      experienceName: addExperience ? experience.title : "Transfer Only",
+      date,
+      time,
+      guests: numberOfGuests,
+      transferFare,
+      returnFare,
+      experienceFare,
+      totalPrice,
+      pickupLocation,
+      dropoffLocation: dropoffLocation || experience.location,
+      includesExperience: addExperience,
+      includesReturn: includeReturn,
+      paymentMethod: 'pay_later',
+      paymentStatus: 'unpaid',
     });
   }
 
@@ -359,8 +385,30 @@ export default function ExperienceBookingPage({ params }: { params: { id: string
                       )}
                     </Button>
 
+                    <div className="relative py-2">
+                      <div className="absolute inset-0 flex items-center">
+                        <div className="w-full border-t border-gray-200" />
+                      </div>
+                      <div className="relative flex justify-center">
+                        <span className="bg-white px-3 text-xs font-bold text-gray-400 uppercase">or</span>
+                      </div>
+                    </div>
+
+                    <Button 
+                      onClick={handlePayLater} 
+                      disabled={bookingMutation.isPending}
+                      variant="outline"
+                      className="w-full py-5 text-base font-bold border-2 border-dashed border-orange-300 text-orange-600 rounded-xl"
+                    >
+                      {bookingMutation.isPending ? (
+                        <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Processing...</>
+                      ) : (
+                        <><Clock className="w-4 h-4 mr-2" /> Pay Later</>
+                      )}
+                    </Button>
+
                     <div className="text-center">
-                      <p className="text-xs text-gray-400">Secure payment via M-Pesa, Card, or PayPal</p>
+                      <p className="text-xs text-gray-400">Pay now or reserve and pay before your experience</p>
                     </div>
                   </CardContent>
                 </Card>

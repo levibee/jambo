@@ -171,6 +171,51 @@ export default function TransfersPage() {
     }
   }
 
+  const handlePayLater = async () => {
+    setIsBooking(true)
+    try {
+      const response = await fetch("/api/transfers/book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          transferType,
+          pickup,
+          dropoff,
+          date,
+          time,
+          passengers,
+          vehicleType: selectedVehicle,
+          distance,
+          estimatedPrice,
+          paymentMethod: 'pay_later',
+          paymentStatus: "unpaid",
+          status: "pending"
+        })
+      })
+
+      const result = await response.json()
+      if (result.success) {
+        setPaymentStep('success')
+        setPendingBookingId(result.booking.id)
+        toast({
+          title: "Booking Reserved!",
+          description: "You can complete payment from your dashboard anytime before the transfer.",
+        })
+      } else {
+        throw new Error(result.message || "Booking failed")
+      }
+    } catch (error: any) {
+      toast({
+        title: "Booking Failed",
+        description: error.message || "Please try again",
+        variant: "destructive"
+      })
+    } finally {
+      setIsBooking(false)
+    }
+  }
+
   const handleCardPayment = async () => {
     setIsBooking(true)
     try {
@@ -773,6 +818,36 @@ export default function TransfersPage() {
                       <p className="text-xs text-gray-500">Pay with your PayPal account</p>
                     </div>
                     <ChevronRight className="w-5 h-5 text-gray-400" />
+                  </motion.button>
+
+                  <div className="relative py-3">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-gray-200" />
+                    </div>
+                    <div className="relative flex justify-center">
+                      <span className="bg-white px-3 text-xs font-bold text-gray-400 uppercase">or</span>
+                    </div>
+                  </div>
+
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={handlePayLater}
+                    disabled={isBooking}
+                    className="w-full p-4 rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50/50 transition-all flex items-center gap-4 hover-elevate"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center">
+                      <Clock className="w-6 h-6 text-orange-500" />
+                    </div>
+                    <div className="text-left flex-1">
+                      <p className="font-black text-orange-600">Pay Later</p>
+                      <p className="text-xs text-orange-500">Reserve now, pay before your trip</p>
+                    </div>
+                    {isBooking ? (
+                      <Loader2 className="w-5 h-5 text-orange-400 animate-spin" />
+                    ) : (
+                      <ChevronRight className="w-5 h-5 text-orange-400" />
+                    )}
                   </motion.button>
                 </div>
               </motion.div>
