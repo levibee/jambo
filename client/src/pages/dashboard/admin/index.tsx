@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/hooks/use-toast"
 import { useLocation } from "wouter"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import jsPDF from "jspdf"
+import autoTable from "jspdf-autotable"
 import {
   LayoutDashboard,
   Users,
@@ -1478,6 +1480,204 @@ function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: 
     }
   };
 
+  const handleExportPDF = async (reportType: 'financial' | 'bookings' | 'payouts') => {
+    setExportLoading(true);
+    try {
+      const params = getDateParams();
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      
+      doc.setFillColor(255, 126, 41);
+      doc.rect(0, 0, pageWidth, 40, 'F');
+      
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(22);
+      doc.setFont('helvetica', 'bold');
+      doc.text('JAMBO XPRESS', 14, 20);
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report`, 14, 30);
+      
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(10);
+      doc.text(`Period: ${params.startDate} to ${params.endDate}`, 14, 50);
+      doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 56);
+      
+      if (reportType === 'financial' && financialReport) {
+        const totals = financialReport.totals || {};
+        const breakdown = financialReport.breakdown?.byType || {};
+        
+        autoTable(doc, {
+          startY: 65,
+          head: [['Metric', 'Value']],
+          body: [
+            ['Gross Revenue', `KES ${(totals.grossRevenue || 0).toLocaleString()}`],
+            ['Paid Revenue', `KES ${(totals.paidRevenue || 0).toLocaleString()}`],
+            ['Pending Revenue', `KES ${(totals.pendingRevenue || 0).toLocaleString()}`],
+            ['Completed Bookings', totals.completedBookings || 0],
+            ['Pending Bookings', totals.pendingBookings || 0],
+            ['Cancelled Bookings', totals.cancelledBookings || 0],
+          ],
+          theme: 'striped',
+          headStyles: { fillColor: [255, 126, 41] }
+        });
+        
+        autoTable(doc, {
+          startY: (doc as any).lastAutoTable.finalY + 15,
+          head: [['Service Type', 'Bookings', 'Revenue (KES)']],
+          body: [
+            ['Transfers', breakdown.transfers?.count || 0, (breakdown.transfers?.revenue || 0).toLocaleString()],
+            ['Safaris', breakdown.safaris?.count || 0, (breakdown.safaris?.revenue || 0).toLocaleString()],
+            ['Experiences', breakdown.experiences?.count || 0, (breakdown.experiences?.revenue || 0).toLocaleString()],
+          ],
+          theme: 'striped',
+          headStyles: { fillColor: [255, 126, 41] }
+        });
+      } else if (reportType === 'bookings' && analytics) {
+        autoTable(doc, {
+          startY: 65,
+          head: [['Service', 'Total Bookings', 'Revenue (KES)']],
+          body: [
+            ['Transfers', analytics.bookings.transfers || 0, ((analytics.revenue.transfers || 0) / 100).toLocaleString()],
+            ['Safaris', analytics.bookings.safaris || 0, ((analytics.revenue.safaris || 0) / 100).toLocaleString()],
+            ['Experiences', analytics.bookings.experiences || 0, ((analytics.revenue.experiences || 0) / 100).toLocaleString()],
+            ['Total', analytics.bookings.total || 0, ((analytics.revenue.total || 0) / 100).toLocaleString()],
+          ],
+          theme: 'striped',
+          headStyles: { fillColor: [255, 126, 41] }
+        });
+      } else if (reportType === 'payouts') {
+        const res = await fetch(`/api/admin/reports/payouts?startDate=${params.startDate}&endDate=${params.endDate}`);
+        if (res.ok) {
+          const payoutsData = await res.json();
+          autoTable(doc, {
+            startY: 65,
+            head: [['Driver/Host', 'Service Type', 'Amount (KES)', 'Status', 'Date']],
+            body: (payoutsData.payouts || []).map((p: any) => [
+              p.name || 'N/A',
+              p.type || 'N/A',
+              (p.amount || 0).toLocaleString(),
+              p.status || 'N/A',
+              p.date ? new Date(p.date).toLocaleDateString() : 'N/A'
+            ]),
+            theme: 'striped',
+            headStyles: { fillColor: [255, 126, 41] }
+          });
+        }
+      }
+      
+      const pageCount = doc.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setTextColor(128, 128, 128);
+        doc.text(`Page ${i} of ${pageCount} | Jambo Xpress - Confidential`, pageWidth / 2, doc.internal.pageSize.getHeight() - 10, { align: 'center' });
+      }
+      
+      doc.save(`jambo-xpress-${reportType}-report-${params.startDate}-to-${params.endDate}.pdf`);
+      toast({ title: "PDF Export Complete", description: `${reportType.charAt(0).toUpperCase() + reportType.slice(1)} report downloaded as PDF.` });
+    } catch (error) {
+      console.error('PDF export error:', error);
+      toast({ title: "Export Failed", description: "Could not generate PDF. Please try again.", variant: "destructive" });
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+  const handleExportReceiptPDF = (booking: any, type: 'transfer' | 'experience' | 'safari') => {
+    try {
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      
+      doc.setFillColor(255, 126, 41);
+      doc.rect(0, 0, pageWidth, 50, 'F');
+      
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(24);
+      doc.setFont('helvetica', 'bold');
+      doc.text('JAMBO XPRESS', 14, 25);
+      doc.setFontSize(14);
+      doc.text('BOOKING RECEIPT', 14, 38);
+      
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      
+      let yPos = 65;
+      
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Receipt Details', 14, yPos);
+      yPos += 10;
+      
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      
+      const details = [
+        ['Booking ID:', booking.id || 'N/A'],
+        ['Service Type:', type.charAt(0).toUpperCase() + type.slice(1)],
+        ['Date:', booking.date || 'N/A'],
+        ['Time:', booking.time || 'N/A'],
+        ['Status:', booking.status || 'N/A'],
+        ['Payment Method:', booking.paymentMethod || 'N/A'],
+        ['Payment Status:', booking.paymentStatus || 'N/A'],
+      ];
+      
+      if (type === 'transfer') {
+        details.push(
+          ['Pickup:', booking.pickup || 'N/A'],
+          ['Dropoff:', booking.dropoff || 'N/A'],
+          ['Passengers:', String(booking.passengers || 1)],
+          ['Vehicle Type:', booking.vehicleType || 'N/A'],
+          ['Distance:', `${booking.distance || 0} km`],
+          ['Amount:', `KES ${(booking.estimatedPrice || 0).toLocaleString()}`]
+        );
+      } else if (type === 'experience') {
+        details.push(
+          ['Experience:', booking.experienceName || 'N/A'],
+          ['Guests:', String(booking.guests || 1)],
+          ['Pickup:', booking.pickupLocation || 'N/A'],
+          ['Dropoff:', booking.dropoffLocation || 'N/A'],
+          ['Amount:', `KES ${(booking.totalPrice || 0).toLocaleString()}`]
+        );
+      }
+      
+      if (booking.driverName) {
+        details.push(['Driver:', booking.driverName]);
+      }
+      
+      details.forEach(([label, value]) => {
+        doc.setFont('helvetica', 'bold');
+        doc.text(label, 14, yPos);
+        doc.setFont('helvetica', 'normal');
+        doc.text(String(value), 70, yPos);
+        yPos += 8;
+      });
+      
+      yPos += 15;
+      doc.setDrawColor(255, 126, 41);
+      doc.setLineWidth(0.5);
+      doc.line(14, yPos, pageWidth - 14, yPos);
+      yPos += 10;
+      
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      const totalAmount = type === 'transfer' ? booking.estimatedPrice : booking.totalPrice;
+      doc.text(`Total: KES ${(totalAmount || 0).toLocaleString()}`, 14, yPos);
+      
+      doc.setFontSize(8);
+      doc.setTextColor(128, 128, 128);
+      doc.text('Thank you for choosing Jambo Xpress!', pageWidth / 2, doc.internal.pageSize.getHeight() - 20, { align: 'center' });
+      doc.text(`Generated: ${new Date().toLocaleString()}`, pageWidth / 2, doc.internal.pageSize.getHeight() - 12, { align: 'center' });
+      
+      doc.save(`jambo-xpress-receipt-${booking.id || 'booking'}.pdf`);
+      toast({ title: "Receipt Downloaded", description: "Booking receipt saved as PDF." });
+    } catch (error) {
+      console.error('Receipt PDF error:', error);
+      toast({ title: "Export Failed", description: "Could not generate receipt.", variant: "destructive" });
+    }
+  };
+
   const bookingData = [
     { name: 'Transfers', value: analytics?.bookings.transfers || 0 },
     { name: 'Safaris', value: analytics?.bookings.safaris || 0 },
@@ -1542,6 +1742,15 @@ function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: 
               <RefreshCw className={`w-4 h-4 mr-2 ${reportLoading ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
+            <Button 
+              onClick={() => handleExportPDF('financial')} 
+              className="rounded-xl bg-[#ff7e29] hover:bg-[#e06a1f]" 
+              disabled={exportLoading}
+              data-testid="button-export-financial-pdf"
+            >
+              {exportLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+              Export PDF
+            </Button>
           </div>
         </div>
       </Card>
@@ -1575,18 +1784,32 @@ function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: 
 
       <div className="grid lg:grid-cols-2 gap-8">
         <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
             <CardTitle className="text-xl font-black">Bookings by Category</CardTitle>
-            <Button 
-              onClick={() => handleExportCSV('financial')} 
-              variant="outline" 
-              size="sm"
-              className="rounded-xl"
-              disabled={exportLoading}
-            >
-              {exportLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-              Export CSV
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                onClick={() => handleExportCSV('financial')} 
+                variant="outline" 
+                size="sm"
+                className="rounded-xl"
+                disabled={exportLoading}
+                data-testid="button-export-bookings-csv"
+              >
+                {exportLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                CSV
+              </Button>
+              <Button 
+                onClick={() => handleExportPDF('bookings')} 
+                variant="default" 
+                size="sm"
+                className="rounded-xl bg-[#ff7e29] hover:bg-[#e06a1f]"
+                disabled={exportLoading}
+                data-testid="button-export-bookings-pdf"
+              >
+                {exportLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                PDF
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
@@ -1604,18 +1827,32 @@ function AnalyticsTab({ analytics, loading }: { analytics?: Analytics, loading: 
         </Card>
 
         <Card className="border-none shadow-sm rounded-[2rem] bg-white">
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
             <CardTitle className="text-xl font-black">Revenue by Category</CardTitle>
-            <Button 
-              onClick={() => handleExportCSV('payouts')} 
-              variant="outline" 
-              size="sm"
-              className="rounded-xl"
-              disabled={exportLoading}
-            >
-              {exportLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-              Export Payouts
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                onClick={() => handleExportCSV('payouts')} 
+                variant="outline" 
+                size="sm"
+                className="rounded-xl"
+                disabled={exportLoading}
+                data-testid="button-export-payouts-csv"
+              >
+                {exportLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                CSV
+              </Button>
+              <Button 
+                onClick={() => handleExportPDF('payouts')} 
+                variant="default" 
+                size="sm"
+                className="rounded-xl bg-[#ff7e29] hover:bg-[#e06a1f]"
+                disabled={exportLoading}
+                data-testid="button-export-payouts-pdf"
+              >
+                {exportLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                PDF
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
@@ -2377,6 +2614,77 @@ function ClientBookingsTab() {
     }
   };
 
+  const handleExportReceiptPDF = (booking: ClientBooking) => {
+    try {
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      
+      doc.setFillColor(255, 126, 41);
+      doc.rect(0, 0, pageWidth, 50, 'F');
+      
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(24);
+      doc.setFont('helvetica', 'bold');
+      doc.text('JAMBO XPRESS', pageWidth / 2, 25, { align: 'center' });
+      doc.setFontSize(12);
+      doc.text('Booking Receipt', pageWidth / 2, 38, { align: 'center' });
+      
+      let y = 70;
+      doc.setTextColor(0, 0, 0);
+      
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Booking Details', 20, y);
+      y += 15;
+      
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      
+      const details = [
+        ['Booking ID:', booking.id || 'N/A'],
+        ['Service Type:', booking.type.toUpperCase()],
+        ['Description:', booking.title],
+        ['Status:', booking.status.toUpperCase()],
+        ['Customer ID:', booking.displayUserId || 'N/A'],
+        ['Booking Date:', booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : 'N/A'],
+        ['Amount:', `$${((booking.price || 0) / 100).toFixed(2)}`],
+      ];
+      
+      details.forEach(([label, value]) => {
+        doc.setFont('helvetica', 'bold');
+        doc.text(label, 20, y);
+        doc.setFont('helvetica', 'normal');
+        doc.text(String(value), 80, y);
+        y += 10;
+      });
+      
+      y += 20;
+      doc.setDrawColor(255, 126, 41);
+      doc.setLineWidth(0.5);
+      doc.line(20, y, pageWidth - 20, y);
+      y += 15;
+      
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Total Amount:', 20, y);
+      doc.setTextColor(255, 126, 41);
+      doc.text(`$${((booking.price || 0) / 100).toFixed(2)}`, pageWidth - 20, y, { align: 'right' });
+      
+      y += 30;
+      doc.setTextColor(128, 128, 128);
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Thank you for choosing Jambo Xpress!', pageWidth / 2, y, { align: 'center' });
+      doc.text('For inquiries, contact support@jambotxpress.com', pageWidth / 2, y + 10, { align: 'center' });
+      
+      doc.save(`jambo-xpress-receipt-${booking.id || 'booking'}.pdf`);
+      toast({ title: "Receipt Generated", description: "PDF receipt has been downloaded." });
+    } catch (error) {
+      console.error('Receipt PDF error:', error);
+      toast({ title: "Export Failed", description: "Could not generate receipt.", variant: "destructive" });
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -2484,6 +2792,16 @@ function ClientBookingsTab() {
                         <SelectItem value="cancelled">Cancelled</SelectItem>
                       </SelectContent>
                     </Select>
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="rounded-xl"
+                      onClick={() => handleExportReceiptPDF(booking)}
+                      data-testid={`button-receipt-${booking.id}`}
+                    >
+                      <Download className="w-3 h-3 mr-1" />
+                      Receipt
+                    </Button>
                   </div>
                 </div>
               ))
