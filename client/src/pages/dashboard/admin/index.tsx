@@ -1045,6 +1045,7 @@ export default function AdminDashboard() {
       { icon: ShieldCheck, label: "Fleet & Verification", value: "fleet", link: "/admin/fleet" },
       { icon: DollarSign, label: "Commissions", value: "commissions", link: "/admin/commissions" },
       { icon: Users, label: "Referral System", value: "referrals" },
+      { icon: Star, label: "Loyalty Points", value: "loyalty" },
       { icon: Car, label: "Vehicle Types", value: "vehicle-types" },
     ]},
     { group: "Client Portal", items: [
@@ -1183,6 +1184,7 @@ export default function AdminDashboard() {
                   {activeTab === "client-history" && <ClientHistoryTab />}
                   {activeTab === "virtual-passes" && <VirtualPassesTab />}
                   {activeTab === "referrals" && <ReferralSystemTab />}
+                  {activeTab === "loyalty" && <LoyaltyPointsTab />}
                   {activeTab === "vehicle-types" && <VehicleTypesTab />}
                 </motion.div>
               </AnimatePresence>
@@ -1639,12 +1641,560 @@ function ExperienceVerificationTab() {
   )
 }
 
+interface ReferralData {
+  referrals: any[];
+  userCodes: any[];
+  settings: any;
+  stats: {
+    totalReferrals: number;
+    pendingReferrals: number;
+    completedReferrals: number;
+    totalRewardsGiven: number;
+  };
+}
+
 function ReferralSystemTab() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  const { data, isLoading } = useQuery<ReferralData>({
+    queryKey: ['admin-referrals'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/referrals');
+      if (!res.ok) throw new Error('Failed to fetch referrals');
+      return res.json();
+    }
+  });
+
+  const [editingSettings, setEditingSettings] = useState(false);
+  const [referrerReward, setReferrerReward] = useState(500);
+  const [referredReward, setReferredReward] = useState(250);
+  const [expiryDays, setExpiryDays] = useState(30);
+  const [isActive, setIsActive] = useState(true);
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: async (settings: any) => {
+      const res = await fetch('/api/admin/referral-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings)
+      });
+      if (!res.ok) throw new Error('Failed to update settings');
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Settings Updated", description: "Referral settings have been saved" });
+      queryClient.invalidateQueries({ queryKey: ['admin-referrals'] });
+      setEditingSettings(false);
+    }
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
   return (
-    <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
-      <h2 className="text-2xl font-black mb-4">Referral System</h2>
-      <p className="text-gray-500 font-medium">Visual placeholder for referral tracking and management.</p>
-    </Card>
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Referrals</p>
+          <p className="text-3xl font-black text-gray-900">{data?.stats.totalReferrals || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-yellow-50 rounded-2xl">
+          <p className="text-[10px] font-black text-yellow-600 uppercase tracking-widest">Pending</p>
+          <p className="text-3xl font-black text-yellow-700">{data?.stats.pendingReferrals || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+          <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Completed</p>
+          <p className="text-3xl font-black text-green-700">{data?.stats.completedReferrals || 0}</p>
+        </Card>
+        <Card className="p-5 border-none shadow-sm bg-blue-50 rounded-2xl">
+          <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Rewards Given</p>
+          <p className="text-3xl font-black text-blue-700">{data?.stats.totalRewardsGiven || 0} pts</p>
+        </Card>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-xl font-black flex items-center gap-2">
+                <Settings className="w-5 h-5 text-[#ff7e29]" /> Referral Settings
+              </CardTitle>
+              <p className="text-xs text-gray-400 font-medium">Configure referral rewards and rules</p>
+            </div>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => setEditingSettings(!editingSettings)}
+              data-testid="button-edit-referral-settings"
+            >
+              {editingSettings ? 'Cancel' : 'Edit'}
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="text-xs font-bold text-gray-500">Referrer Reward (Points)</Label>
+                {editingSettings ? (
+                  <Input 
+                    type="number" 
+                    value={referrerReward}
+                    onChange={(e) => setReferrerReward(parseInt(e.target.value))}
+                    className="mt-1"
+                    data-testid="input-referrer-reward"
+                  />
+                ) : (
+                  <p className="text-2xl font-black text-[#ff7e29]">{data?.settings?.referrerReward || 500}</p>
+                )}
+              </div>
+              <div>
+                <Label className="text-xs font-bold text-gray-500">Referred Reward (Points)</Label>
+                {editingSettings ? (
+                  <Input 
+                    type="number" 
+                    value={referredReward}
+                    onChange={(e) => setReferredReward(parseInt(e.target.value))}
+                    className="mt-1"
+                    data-testid="input-referred-reward"
+                  />
+                ) : (
+                  <p className="text-2xl font-black text-blue-600">{data?.settings?.referredReward || 250}</p>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="text-xs font-bold text-gray-500">Expiry (Days)</Label>
+                {editingSettings ? (
+                  <Input 
+                    type="number" 
+                    value={expiryDays}
+                    onChange={(e) => setExpiryDays(parseInt(e.target.value))}
+                    className="mt-1"
+                    data-testid="input-expiry-days"
+                  />
+                ) : (
+                  <p className="text-lg font-bold text-gray-700">{data?.settings?.expiryDays || 30} days</p>
+                )}
+              </div>
+              <div>
+                <Label className="text-xs font-bold text-gray-500">Status</Label>
+                <Badge className={`mt-1 ${data?.settings?.isActive !== false ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                  {data?.settings?.isActive !== false ? 'ACTIVE' : 'DISABLED'}
+                </Badge>
+              </div>
+            </div>
+            {editingSettings && (
+              <Button 
+                className="w-full bg-[#ff7e29]"
+                onClick={() => updateSettingsMutation.mutate({ referrerReward, referredReward, expiryDays, isActive })}
+                disabled={updateSettingsMutation.isPending}
+                data-testid="button-save-referral-settings"
+              >
+                {updateSettingsMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                Save Settings
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+          <CardHeader>
+            <CardTitle className="text-xl font-black flex items-center gap-2">
+              <Users className="w-5 h-5 text-blue-600" /> Top Referrers
+            </CardTitle>
+            <p className="text-xs text-gray-400 font-medium">Users with the most successful referrals</p>
+          </CardHeader>
+          <CardContent>
+            {(!data?.userCodes || data.userCodes.length === 0) ? (
+              <div className="py-8 text-center text-gray-500">
+                <Users className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No Referrers Yet</p>
+                <p className="text-sm">User referral codes will appear here</p>
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-[300px] overflow-y-auto">
+                {data.userCodes.slice(0, 10).map((code, i) => (
+                  <div key={code.id} className="flex items-center justify-between p-3 rounded-xl bg-gray-50">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-[#ff7e29] text-white flex items-center justify-center font-black text-sm">
+                        {i + 1}
+                      </div>
+                      <div>
+                        <p className="font-bold text-gray-900 text-sm">{code.referralCode}</p>
+                        <p className="text-xs text-gray-500">User: {code.userId.slice(0, 8)}...</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-black text-[#ff7e29]">{code.successfulReferrals || 0}</p>
+                      <p className="text-xs text-gray-500">successful</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+        <CardHeader>
+          <CardTitle className="text-xl font-black">Recent Referrals</CardTitle>
+          <p className="text-xs text-gray-400 font-medium">All referral activity</p>
+        </CardHeader>
+        <CardContent>
+          {(!data?.referrals || data.referrals.length === 0) ? (
+            <div className="py-12 text-center text-gray-500">
+              <Users className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+              <p className="font-bold">No Referrals Yet</p>
+              <p className="text-sm">Referrals will appear here when users start referring others</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-gray-100 bg-gray-50/50">
+                    <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Code</th>
+                    <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Referrer</th>
+                    <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Status</th>
+                    <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Reward</th>
+                    <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {data.referrals.map((ref) => (
+                    <tr key={ref.id} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 font-bold text-sm">{ref.referralCode}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600">{ref.referrerId.slice(0, 8)}...</td>
+                      <td className="px-4 py-3">
+                        <Badge className={`text-xs ${
+                          ref.status === 'completed' ? 'bg-green-100 text-green-700' :
+                          ref.status === 'signed_up' ? 'bg-blue-100 text-blue-700' :
+                          ref.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                          'bg-gray-100 text-gray-700'
+                        }`}>
+                          {ref.status}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 font-bold text-[#ff7e29]">{ref.rewardAmount || 0} pts</td>
+                      <td className="px-4 py-3 text-sm text-gray-500">
+                        {ref.createdAt ? new Date(ref.createdAt).toLocaleDateString() : 'N/A'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+interface LoyaltyData {
+  members: any[];
+  rewards: any[];
+  transactions: any[];
+  settings: any;
+  stats: {
+    totalUsers: number;
+    totalPointsInCirculation: number;
+    totalPointsEverEarned: number;
+    bronzeMembers: number;
+    silverMembers: number;
+    goldMembers: number;
+    platinumMembers: number;
+  };
+}
+
+function LoyaltyPointsTab() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedTab, setSelectedTab] = useState<'overview' | 'members' | 'rewards' | 'settings'>('overview');
+  const [awardUserId, setAwardUserId] = useState('');
+  const [awardPoints, setAwardPoints] = useState(0);
+  const [awardDescription, setAwardDescription] = useState('');
+
+  const { data, isLoading } = useQuery<LoyaltyData>({
+    queryKey: ['admin-loyalty'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/loyalty');
+      if (!res.ok) throw new Error('Failed to fetch loyalty data');
+      return res.json();
+    }
+  });
+
+  const awardPointsMutation = useMutation({
+    mutationFn: async (payload: { userId: string; points: number; description: string }) => {
+      const res = await fetch('/api/admin/loyalty/award-points', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('Failed to award points');
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Points Awarded", description: `${awardPoints} points awarded successfully` });
+      queryClient.invalidateQueries({ queryKey: ['admin-loyalty'] });
+      setAwardUserId('');
+      setAwardPoints(0);
+      setAwardDescription('');
+    }
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#ff7e29]" />
+      </div>
+    );
+  }
+
+  const tierColors: Record<string, string> = {
+    bronze: 'bg-amber-100 text-amber-700',
+    silver: 'bg-gray-200 text-gray-700',
+    gold: 'bg-yellow-100 text-yellow-700',
+    platinum: 'bg-purple-100 text-purple-700'
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex gap-2 mb-6">
+        {(['overview', 'members', 'rewards', 'settings'] as const).map(tab => (
+          <Button
+            key={tab}
+            variant={selectedTab === tab ? 'default' : 'outline'}
+            className={selectedTab === tab ? 'bg-[#ff7e29]' : ''}
+            onClick={() => setSelectedTab(tab)}
+            data-testid={`button-loyalty-tab-${tab}`}
+          >
+            {tab.charAt(0).toUpperCase() + tab.slice(1)}
+          </Button>
+        ))}
+      </div>
+
+      {selectedTab === 'overview' && (
+        <>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Members</p>
+              <p className="text-3xl font-black text-gray-900">{data?.stats.totalUsers || 0}</p>
+            </Card>
+            <Card className="p-5 border-none shadow-sm bg-[#ff7e29]/10 rounded-2xl">
+              <p className="text-[10px] font-black text-[#ff7e29] uppercase tracking-widest">Points In Circulation</p>
+              <p className="text-3xl font-black text-[#ff7e29]">{(data?.stats.totalPointsInCirculation || 0).toLocaleString()}</p>
+            </Card>
+            <Card className="p-5 border-none shadow-sm bg-green-50 rounded-2xl">
+              <p className="text-[10px] font-black text-green-600 uppercase tracking-widest">Total Earned</p>
+              <p className="text-3xl font-black text-green-700">{(data?.stats.totalPointsEverEarned || 0).toLocaleString()}</p>
+            </Card>
+            <Card className="p-5 border-none shadow-sm bg-purple-50 rounded-2xl">
+              <p className="text-[10px] font-black text-purple-600 uppercase tracking-widest">Platinum Members</p>
+              <p className="text-3xl font-black text-purple-700">{data?.stats.platinumMembers || 0}</p>
+            </Card>
+          </div>
+
+          <div className="grid lg:grid-cols-4 gap-4">
+            <Card className="p-4 border-none shadow-sm bg-amber-50 rounded-xl text-center">
+              <p className="text-xs font-black text-amber-600 uppercase">Bronze</p>
+              <p className="text-2xl font-black text-amber-700">{data?.stats.bronzeMembers || 0}</p>
+            </Card>
+            <Card className="p-4 border-none shadow-sm bg-gray-100 rounded-xl text-center">
+              <p className="text-xs font-black text-gray-600 uppercase">Silver</p>
+              <p className="text-2xl font-black text-gray-700">{data?.stats.silverMembers || 0}</p>
+            </Card>
+            <Card className="p-4 border-none shadow-sm bg-yellow-50 rounded-xl text-center">
+              <p className="text-xs font-black text-yellow-600 uppercase">Gold</p>
+              <p className="text-2xl font-black text-yellow-700">{data?.stats.goldMembers || 0}</p>
+            </Card>
+            <Card className="p-4 border-none shadow-sm bg-purple-50 rounded-xl text-center">
+              <p className="text-xs font-black text-purple-600 uppercase">Platinum</p>
+              <p className="text-2xl font-black text-purple-700">{data?.stats.platinumMembers || 0}</p>
+            </Card>
+          </div>
+
+          <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-xl font-black">Award Points</CardTitle>
+                <p className="text-xs text-gray-400 font-medium">Manually award points to users</p>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid md:grid-cols-4 gap-4">
+                <Input 
+                  placeholder="User ID" 
+                  value={awardUserId}
+                  onChange={(e) => setAwardUserId(e.target.value)}
+                  data-testid="input-award-user-id"
+                />
+                <Input 
+                  type="number" 
+                  placeholder="Points"
+                  value={awardPoints || ''}
+                  onChange={(e) => setAwardPoints(parseInt(e.target.value) || 0)}
+                  data-testid="input-award-points"
+                />
+                <Input 
+                  placeholder="Description"
+                  value={awardDescription}
+                  onChange={(e) => setAwardDescription(e.target.value)}
+                  data-testid="input-award-description"
+                />
+                <Button 
+                  className="bg-[#ff7e29]"
+                  onClick={() => awardPointsMutation.mutate({ userId: awardUserId, points: awardPoints, description: awardDescription })}
+                  disabled={!awardUserId || !awardPoints || awardPointsMutation.isPending}
+                  data-testid="button-award-points"
+                >
+                  {awardPointsMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+                  Award Points
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
+
+      {selectedTab === 'members' && (
+        <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+          <CardHeader>
+            <CardTitle className="text-xl font-black">Loyalty Members</CardTitle>
+            <p className="text-xs text-gray-400 font-medium">All users in the loyalty program</p>
+          </CardHeader>
+          <CardContent>
+            {(!data?.members || data.members.length === 0) ? (
+              <div className="py-12 text-center text-gray-500">
+                <Star className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No Members Yet</p>
+                <p className="text-sm">Users will appear here when they join the loyalty program</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-gray-100 bg-gray-50/50">
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">User</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Points</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Lifetime</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Tier</th>
+                      <th className="px-4 py-3 text-left text-xs font-black text-gray-400 uppercase">Last Activity</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50">
+                    {data.members.map((member) => (
+                      <tr key={member.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-3 font-bold text-sm">{member.userId.slice(0, 12)}...</td>
+                        <td className="px-4 py-3 font-black text-[#ff7e29]">{member.points.toLocaleString()}</td>
+                        <td className="px-4 py-3 text-sm text-gray-600">{member.lifetimePoints.toLocaleString()}</td>
+                        <td className="px-4 py-3">
+                          <Badge className={tierColors[member.tier || 'bronze']}>
+                            {(member.tier || 'bronze').toUpperCase()}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-gray-500">
+                          {member.lastActivityAt ? new Date(member.lastActivityAt).toLocaleDateString() : 'N/A'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {selectedTab === 'rewards' && (
+        <Card className="border-none shadow-sm rounded-[2rem] bg-white">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-xl font-black">Rewards Catalog</CardTitle>
+              <p className="text-xs text-gray-400 font-medium">Rewards users can redeem with points</p>
+            </div>
+            <Button className="bg-[#ff7e29]" data-testid="button-add-reward">
+              <Plus className="w-4 h-4 mr-2" /> Add Reward
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {(!data?.rewards || data.rewards.length === 0) ? (
+              <div className="py-12 text-center text-gray-500">
+                <Star className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">No Rewards Yet</p>
+                <p className="text-sm">Create rewards for users to redeem</p>
+              </div>
+            ) : (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {data.rewards.map((reward) => (
+                  <Card key={reward.id} className="border border-gray-100 rounded-xl p-4">
+                    <div className="flex justify-between items-start mb-3">
+                      <h3 className="font-bold text-gray-900">{reward.name}</h3>
+                      <Badge className={reward.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}>
+                        {reward.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-gray-500 mb-3">{reward.description || 'No description'}</p>
+                    <div className="flex justify-between items-center">
+                      <span className="font-black text-[#ff7e29]">{reward.pointsCost.toLocaleString()} pts</span>
+                      <span className="text-xs text-gray-400">Redeemed: {reward.redeemedCount || 0}</span>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {selectedTab === 'settings' && (
+        <Card className="border-none shadow-sm rounded-[2rem] bg-white p-8">
+          <CardHeader>
+            <CardTitle className="text-xl font-black">Loyalty Program Settings</CardTitle>
+            <p className="text-xs text-gray-400 font-medium">Configure points earning rates and tier thresholds</p>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid md:grid-cols-2 gap-6">
+              <div>
+                <Label className="text-xs font-bold text-gray-500">Points Per Dollar Spent</Label>
+                <p className="text-2xl font-black text-[#ff7e29]">{data?.settings?.pointsPerDollar || 10}</p>
+              </div>
+              <div>
+                <Label className="text-xs font-bold text-gray-500">Signup Bonus</Label>
+                <p className="text-2xl font-black text-green-600">{data?.settings?.signupBonus || 100} pts</p>
+              </div>
+            </div>
+            <div className="border-t pt-6">
+              <Label className="text-xs font-bold text-gray-500 mb-4 block">Tier Thresholds (Lifetime Points)</Label>
+              <div className="grid grid-cols-4 gap-4">
+                <div className="p-4 rounded-xl bg-amber-50 text-center">
+                  <p className="text-xs font-black text-amber-600">Bronze</p>
+                  <p className="text-xl font-black text-amber-700">{data?.settings?.bronzeThreshold || 0}+</p>
+                </div>
+                <div className="p-4 rounded-xl bg-gray-100 text-center">
+                  <p className="text-xs font-black text-gray-600">Silver</p>
+                  <p className="text-xl font-black text-gray-700">{data?.settings?.silverThreshold || 1000}+</p>
+                </div>
+                <div className="p-4 rounded-xl bg-yellow-50 text-center">
+                  <p className="text-xs font-black text-yellow-600">Gold</p>
+                  <p className="text-xl font-black text-yellow-700">{data?.settings?.goldThreshold || 5000}+</p>
+                </div>
+                <div className="p-4 rounded-xl bg-purple-50 text-center">
+                  <p className="text-xs font-black text-purple-600">Platinum</p>
+                  <p className="text-xl font-black text-purple-700">{data?.settings?.platinumThreshold || 15000}+</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
   )
 }
 

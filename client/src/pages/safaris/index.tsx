@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { 
   MapPin, 
   Clock, 
@@ -28,7 +29,8 @@ import {
   User,
   UsersRound,
   ShieldCheck,
-  Loader2
+  Loader2,
+  X
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -111,6 +113,7 @@ export default function SafarisPage() {
   const [priceRange, setPriceRange] = useState([500]);
   const [selectedCountry, setSelectedCountry] = useState("All");
   const [safariType, setSafariType] = useState<"all" | "group" | "private">("all");
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
@@ -370,14 +373,103 @@ export default function SafarisPage() {
         </motion.div>
       </div>
 
-      {/* Mobile Filter Button */}
+      {/* Mobile Filter Button with Sheet */}
       <div className="md:hidden sticky top-24 z-[100] px-6 py-4">
-        <Button 
-          onClick={scrollToPackages}
-          className="w-full bg-white/80 backdrop-blur-xl border border-orange-100 text-[#ff7e29] font-black h-14 rounded-2xl shadow-lg"
-        >
-          <Filter className="w-5 h-5 mr-2" /> Adjust Filters
-        </Button>
+        <Sheet open={mobileFilterOpen} onOpenChange={setMobileFilterOpen}>
+          <SheetTrigger asChild>
+            <Button 
+              className="w-full bg-white/80 backdrop-blur-xl border border-orange-100 text-[#ff7e29] font-black h-14 rounded-2xl shadow-lg"
+              data-testid="button-mobile-filter"
+            >
+              <Filter className="w-5 h-5 mr-2" /> Adjust Filters
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="bottom" className="rounded-t-3xl bg-white max-h-[80vh] overflow-y-auto">
+            <SheetHeader className="pb-4 border-b">
+              <SheetTitle className="text-2xl font-black text-gray-900 flex items-center gap-2">
+                <Filter className="w-6 h-6 text-[#ff7e29]" />
+                Filter Safaris
+              </SheetTitle>
+            </SheetHeader>
+            <div className="py-6 space-y-6">
+              <div>
+                <label className="text-xs font-black text-gray-400 uppercase mb-3 block tracking-widest">Duration</label>
+                <div className="relative">
+                  <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#ff7e29]" />
+                  <select className="w-full pl-12 pr-4 h-14 bg-[#fffaf5] rounded-2xl border-none focus:ring-2 focus:ring-[#ff7e29] font-bold text-gray-700" data-testid="select-duration-mobile">
+                    <option>Any Duration</option>
+                    <option>1-3 Days (Quick Escapes)</option>
+                    <option>4-6 Days (Classic Tours)</option>
+                    <option>7+ Days (Grand Adventures)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-black text-gray-400 uppercase mb-3 block tracking-widest">Experience Level</label>
+                <div className="relative">
+                  <Gem className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#ff7e29]" />
+                  <select className="w-full pl-12 pr-4 h-14 bg-[#fffaf5] rounded-2xl border-none focus:ring-2 focus:ring-[#ff7e29] font-bold text-gray-700" data-testid="select-experience-mobile">
+                    <option>All Styles</option>
+                    <option>Budget Friendly</option>
+                    <option>Mid-Range Comfort</option>
+                    <option>Ultra-Luxury</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between items-center mb-3">
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Price From</label>
+                  <span className="text-[#ff7e29] font-black">${priceRange}</span>
+                </div>
+                <Slider 
+                  defaultValue={[500]} 
+                  max={5000} 
+                  step={100}
+                  value={priceRange}
+                  onValueChange={setPriceRange}
+                  className="py-4"
+                  data-testid="slider-price-mobile"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-black text-gray-400 uppercase mb-3 block tracking-widest">Country</label>
+                <div className="flex flex-wrap gap-2">
+                  <button 
+                    onClick={() => setSelectedCountry("All")}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all text-sm ${selectedCountry === "All" ? "bg-[#ff7e29] text-white shadow-lg shadow-orange-200" : "bg-[#fffaf5] text-gray-600"}`}
+                    data-testid="button-country-all-mobile"
+                  >
+                    All
+                  </button>
+                  {countries.map(c => (
+                    <button 
+                      key={c.name}
+                      onClick={() => setSelectedCountry(c.name)}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all text-sm ${selectedCountry === c.name ? "bg-[#ff7e29] text-white shadow-lg shadow-orange-200" : "bg-[#fffaf5] text-gray-600"}`}
+                      data-testid={`button-country-${c.name.toLowerCase()}-mobile`}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <Button 
+                onClick={() => {
+                  handleFindSafaris();
+                  setMobileFilterOpen(false);
+                }}
+                className="w-full bg-[#ff7e29] hover:bg-[#ff7e29]/90 h-14 rounded-2xl font-black text-white shadow-xl shadow-orange-200 transition-all"
+                data-testid="button-apply-filters-mobile"
+              >
+                <Search className="w-5 h-5 mr-2" /> Apply Filters
+              </Button>
+            </div>
+          </SheetContent>
+        </Sheet>
       </div>
 
       {/* Main Content */}

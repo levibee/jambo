@@ -28,6 +28,13 @@ import {
   virtualAccessPurchases,
   hostPromotions,
   upgradeSuggestions,
+  referrals,
+  userReferralCodes,
+  loyaltyPoints,
+  loyaltyTransactions,
+  loyaltyRewards,
+  referralSettings,
+  loyaltySettings,
   insertTransferBookingSchema,
   insertSafariBookingSchema,
   insertExperienceBookingSchema,
@@ -3785,6 +3792,312 @@ export async function registerRoutes(
         requiresUpgrade: !hasAccess,
         upgradeUrl: '/pricing',
       });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // =============================================
+  // REFERRAL SYSTEM ENDPOINTS
+  // =============================================
+
+  // Get user's referral code (generate if doesn't exist)
+  app.get("/api/referrals/my-code", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      let [userCode] = await db.select().from(userReferralCodes)
+        .where(eq(userReferralCodes.userId, userId))
+        .limit(1);
+      
+      if (!userCode) {
+        // Generate a unique referral code
+        const code = `JX${userId.slice(0, 4).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+        [userCode] = await db.insert(userReferralCodes).values({
+          userId,
+          referralCode: code,
+        }).returning();
+      }
+      
+      // Get referral stats
+      const userReferrals = await db.select().from(referrals)
+        .where(eq(referrals.referrerId, userId));
+      
+      res.json({
+        ...userCode,
+        referrals: userReferrals
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get all referrals for admin
+  app.get("/api/admin/referrals", isAuthenticated, async (req, res) => {
+    try {
+      const allReferrals = await db.select().from(referrals)
+        .orderBy(desc(referrals.createdAt));
+      
+      const allUserCodes = await db.select().from(userReferralCodes)
+        .orderBy(desc(userReferralCodes.totalReferrals));
+      
+      const [settings] = await db.select().from(referralSettings).limit(1);
+      
+      const stats = {
+        totalReferrals: allReferrals.length,
+        pendingReferrals: allReferrals.filter(r => r.status === 'pending').length,
+        completedReferrals: allReferrals.filter(r => r.status === 'completed').length,
+        totalRewardsGiven: allReferrals.filter(r => r.rewardClaimed).reduce((sum, r) => sum + (r.rewardAmount || 0), 0),
+      };
+      
+      res.json({ referrals: allReferrals, userCodes: allUserCodes, settings, stats });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Update referral settings (admin)
+  app.put("/api/admin/referral-settings", isAuthenticated, async (req, res) => {
+    try {
+      const { referrerReward, referredReward, requireBooking, minimumBookingAmount, expiryDays, isActive } = req.body;
+      
+      const [existing] = await db.select().from(referralSettings).limit(1);
+      
+      if (existing) {
+        await db.update(referralSettings)
+          .set({ referrerReward, referredReward, requireBooking, minimumBookingAmount, expiryDays, isActive, updatedAt: new Date() })
+          .where(eq(referralSettings.id, existing.id));
+      } else {
+        await db.insert(referralSettings).values({
+          referrerReward, referredReward, requireBooking, minimumBookingAmount, expiryDays, isActive
+        });
+      }
+      
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // =============================================
+  // LOYALTY POINTS ENDPOINTS
+  // =============================================
+
+  // Get user's loyalty points
+  app.get("/api/loyalty/my-points", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      let [points] = await db.select().from(loyaltyPoints)
+        .where(eq(loyaltyPoints.userId, userId))
+        .limit(1);
+      
+      if (!points) {
+        // Create loyalty account for user with signup bonus
+        const [settings] = await db.select().from(loyaltySettings).limit(1);
+        const signupBonus = settings?.signupBonus || 100;
+        
+        [points] = await db.insert(loyaltyPoints).values({
+          userId,
+          points: signupBonus,
+          lifetimePoints: signupBonus,
+          tier: 'bronze',
+        }).returning();
+        
+        // Record signup bonus transaction
+        await db.insert(loyaltyTransactions).values({
+          userId,
+          type: 'bonus',
+          points: signupBonus,
+          description: 'Welcome bonus',
+          referenceType: 'signup',
+          balanceAfter: signupBonus,
+        });
+      }
+      
+      // Get recent transactions
+      const transactions = await db.select().from(loyaltyTransactions)
+        .where(eq(loyaltyTransactions.userId, userId))
+        .orderBy(desc(loyaltyTransactions.createdAt))
+        .limit(20);
+      
+      res.json({ ...points, transactions });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get available rewards
+  app.get("/api/loyalty/rewards", async (req, res) => {
+    try {
+      const rewards = await db.select().from(loyaltyRewards)
+        .where(eq(loyaltyRewards.isActive, true))
+        .orderBy(loyaltyRewards.pointsCost);
+      res.json(rewards);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Redeem reward
+  app.post("/api/loyalty/redeem", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { rewardId } = req.body;
+      
+      const [reward] = await db.select().from(loyaltyRewards)
+        .where(eq(loyaltyRewards.id, rewardId))
+        .limit(1);
+      
+      if (!reward) {
+        return res.status(404).json({ error: 'Reward not found' });
+      }
+      
+      const [userPoints] = await db.select().from(loyaltyPoints)
+        .where(eq(loyaltyPoints.userId, userId))
+        .limit(1);
+      
+      if (!userPoints || userPoints.points < reward.pointsCost) {
+        return res.status(400).json({ error: 'Insufficient points' });
+      }
+      
+      const newBalance = userPoints.points - reward.pointsCost;
+      
+      await db.update(loyaltyPoints)
+        .set({ points: newBalance, updatedAt: new Date() })
+        .where(eq(loyaltyPoints.userId, userId));
+      
+      await db.update(loyaltyRewards)
+        .set({ redeemedCount: (reward.redeemedCount || 0) + 1 })
+        .where(eq(loyaltyRewards.id, rewardId));
+      
+      await db.insert(loyaltyTransactions).values({
+        userId,
+        type: 'redeemed',
+        points: -reward.pointsCost,
+        description: `Redeemed: ${reward.name}`,
+        referenceType: 'reward',
+        referenceId: rewardId,
+        balanceAfter: newBalance,
+      });
+      
+      res.json({ success: true, newBalance, reward });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Admin: Get all loyalty data
+  app.get("/api/admin/loyalty", isAuthenticated, async (req, res) => {
+    try {
+      const allPoints = await db.select().from(loyaltyPoints)
+        .orderBy(desc(loyaltyPoints.lifetimePoints));
+      
+      const allRewards = await db.select().from(loyaltyRewards)
+        .orderBy(loyaltyRewards.pointsCost);
+      
+      const recentTransactions = await db.select().from(loyaltyTransactions)
+        .orderBy(desc(loyaltyTransactions.createdAt))
+        .limit(50);
+      
+      const [settings] = await db.select().from(loyaltySettings).limit(1);
+      
+      const stats = {
+        totalUsers: allPoints.length,
+        totalPointsInCirculation: allPoints.reduce((sum, p) => sum + p.points, 0),
+        totalPointsEverEarned: allPoints.reduce((sum, p) => sum + p.lifetimePoints, 0),
+        bronzeMembers: allPoints.filter(p => p.tier === 'bronze').length,
+        silverMembers: allPoints.filter(p => p.tier === 'silver').length,
+        goldMembers: allPoints.filter(p => p.tier === 'gold').length,
+        platinumMembers: allPoints.filter(p => p.tier === 'platinum').length,
+      };
+      
+      res.json({ members: allPoints, rewards: allRewards, transactions: recentTransactions, settings, stats });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Admin: Update loyalty settings
+  app.put("/api/admin/loyalty-settings", isAuthenticated, async (req, res) => {
+    try {
+      const { pointsPerDollar, bronzeThreshold, silverThreshold, goldThreshold, platinumThreshold, signupBonus, birthdayBonus, isActive } = req.body;
+      
+      const [existing] = await db.select().from(loyaltySettings).limit(1);
+      
+      if (existing) {
+        await db.update(loyaltySettings)
+          .set({ pointsPerDollar, bronzeThreshold, silverThreshold, goldThreshold, platinumThreshold, signupBonus, birthdayBonus, isActive, updatedAt: new Date() })
+          .where(eq(loyaltySettings.id, existing.id));
+      } else {
+        await db.insert(loyaltySettings).values({
+          pointsPerDollar, bronzeThreshold, silverThreshold, goldThreshold, platinumThreshold, signupBonus, birthdayBonus, isActive
+        });
+      }
+      
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Admin: Create/Update reward
+  app.post("/api/admin/loyalty/rewards", isAuthenticated, async (req, res) => {
+    try {
+      const { id, name, description, pointsCost, rewardType, rewardValue, category, isActive, stockLimit } = req.body;
+      
+      if (id) {
+        await db.update(loyaltyRewards)
+          .set({ name, description, pointsCost, rewardType, rewardValue, category, isActive, stockLimit })
+          .where(eq(loyaltyRewards.id, id));
+      } else {
+        await db.insert(loyaltyRewards).values({
+          name, description, pointsCost, rewardType, rewardValue, category, isActive, stockLimit
+        });
+      }
+      
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Admin: Give points to user
+  app.post("/api/admin/loyalty/award-points", isAuthenticated, async (req, res) => {
+    try {
+      const { userId, points, description } = req.body;
+      
+      let [userPoints] = await db.select().from(loyaltyPoints)
+        .where(eq(loyaltyPoints.userId, userId))
+        .limit(1);
+      
+      if (!userPoints) {
+        [userPoints] = await db.insert(loyaltyPoints).values({
+          userId,
+          points: 0,
+          lifetimePoints: 0,
+        }).returning();
+      }
+      
+      const newBalance = userPoints.points + points;
+      const newLifetime = userPoints.lifetimePoints + (points > 0 ? points : 0);
+      
+      await db.update(loyaltyPoints)
+        .set({ 
+          points: newBalance, 
+          lifetimePoints: newLifetime,
+          updatedAt: new Date() 
+        })
+        .where(eq(loyaltyPoints.userId, userId));
+      
+      await db.insert(loyaltyTransactions).values({
+        userId,
+        type: points > 0 ? 'bonus' : 'redeemed',
+        points,
+        description: description || 'Admin adjustment',
+        referenceType: 'admin',
+        balanceAfter: newBalance,
+      });
+      
+      res.json({ success: true, newBalance });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }

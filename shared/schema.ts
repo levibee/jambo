@@ -613,3 +613,150 @@ export const insertUpgradeSuggestionSchema = createInsertSchema(upgradeSuggestio
 
 export type InsertUpgradeSuggestion = z.infer<typeof insertUpgradeSuggestionSchema>;
 export type UpgradeSuggestion = typeof upgradeSuggestions.$inferSelect;
+
+// Referral System
+export const referrals = pgTable("referrals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  referrerId: varchar("referrer_id").notNull(), // User who referred
+  referredId: varchar("referred_id"), // User who was referred (null until signup)
+  referralCode: varchar("referral_code").notNull().unique(),
+  referredEmail: varchar("referred_email"), // Email of person referred
+  status: varchar("status").notNull().default("pending"), // pending, signed_up, completed, expired
+  rewardAmount: integer("reward_amount").default(500), // Reward in cents or points
+  rewardType: varchar("reward_type").default("points"), // points, credit, discount
+  rewardClaimed: boolean("reward_claimed").default(false),
+  signedUpAt: timestamp("signed_up_at"),
+  completedAt: timestamp("completed_at"), // When first booking was made
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertReferralSchema = createInsertSchema(referrals).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertReferral = z.infer<typeof insertReferralSchema>;
+export type Referral = typeof referrals.$inferSelect;
+
+// User Referral Codes (one per user)
+export const userReferralCodes = pgTable("user_referral_codes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique(),
+  referralCode: varchar("referral_code").notNull().unique(),
+  totalReferrals: integer("total_referrals").default(0),
+  successfulReferrals: integer("successful_referrals").default(0),
+  totalEarnings: integer("total_earnings").default(0), // Total points/credit earned
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertUserReferralCodeSchema = createInsertSchema(userReferralCodes).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertUserReferralCode = z.infer<typeof insertUserReferralCodeSchema>;
+export type UserReferralCode = typeof userReferralCodes.$inferSelect;
+
+// Loyalty Points System
+export const loyaltyPoints = pgTable("loyalty_points", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  points: integer("points").notNull().default(0),
+  lifetimePoints: integer("lifetime_points").notNull().default(0),
+  tier: varchar("tier").default("bronze"), // bronze, silver, gold, platinum
+  tierProgress: integer("tier_progress").default(0), // Progress to next tier
+  lastActivityAt: timestamp("last_activity_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertLoyaltyPointsSchema = createInsertSchema(loyaltyPoints).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertLoyaltyPoints = z.infer<typeof insertLoyaltyPointsSchema>;
+export type LoyaltyPoints = typeof loyaltyPoints.$inferSelect;
+
+// Loyalty Points Transactions
+export const loyaltyTransactions = pgTable("loyalty_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  type: varchar("type").notNull(), // earned, redeemed, expired, bonus, referral
+  points: integer("points").notNull(), // Positive for earned, negative for redeemed
+  description: varchar("description").notNull(),
+  referenceType: varchar("reference_type"), // booking, referral, promotion, admin
+  referenceId: varchar("reference_id"), // ID of the related entity
+  balanceAfter: integer("balance_after").notNull(),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertLoyaltyTransactionSchema = createInsertSchema(loyaltyTransactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertLoyaltyTransaction = z.infer<typeof insertLoyaltyTransactionSchema>;
+export type LoyaltyTransaction = typeof loyaltyTransactions.$inferSelect;
+
+// Loyalty Rewards Catalog
+export const loyaltyRewards = pgTable("loyalty_rewards", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  pointsCost: integer("points_cost").notNull(),
+  rewardType: varchar("reward_type").notNull(), // discount, free_upgrade, free_experience, credit
+  rewardValue: integer("reward_value"), // Value in cents or percentage
+  imageUrl: varchar("image_url"),
+  category: varchar("category"), // transfers, safaris, experiences, virtual
+  isActive: boolean("is_active").default(true),
+  stockLimit: integer("stock_limit"), // null = unlimited
+  redeemedCount: integer("redeemed_count").default(0),
+  validFrom: timestamp("valid_from"),
+  validUntil: timestamp("valid_until"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertLoyaltyRewardSchema = createInsertSchema(loyaltyRewards).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertLoyaltyReward = z.infer<typeof insertLoyaltyRewardSchema>;
+export type LoyaltyReward = typeof loyaltyRewards.$inferSelect;
+
+// Referral Settings (admin-configurable)
+export const referralSettings = pgTable("referral_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  referrerReward: integer("referrer_reward").notNull().default(500), // Points for referrer
+  referredReward: integer("referred_reward").notNull().default(250), // Points for new user
+  requireBooking: boolean("require_booking").default(true), // Require first booking
+  minimumBookingAmount: integer("minimum_booking_amount").default(5000), // Min booking in cents
+  expiryDays: integer("expiry_days").default(30), // Days until referral expires
+  maxReferralsPerUser: integer("max_referrals_per_user"), // null = unlimited
+  isActive: boolean("is_active").default(true),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type ReferralSettings = typeof referralSettings.$inferSelect;
+
+// Loyalty Settings (admin-configurable)
+export const loyaltySettings = pgTable("loyalty_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  pointsPerDollar: integer("points_per_dollar").notNull().default(10), // Points per $1 spent
+  bronzeThreshold: integer("bronze_threshold").default(0),
+  silverThreshold: integer("silver_threshold").default(1000),
+  goldThreshold: integer("gold_threshold").default(5000),
+  platinumThreshold: integer("platinum_threshold").default(15000),
+  pointsExpireAfterDays: integer("points_expire_after_days"), // null = never expire
+  signupBonus: integer("signup_bonus").default(100),
+  birthdayBonus: integer("birthday_bonus").default(200),
+  isActive: boolean("is_active").default(true),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type LoyaltySettings = typeof loyaltySettings.$inferSelect;
