@@ -1753,7 +1753,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/admin/experiences/pending", isAuthenticated, async (req, res) => {
+  app.get("/api/admin/experiences/pending", isAdmin, async (req, res) => {
     try {
       const pendingExperiences = await db.select().from(experiences).where(eq(experiences.status, "pending"));
       res.json(pendingExperiences);
@@ -1762,11 +1762,11 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/admin/experiences", isAuthenticated, async (req: any, res) => {
+  app.post("/api/admin/experiences", isAdmin, async (req: any, res) => {
     try {
       const experienceData = insertExperienceSchema.parse({
         ...req.body,
-        hostId: req.body.hostId || 'admin',
+        hostId: 'admin',
         priceUsd: parseInt(req.body.priceUsd),
         status: 'approved',
         verified: true
@@ -1790,7 +1790,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/admin/experiences/:id/verify", isAuthenticated, async (req, res) => {
+  app.post("/api/admin/experiences/:id/verify", isAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const { status } = req.body;
